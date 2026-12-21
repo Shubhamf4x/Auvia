@@ -35,11 +35,7 @@ Future<void> showAiSettingsSheet(BuildContext context) {
 
   return showModalBottomSheet(
     context: context,
-    backgroundColor: AppColors.surface,
     isScrollControlled: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
-    ),
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setSheet) => Padding(
         padding: EdgeInsets.only(

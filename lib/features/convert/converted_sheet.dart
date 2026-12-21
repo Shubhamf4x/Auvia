@@ -16,12 +16,8 @@ import 'convert.dart';
 Future<void> showConvertedSheet(BuildContext context, ConvertedItem item) {
   return showModalBottomSheet<void>(
     context: context,
-    backgroundColor: AppColors.surface,
     isScrollControlled: true,
     useSafeArea: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
-    ),
     builder: (_) => _ConvertedSheet(item: item),
   );
 }

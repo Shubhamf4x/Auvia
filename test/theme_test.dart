@@ -7,7 +7,6 @@ import 'package:ai_life_utility/data/models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide RepeatMode;
 import 'package:flutter/rendering.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -18,7 +17,6 @@ void main() {
     WidgetTester tester, [
     Map<String, Object> saved = const {},
   ]) async {
-    FlutterSecureStorage.setMockInitialValues({});
     SharedPreferences.setMockInitialValues({
       'alu_migrated_v2': true,
       'alu_notif_asked': true,

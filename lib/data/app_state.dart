@@ -2,11 +2,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../core/secrets.dart';
+
 import '../core/theme.dart';
+import '../services/ai/ai_engine.dart';
+import '../services/ai/phone_ai.dart';
 import '../services/auth_service.dart';
 import 'models.dart';
 
@@ -18,14 +19,11 @@ class AppState extends ChangeNotifier {
   static const _kMigrated = 'alu_migrated_v2';
   static const _kName = 'alu_name';
   static const _kAvatar = 'alu_avatar';
-  static const _kSignInSkipped = 'alu_sign_in_skipped';
   static const _kNotifAsked = 'alu_notif_asked';
   static const _kTheme = 'alu_theme';
   static const _kLang = 'alu_lang';
   static const _kCustomCats = 'alu_custom_cats';
   static const _kHiddenCats = 'alu_hidden_cats';
-  static const _kAiModel = 'alu_ai_model';
-  static const _ssApiKey = 'auvia_ai_key';
 
   static const maxTitleLength = 200;
   static const maxBodyLength = 20000;
@@ -41,22 +39,15 @@ class AppState extends ChangeNotifier {
   static const guestName = 'Guest';
 
   final AuthService? auth;
-  bool signInSkipped = false;
+  final PhoneAi? phoneAi;
 
-  AppState({this.auth});
+  AppState({this.auth, this.phoneAi});
 
   String userName = guestName;
   String? avatarPath;
   bool notifPermAsked = false;
   String themeKey = AppColors.defaultTheme;
   String langCode = 'en';
-
-  String apiKey = Secrets.compiledAiKey;
-  String aiModel = Secrets.compiledAiModel;
-
-  static const _secureStorage = FlutterSecureStorage(
-    aOptions: AndroidOptions(encryptedSharedPreferences: true),
-  );
 
   static String _sanitize(String raw, int maxLen) {
     var s = raw.trim().replaceAll(RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F]'), '');
@@ -88,34 +79,20 @@ class AppState extends ChangeNotifier {
       await _prefs.setBool(_kMigrated, true);
     }
 
-    userName =
-        _sanitize(_prefs.getString(_kName) ?? guestName, maxTitleLength);
+    userName = _sanitize(_prefs.getString(_kName) ?? guestName, maxTitleLength);
     avatarPath = _prefs.getString(_kAvatar);
     notifPermAsked = _prefs.getBool(_kNotifAsked) ?? false;
     _readTheme(_prefs);
     langCode = _prefs.getString(_kLang) ?? 'en';
-    customCategories =
-        (_prefs.getString(_kCustomCats) ?? '')
-            .split('|')
-            .where((s) => s.trim().isNotEmpty)
-            .toList();
-    hiddenCategories =
-        (_prefs.getString(_kHiddenCats) ?? '')
-            .split('|')
-            .where((s) => s.trim().isNotEmpty)
-            .toList();
-    aiModel = _prefs.getString(_kAiModel) ?? Secrets.compiledAiModel;
-    try {
-      final stored = await _secureStorage.read(key: _ssApiKey);
-      if (stored != null && stored.trim().isNotEmpty) {
-        apiKey = stored.trim();
-      } else {
-        apiKey = Secrets.compiledAiKey;
-      }
-    } catch (_) {
-      apiKey = Secrets.compiledAiKey;
-    }
-    signInSkipped = _prefs.getBool(_kSignInSkipped) ?? false;
+    customCategories = (_prefs.getString(_kCustomCats) ?? '')
+        .split('|')
+        .where((s) => s.trim().isNotEmpty)
+        .toList();
+    hiddenCategories = (_prefs.getString(_kHiddenCats) ?? '')
+        .split('|')
+        .where((s) => s.trim().isNotEmpty)
+        .toList();
+    phoneAi?.addListener(notifyListeners);
     auth?.addListener(_onAccountChanged);
     _onAccountChanged();
   }
@@ -151,7 +128,8 @@ class AppState extends ChangeNotifier {
       final dir = Directory('${docs.path}/media');
       if (!dir.existsSync()) dir.createSync(recursive: true);
       final dest = File(
-          '${dir.path}/img_${DateTime.now().microsecondsSinceEpoch}.jpg');
+        '${dir.path}/img_${DateTime.now().microsecondsSinceEpoch}.jpg',
+      );
       await src.copy(dest.path);
       return dest.path;
     } catch (_) {
@@ -197,7 +175,11 @@ class AppState extends ChangeNotifier {
 
   void addCustomCategory(String name) {
     final n = _sanitizeCategory(name);
-    if (n.isEmpty || customCategories.contains(n) || items.any((i) => i.category == n)) return;
+    if (n.isEmpty ||
+        customCategories.contains(n) ||
+        items.any((i) => i.category == n)) {
+      return;
+    }
     customCategories.add(n);
     _prefs.setString(_kCustomCats, customCategories.join('|'));
     notifyListeners();
@@ -248,22 +230,27 @@ class AppState extends ChangeNotifier {
     return n;
   }
 
-  List<Task> get openTasks =>
-      tasks.where((t) => !t.done).toList()
-        ..sort((a, b) => (a.dueTime ?? a.createdAt)
-            .compareTo(b.dueTime ?? b.createdAt));
+  List<Task> get openTasks => tasks.where((t) => !t.done).toList()
+    ..sort(
+      (a, b) => (a.dueTime ?? a.createdAt).compareTo(b.dueTime ?? b.createdAt),
+    );
 
   List<Task> get doneTasks => tasks.where((t) => t.done).toList();
 
-  void addTask(String title,
-      {TaskPriority priority = TaskPriority.normal, DateTime? due}) {
-    tasks.add(Task(
-      id: _id(),
-      title: _sanitize(title, maxTitleLength),
-      priority: priority,
-      dueTime: due,
-      createdAt: DateTime.now(),
-    ));
+  void addTask(
+    String title, {
+    TaskPriority priority = TaskPriority.normal,
+    DateTime? due,
+  }) {
+    tasks.add(
+      Task(
+        id: _id(),
+        title: _sanitize(title, maxTitleLength),
+        priority: priority,
+        dueTime: due,
+        createdAt: DateTime.now(),
+      ),
+    );
     _saveAll();
     notifyListeners();
   }
@@ -286,15 +273,20 @@ class AppState extends ChangeNotifier {
     return l;
   }
 
-  void addReminder(String title, DateTime when,
-      {RepeatMode repeat = RepeatMode.never}) {
-    reminders.add(Reminder(
-      id: _id(),
-      title: _sanitize(title, maxTitleLength),
-      when: when,
-      repeat: repeat,
-      createdAt: DateTime.now(),
-    ));
+  void addReminder(
+    String title,
+    DateTime when, {
+    RepeatMode repeat = RepeatMode.never,
+  }) {
+    reminders.add(
+      Reminder(
+        id: _id(),
+        title: _sanitize(title, maxTitleLength),
+        when: when,
+        repeat: repeat,
+        createdAt: DateTime.now(),
+      ),
+    );
     _saveAll();
     notifyListeners();
   }
@@ -333,7 +325,7 @@ class AppState extends ChangeNotifier {
 
   Account? get account => auth?.account;
 
-  bool get needsSignIn => auth != null && account == null && !signInSkipped;
+  bool get needsSignIn => auth != null && account == null;
 
   void _onAccountChanged() {
     final name = _sanitize(account?.name ?? '', maxTitleLength);
@@ -344,27 +336,9 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> skipSignIn() async {
-    signInSkipped = true;
-    await _prefs.setBool(_kSignInSkipped, true);
-    notifyListeners();
-  }
+  Future<void> signOut() => auth!.signOut();
 
-  Future<void> signOut() async {
-    await _showSignInNext();
-    await auth!.signOut();
-  }
-
-  Future<void> deleteAccount() async {
-    await auth!.deleteAccount();
-    await _showSignInNext();
-    notifyListeners();
-  }
-
-  Future<void> _showSignInNext() async {
-    signInSkipped = false;
-    await _prefs.remove(_kSignInSkipped);
-  }
+  Future<void> deleteAccount() => auth!.deleteAccount();
 
   Future<void> markNotifPermAsked() async {
     notifPermAsked = true;
@@ -393,24 +367,6 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setAiConfig({String? key, String? model}) async {
-    if (key != null) {
-      final trimmed = key.trim();
-      apiKey = trimmed.length > 300 ? trimmed.substring(0, 300) : trimmed;
-      try {
-        if (apiKey.isEmpty) {
-          await _secureStorage.delete(key: _ssApiKey);
-          apiKey = Secrets.compiledAiKey;
-        } else {
-          await _secureStorage.write(key: _ssApiKey, value: apiKey);
-        }
-      } catch (_) {
-      }
-    }
-    if (model != null && model.trim().isNotEmpty) {
-      aiModel = model.trim();
-      await _prefs.setString(_kAiModel, aiModel);
-    }
-    notifyListeners();
-  }
+  AiEngine? get aiEngine =>
+      phoneAi?.status == PhoneAiStatus.ready ? phoneAi : null;
 }

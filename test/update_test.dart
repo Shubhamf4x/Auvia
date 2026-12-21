@@ -5,7 +5,7 @@ import 'package:ai_life_utility/services/update_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-UpdateCheckResult release(String tag, List<String> names, {String? urlTag}) =>
+UpdateCheckResult release(String tag, List<String> names, {String? urlTag, String? abi}) =>
     UpdateService.evaluateRelease({
       'tag_name': tag,
       'body': 'Notes',
@@ -17,7 +17,7 @@ UpdateCheckResult release(String tag, List<String> names, {String? urlTag}) =>
                 '/releases/download/${urlTag ?? tag}/$name',
           },
       ],
-    }, '1.1.0', '5000');
+    }, '1.1.0', '5000', abi: abi);
 
 void main() {
   test('only newer versions count as updates', () {
@@ -27,6 +27,17 @@ void main() {
     expect(release('v1.1.0+5001', []), isA<UpdateAvailable>());
     expect(release('v1.10.0', []), isA<UpdateAvailable>());
     expect(release('latest', []), isA<UpdateCheckError>());
+  });
+
+  test('picks the smaller APK made for this phone', () {
+    String url(String abi) => (release('v1.2.0', [
+      'Auvia-v1.2.0-arm64-v8a.apk',
+      'Auvia-v1.2.0-armeabi-v7a.apk',
+      'Auvia-v1.2.0-universal.apk',
+    ], abi: abi) as UpdateAvailable).downloadUrl;
+    expect(url('arm64-v8a'), endsWith('/Auvia-v1.2.0-arm64-v8a.apk'));
+    expect(url('armeabi-v7a'), endsWith('/Auvia-v1.2.0-armeabi-v7a.apk'));
+    expect(url('x86_64'), endsWith('/Auvia-v1.2.0-universal.apk'));
   });
 
   test('picks the universal APK, else falls back to the release page', () {

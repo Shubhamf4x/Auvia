@@ -10,7 +10,9 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/app_state.dart';
 import '../../data/scope.dart';
-import '../../services/ai_service.dart';
+import '../../services/ai/ai_engine.dart';
+import '../../services/ai/assistant.dart';
+import '../../widgets/ai_settings.dart';
 import '../../widgets/common.dart';
 
 void openItem(BuildContext context, LifeItem item) {
@@ -57,50 +59,42 @@ class _DetailBodyState extends State<_DetailBody> {
   bool _busy = false;
   bool _taskAdded = false;
 
-  Future<void> _run(String action) async {
-    setState(() => _busy = true);
-    await Future<void>.delayed(const Duration(milliseconds: 700));
+  Future<void> _run(DocumentAction action) async {
+    final state = AppScope.of(context);
+    if (state.aiEngine == null) {
+      await showAiSettingsSheet(context);
+      if (!mounted || state.aiEngine == null) return;
+    }
     final item = widget.item;
-    String out;
-    switch (action) {
-      case 'Summarize':
-        out = AiService.instance.summarize(item);
-        break;
-      case 'Explain':
-        out =
-            'This ${item.type.label.toLowerCase()} is from your '
-            '${item.category.toLowerCase()} records.\n\n'
-            '${_autoSummary(item)}\n\n'
-            'Ask AI anything else about it, or create a task or reminder from it.';
-        break;
-      case 'Extract':
-        final pts = item.keyPoints.isNotEmpty
-            ? item.keyPoints
-            : item.content
-                  .split('\n')
-                  .where((l) => l.trim().isNotEmpty)
-                  .take(4)
-                  .toList();
-        out =
-            'Key information extracted:\n\n${pts.map((p) => '• ${p.trim()}').join('\n')}';
-        break;
-      default:
-        out = AiService.instance.summarize(item);
+    if (item.content.trim().isEmpty) {
+      return setState(() => _aiResult = t(context, 'noText'));
+    }
+    setState(() {
+      _busy = true;
+      _aiResult = null;
+    });
+    String result;
+    try {
+      result = await Assistant(state).document(
+        item,
+        action,
+        onText: (text) {
+          if (mounted) setState(() => _aiResult = text);
+        },
+      );
+      if (action == DocumentAction.summarize) {
+        item.aiSummary = result;
+        state.updateItem(item);
+      }
+    } on AiException catch (error) {
+      if (!mounted) return;
+      result = aiErrorText(context, error.reason);
     }
     if (!mounted) return;
     setState(() {
-      _aiResult = out;
+      _aiResult = result;
       _busy = false;
     });
-  }
-
-  String _autoSummary(LifeItem i) {
-    final first = i.content
-        .split('\n')
-        .where((l) => l.trim().isNotEmpty)
-        .take(3)
-        .join('. ');
-    return first;
   }
 
   @override
@@ -195,8 +189,15 @@ class _DetailBodyState extends State<_DetailBody> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    item.aiSummary ?? _autoSummary(item),
+                    item.aiSummary ??
+                        (item.content.trim().isEmpty
+                            ? t(context, 'noText')
+                            : item.content.trim()),
                     style: AppText.body,
+                    maxLines: item.aiSummary == null ? 3 : null,
+                    overflow: item.aiSummary == null
+                        ? TextOverflow.ellipsis
+                        : null,
                   ),
                   if (item.keyPoints.isNotEmpty) ...[
                     const SizedBox(height: 12),
@@ -260,17 +261,24 @@ class _DetailBodyState extends State<_DetailBody> {
 
             Row(
               children: [
-                _aiAction(t(context, 'summarizeA')),
+                _aiAction(t(context, 'summarizeA'), DocumentAction.summarize),
                 const SizedBox(width: 10),
-                _aiAction(t(context, 'explainA')),
+                _aiAction(t(context, 'explainA'), DocumentAction.explain),
               ],
             ),
             const SizedBox(height: 10),
             Row(
               children: [
-                _aiAction(t(context, 'extractA')),
+                _aiAction(t(context, 'extractA'), DocumentAction.extract),
                 const SizedBox(width: 10),
-                _aiAction(t(context, 'askAI')),
+                Expanded(
+                  child: PrimaryButton(
+                    label: t(context, 'askAI'),
+                    icon: Symbols.auto_awesome_rounded,
+                    solid: false,
+                    onTap: () => Navigator.pushNamed(context, '/ai'),
+                  ),
+                ),
               ],
             ),
 
@@ -288,7 +296,7 @@ class _DetailBodyState extends State<_DetailBody> {
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    'AI is thinking...',
+                    t(context, 'thinking'),
                     style: AppText.caption.copyWith(
                       color: AppColors.accentSoft,
                     ),
@@ -534,13 +542,13 @@ class _DetailBodyState extends State<_DetailBody> {
     );
   }
 
-  Widget _aiAction(String label) {
+  Widget _aiAction(String label, DocumentAction action) {
     return Expanded(
       child: PrimaryButton(
         label: label,
         icon: Symbols.auto_awesome_rounded,
         solid: false,
-        onTap: _busy ? null : () => _run(label),
+        onTap: _busy ? null : () => _run(action),
       ),
     );
   }
@@ -664,17 +672,7 @@ class CategoryScreen extends StatelessWidget {
     final persisted = await state.persistImage(x.path);
 
     final defaultCategory = categoryName ?? type.label;
-    final analysis =
-        await AiService.instance.analyzeImageSmart(
-          x.path,
-          x.name,
-          'add to $defaultCategory',
-          state,
-        ) ??
-        await AiService.instance.provider.analyzeImage(
-          x.name,
-          hint: defaultCategory,
-        );
+    final analysis = await Assistant(state).scan(persisted!);
 
     final item = LifeItem(
       id: DateTime.now().microsecondsSinceEpoch.toString(),

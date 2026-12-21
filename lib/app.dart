@@ -10,7 +10,9 @@ import 'core/l10n.dart';
 import 'core/theme.dart';
 import 'data/app_state.dart';
 import 'data/scope.dart';
+import 'features/account/confirm_email.dart';
 import 'features/account/sign_in.dart';
+import 'features/account/welcome.dart';
 import 'features/ai/ai_chat.dart';
 import 'features/convert/convert.dart';
 import 'features/home/recent.dart';
@@ -91,7 +93,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
     _language = langCode;
     AppColors.apply(themeKey);
     AppText.applyLanguage(langCode);
-    if (themeChanged) _applySystemUI();
+    if (themeChanged) _tellAndroid();
     if (started && mounted) context.visitChildElements(_repaint);
   }
 
@@ -100,23 +102,21 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
     element.visitChildren(_repaint);
   }
 
-  void _applySystemUI() {
+  void _tellAndroid() {
     unawaited(
       _appearance
           .invokeMethod<void>('setLight', AppColors.isLight)
           .catchError((_) {}, test: (e) => e is MissingPluginException),
     );
-    SystemChrome.setSystemUIOverlayStyle(
-      SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: AppColors.isLight
-            ? Brightness.dark
-            : Brightness.light,
-        systemNavigationBarColor: AppColors.bg,
-        systemNavigationBarIconBrightness: AppColors.isLight
-            ? Brightness.dark
-            : Brightness.light,
-      ),
+  }
+
+  SystemUiOverlayStyle get _systemBars {
+    final icons = AppColors.isLight ? Brightness.dark : Brightness.light;
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: icons,
+      systemNavigationBarColor: AppColors.bg,
+      systemNavigationBarIconBrightness: icons,
     );
   }
 
@@ -132,6 +132,10 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
             debugShowCheckedModeBanner: false,
             theme: AppTheme.current,
             themeAnimationDuration: Duration.zero,
+            builder: (_, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+              value: _systemBars,
+              child: child!,
+            ),
             onUnknownRoute: (_) =>
                 MaterialPageRoute(builder: (_) => const MainShell()),
             locale: Locale(widget.state.langCode),
@@ -144,11 +148,14 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
             home: !_ready
                 ? _splash()
                 : widget.state.needsSignIn
-                ? const SignInScreen()
+                ? const WelcomeScreen()
                 : const MainShell(),
             routes: {
               '/shell': (_) => const MainShell(),
-              '/sign-in': (_) => const SignInScreen(),
+              '/sign-in': (_) => const WelcomeScreen(),
+              '/log-in': (_) => const LogInScreen(),
+              '/sign-up': (_) => const SignUpScreen(),
+              '/confirm-email': (_) => const ConfirmEmailScreen(),
               '/ai': (_) => const AiChatScreen(),
               '/ai-focus': (ctx) {
                 final arg = ModalRoute.of(ctx)?.settings.arguments;

@@ -1,4 +1,3 @@
 -keep class io.flutter.** { *; }
 -keep class plugin.** { *; }
--keep class androidx.biometric.** { *; }
 -dontwarn com.google.android.play.core.**

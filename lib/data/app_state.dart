@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/secrets.dart';
 import '../core/theme.dart';
+import '../services/auth_service.dart';
 import 'models.dart';
 
 class AppState extends ChangeNotifier {
@@ -16,11 +17,9 @@ class AppState extends ChangeNotifier {
   static const _kMessages = 'alu_messages';
   static const _kMigrated = 'alu_migrated_v2';
   static const _kName = 'alu_name';
-  static const _kEmail = 'alu_email';
   static const _kAvatar = 'alu_avatar';
+  static const _kSignInSkipped = 'alu_sign_in_skipped';
   static const _kNotifAsked = 'alu_notif_asked';
-  static const _kAppLock = 'alu_app_lock';
-  static const _kBiometrics = 'alu_biometrics';
   static const _kTheme = 'alu_theme';
   static const _kLang = 'alu_lang';
   static const _kCustomCats = 'alu_custom_cats';
@@ -39,19 +38,21 @@ class AppState extends ChangeNotifier {
   List<String> customCategories = [];
   List<String> hiddenCategories = [];
 
-  String userName = 'Guest';
-  String userEmail = 'you@local';
+  static const guestName = 'Guest';
+
+  final AuthService? auth;
+  bool signInSkipped = false;
+
+  AppState({this.auth});
+
+  String userName = guestName;
   String? avatarPath;
-  bool appLockEnabled = false;
-  bool biometricsEnabled = false;
   bool notifPermAsked = false;
   String themeKey = AppColors.defaultTheme;
   String langCode = 'en';
 
   String apiKey = Secrets.compiledAiKey;
   String aiModel = Secrets.compiledAiModel;
-
-  bool sessionUnlocked = false;
 
   static const _secureStorage = FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
@@ -88,12 +89,9 @@ class AppState extends ChangeNotifier {
     }
 
     userName =
-        _sanitize(_prefs.getString(_kName) ?? 'Guest', maxTitleLength);
-    userEmail = _prefs.getString(_kEmail) ?? 'you@local';
+        _sanitize(_prefs.getString(_kName) ?? guestName, maxTitleLength);
     avatarPath = _prefs.getString(_kAvatar);
     notifPermAsked = _prefs.getBool(_kNotifAsked) ?? false;
-    appLockEnabled = _prefs.getBool(_kAppLock) ?? false;
-    biometricsEnabled = _prefs.getBool(_kBiometrics) ?? false;
     _readTheme(_prefs);
     langCode = _prefs.getString(_kLang) ?? 'en';
     customCategories =
@@ -117,8 +115,9 @@ class AppState extends ChangeNotifier {
     } catch (_) {
       apiKey = Secrets.compiledAiKey;
     }
-    sessionUnlocked = false;
-    notifyListeners();
+    signInSkipped = _prefs.getBool(_kSignInSkipped) ?? false;
+    auth?.addListener(_onAccountChanged);
+    _onAccountChanged();
   }
 
   List<T> _decode<T>(String key, T Function(Map<String, dynamic>) f) {
@@ -318,15 +317,12 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> updateProfile(
-      {String? name, String? email, String? avatar}) async {
+  Future<void> updateProfile({String? name, String? avatar}) async {
     if (name != null && name.trim().isNotEmpty) {
       userName = _sanitize(name, maxTitleLength);
     }
-    if (email != null && email.trim().isNotEmpty) userEmail = email.trim();
     if (avatar != null) avatarPath = avatar.isEmpty ? null : avatar;
     await _prefs.setString(_kName, userName);
-    await _prefs.setString(_kEmail, userEmail);
     if (avatarPath == null) {
       await _prefs.remove(_kAvatar);
     } else {
@@ -335,26 +331,44 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Account? get account => auth?.account;
+
+  bool get needsSignIn => auth != null && account == null && !signInSkipped;
+
+  void _onAccountChanged() {
+    final name = _sanitize(account?.name ?? '', maxTitleLength);
+    if (userName == guestName && name.isNotEmpty) {
+      userName = name;
+      _prefs.setString(_kName, name);
+    }
+    notifyListeners();
+  }
+
+  Future<void> skipSignIn() async {
+    signInSkipped = true;
+    await _prefs.setBool(_kSignInSkipped, true);
+    notifyListeners();
+  }
+
+  Future<void> signOut() async {
+    await _showSignInNext();
+    await auth!.signOut();
+  }
+
+  Future<void> deleteAccount() async {
+    await auth!.deleteAccount();
+    await _showSignInNext();
+    notifyListeners();
+  }
+
+  Future<void> _showSignInNext() async {
+    signInSkipped = false;
+    await _prefs.remove(_kSignInSkipped);
+  }
+
   Future<void> markNotifPermAsked() async {
     notifPermAsked = true;
     await _prefs.setBool(_kNotifAsked, true);
-    notifyListeners();
-  }
-
-  Future<void> setAppLock(bool v) async {
-    appLockEnabled = v;
-    await _prefs.setBool(_kAppLock, v);
-    notifyListeners();
-  }
-
-  Future<void> setBiometrics(bool v) async {
-    biometricsEnabled = v;
-    await _prefs.setBool(_kBiometrics, v);
-    notifyListeners();
-  }
-
-  void unlockSession() {
-    sessionUnlocked = true;
     notifyListeners();
   }
 
@@ -376,11 +390,6 @@ class AppState extends ChangeNotifier {
   Future<void> setLang(String code) async {
     langCode = code;
     await _prefs.setString(_kLang, code);
-    notifyListeners();
-  }
-
-  void lockNow() {
-    sessionUnlocked = false;
     notifyListeners();
   }
 

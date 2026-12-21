@@ -221,10 +221,10 @@ class Assistant {
         turns.last.text.trim() == message) {
       turns.removeLast();
     }
-    final recent = turns.length > 4 ? turns.sublist(turns.length - 4) : turns;
+    final recent = turns.length > 8 ? turns.sublist(turns.length - 8) : turns;
     return [
       for (final turn in recent.skipWhile((turn) => !turn.fromUser))
-        (fromUser: turn.fromUser, text: _fit(turn.text, 150)),
+        (fromUser: turn.fromUser, text: _fit(turn.text, 600)),
     ];
   }
 

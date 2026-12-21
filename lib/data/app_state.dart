@@ -7,7 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/theme.dart';
 import '../services/ai/ai_engine.dart';
-import '../services/ai/phone_ai.dart';
 import '../services/auth_service.dart';
 import 'models.dart';
 
@@ -24,6 +23,7 @@ class AppState extends ChangeNotifier {
   static const _kLang = 'alu_lang';
   static const _kCustomCats = 'alu_custom_cats';
   static const _kHiddenCats = 'alu_hidden_cats';
+  static const _kAiAllowed = 'alu_gemini_allowed';
 
   static const maxTitleLength = 200;
   static const maxBodyLength = 20000;
@@ -39,9 +39,10 @@ class AppState extends ChangeNotifier {
   static const guestName = 'Guest';
 
   final AuthService? auth;
-  final PhoneAi? phoneAi;
+  final AiEngine? ai;
+  bool aiAllowed = false;
 
-  AppState({this.auth, this.phoneAi});
+  AppState({this.auth, this.ai});
 
   String userName = guestName;
   String? avatarPath;
@@ -92,7 +93,7 @@ class AppState extends ChangeNotifier {
         .split('|')
         .where((s) => s.trim().isNotEmpty)
         .toList();
-    phoneAi?.addListener(notifyListeners);
+    aiAllowed = _prefs.getBool(_kAiAllowed) ?? false;
     auth?.addListener(_onAccountChanged);
     _onAccountChanged();
   }
@@ -367,6 +368,11 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  AiEngine? get aiEngine =>
-      phoneAi?.status == PhoneAiStatus.ready ? phoneAi : null;
+  AiEngine? get aiEngine => aiAllowed ? ai : null;
+
+  Future<void> setAiAllowed(bool allowed) async {
+    aiAllowed = allowed;
+    await _prefs.setBool(_kAiAllowed, allowed);
+    notifyListeners();
+  }
 }

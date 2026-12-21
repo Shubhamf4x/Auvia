@@ -23,15 +23,16 @@ library. The phone reads the text of every document you add, and the AI titles i
 files it and pulls out the important details.
 
 Everything you save is stored **locally on your device**. An account is needed to use
-the app, and your documents are never uploaded to it.
+the app, and your documents are not linked to it. If you turn on AI, the text it needs
+is sent to Google Gemini.
 
 ## Features
 
 ### AI Assistant
 - Answers questions from the text of your documents, in the language you ask in
 - Summarizes, explains and extracts the facts of any document
-- Runs **on the phone**: free, unlimited, private and offline after one 487 MB
-  download. Needs Android 11, a 64-bit phone and 4 GB of memory
+- Uses **Google Gemini** online: free with a daily limit shared by all users, and no
+  download. It is off until the user turns it on
 - *"Remind me to pay the bill on Friday"* creates a reminder and *"add task submit
   application"* creates a task
 
@@ -106,7 +107,7 @@ are simplified, and older `.doc`, `.xls` and `.ppt` files are not supported.
 │    ↓                                            │
 │  Assistant: picks the matching passages         │
 │    ↓                                            │
-│  Language model (on the phone, unlimited)       │
+│  Google Gemini, through Firebase AI Logic       │
 └─────────────────────────────────────────────────┘
 ```
 
@@ -115,13 +116,13 @@ preferences, with a validation layer that caps and sanitizes every write.
 Imported images are copied out of the OS cache into app-owned storage.
 
 **AI.** The assistant ranks documents and passages by the words in the question and
-sends only the best matches, within the model's limit. The model is
-Qwen3.5 0.8B. Without it, scans are still read and filed from their own text.
+sends only the best matches, within the model's limit. If a Gemini model
+reaches its limit or fails, the next one is tried. Without AI, scans are still read and filed from their own text.
 
 **Security model.** Accounts use Firebase Authentication, so the app never stores
-a password. Notes and files are not linked to the account or uploaded. The Android manifest
+a password. Notes and files are not linked to the account. The Android manifest
 disables all backups, network security config forbids plaintext traffic, and
-the app contains no AI key.
+the app contains no separate AI key.
 
 ## Tech Stack
 
@@ -130,7 +131,7 @@ the app contains no AI key.
 | Framework | Flutter (Dart 3) |
 | State | `ChangeNotifier` + InheritedWidget |
 | Persistence | `shared_preferences`, `path_provider` |
-| AI | `flutter_edge_ai` (LiteRT-LM), ML Kit text recognition |
+| AI | `firebase_ai` (Gemini), ML Kit text recognition |
 | Media | `image_picker` (camera / gallery), app-owned file storage |
 | Accounts | Firebase Authentication, `google_sign_in` |
 | Localization | 20 locales via `flutter_localizations` |
@@ -152,7 +153,7 @@ lib/
 │   └── scope.dart             # InheritedWidget state access
 ├── services/
 │   ├── convert/               # File conversion: readers, writers, formats
-│   ├── ai/                    # Assistant, phone and online AI, text reading
+│   ├── ai/                    # Assistant, Gemini, text reading
 │   ├── auth_service.dart      # Accounts: Google and email sign-in
 │   └── update_service.dart    # GitHub release check
 ├── features/
@@ -208,6 +209,12 @@ it on:
 An app published on Google Play is signed by Google, so also add the fingerprints
 from **Play Console → App integrity**.
 
+### AI
+
+In the same Firebase project, open **AI Logic**, choose **Get started** and then the
+**Gemini Developer API**. It is free on the Spark plan. For higher limits, move the
+project to the Blaze plan; the app needs no change.
+
 ### Publish an update
 
 **Profile → Check for updates** compares the installed version with the latest
@@ -234,11 +241,13 @@ the update check, because Play does not allow apps to update themselves.
 
 Firebase Authentication (Google) stores your email address, name and
 sign-in times. You can delete the account under **Profile → Delete account**.
-Your documents, notes, conversations and images stay on the device, and text in photos
-is read there too.
+Your documents, notes, conversations and images are stored on the device, and text in
+photos is read there too.
 
-The AI also runs on the phone and sends nothing. Downloading it contacts Hugging Face,
-and ML Kit may send Google usage statistics, but never your images or text. Checking for
+AI is off by default. When it is on, your questions, recent chat, tasks, reminders and
+the text of scans and related documents are sent to Google Gemini. On the free plan
+Google may review them and use them to improve its products. Images are not sent.
+ML Kit may send Google usage statistics, but never your images or text. Checking for
 updates asks GitHub for the latest release and sends no personal data. Android
 backups and device transfers are fully disabled so private data can never be
 restored elsewhere.

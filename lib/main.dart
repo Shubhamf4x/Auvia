@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
 import 'data/app_state.dart';
-import 'services/ai/phone_ai.dart';
+import 'services/ai/gemini_ai.dart';
 import 'services/auth_service.dart';
 
 Future<void> main() async {
@@ -22,12 +25,15 @@ Future<void> main() async {
     return true;
   };
 
-  final phoneAi = LocalModelAi();
-  final state = AppState(
-    auth: await FirebaseAuthService.start(),
-    phoneAi: phoneAi,
-  );
+  final auth = await FirebaseAuthService.start();
+  final state = AppState(auth: auth, ai: auth == null ? null : GeminiAi());
   await state.loadTheme();
   runApp(AppRoot(state: state));
-  await phoneAi.start();
+  await _removeOldModel();
+}
+
+Future<void> _removeOldModel() async {
+  final files = await getApplicationSupportDirectory();
+  final model = Directory('${files.parent.path}/no_backup/fea');
+  if (model.existsSync()) await model.delete(recursive: true);
 }

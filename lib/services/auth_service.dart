@@ -48,6 +48,7 @@ class AuthException implements Exception {
 
 abstract class AuthService extends ChangeNotifier {
   Account? get account;
+  Future<String?> idToken({bool fresh = false});
   Future<bool> signInWithGoogle();
   Future<void> signIn(String email, String password);
   Future<void> signUp(String name, String email, String password);
@@ -85,6 +86,16 @@ class FirebaseAuthService extends AuthService {
       name: user.displayName,
       verified: user.emailVerified,
     );
+  }
+
+  @override
+  Future<String?> idToken({bool fresh = false}) async {
+    try {
+      return await _auth.currentUser?.getIdToken(fresh);
+    } on FirebaseException catch (error) {
+      debugPrint('Sign-in token failed: ${error.code}');
+      return null;
+    }
   }
 
   Future<T> _guard<T>(Future<T> Function() action) async {

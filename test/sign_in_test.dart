@@ -17,6 +17,9 @@ class _FakeAuth extends AuthService {
 
   _FakeAuth([this.account]);
 
+  @override
+  Future<String?> idToken({bool fresh = false}) async => 'token';
+
   Future<void> _do(String call, [Account? next]) async {
     calls.add(call);
     if (failure != null) throw AuthException(failure!);

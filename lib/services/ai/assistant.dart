@@ -159,7 +159,6 @@ class Assistant {
                 text: _scanPrompt(_fit(text, engine.promptBudget)),
               ),
             ],
-            maxReplyTokens: 300,
           ),
         );
         final analysis = _parseAnalysis(reply, text);

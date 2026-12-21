@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ffi' show Abi;
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -68,8 +69,9 @@ class UpdateService {
   static UpdateCheckResult evaluateRelease(
     Map<String, dynamic> release,
     String localVersion,
-    String localBuild,
-  ) {
+    String localBuild, {
+    String? abi,
+  }) {
     final tag = release['tag_name'];
     if (tag is! String) {
       return const UpdateCheckError(UpdateFailure.unreadable);
@@ -90,7 +92,7 @@ class UpdateService {
       return const UpdateCheckError(UpdateFailure.unreadable);
     }
 
-    final apk = _findApk(release['assets'], tag);
+    final apk = _findApk(release['assets'], tag, abi ?? _phoneAbi);
     return UpdateAvailable(
       currentVersion: localVersion,
       latestVersion: remote,
@@ -101,9 +103,17 @@ class UpdateService {
     );
   }
 
-  static String? _findApk(Object? assets, String tag) {
+  static String get _phoneAbi => switch (Abi.current()) {
+    Abi.androidArm64 => 'arm64-v8a',
+    Abi.androidArm => 'armeabi-v7a',
+    Abi.androidX64 => 'x86_64',
+    _ => 'universal',
+  };
+
+  static String? _findApk(Object? assets, String tag, String abi) {
     if (assets is! List) return null;
     String? universal;
+    String? matching;
     final generic = <String>[];
     for (final item in assets) {
       if (item is! Map) continue;
@@ -117,14 +127,17 @@ class UpdateService {
               Uri.https('github.com', '/$repo/releases/download/$tag/$name')) {
         continue;
       }
-      if (name.toLowerCase().contains('universal')) {
+      if (name.contains(abi)) {
+        matching = url.toString();
+      } else if (name.toLowerCase().contains('universal')) {
         universal = url.toString();
       } else if (!RegExp('arm|x86|mips|aarch', caseSensitive: false)
           .hasMatch(name)) {
         generic.add(url.toString());
       }
     }
-    return universal ?? (generic.length == 1 ? generic.single : null);
+    return matching ??
+        universal ?? (generic.length == 1 ? generic.single : null);
   }
 }
 

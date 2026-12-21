@@ -4,7 +4,6 @@ import 'package:ai_life_utility/features/account/auth_frame.dart';
 import 'package:ai_life_utility/services/auth_service.dart';
 import 'package:ai_life_utility/widgets/common.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -73,7 +72,6 @@ void main() {
     addTearDown(tester.view.reset);
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    FlutterSecureStorage.setMockInitialValues({});
     SharedPreferences.setMockInitialValues({
       'alu_migrated_v2': true,
       'alu_notif_asked': true,
@@ -108,7 +106,7 @@ void main() {
   }
 
   const google = 'Continue with Google';
-  final welcome = find.text('Your life, organized');
+  final welcome = find.text('Your documents, intelligently organized');
   final home = find.text('Quick Actions');
 
   testWidgets('Google sign-in opens Home and fills in the name', (
@@ -262,27 +260,18 @@ void main() {
     expect(welcome, findsOneWidget);
   });
 
-  testWidgets('skipping is remembered and Profile can sign in later', (
+  testWidgets('signing in is required, also after skipping it before', (
     tester,
   ) async {
-    await start(tester, _FakeAuth());
-    await tap(tester, 'Continue without an account');
-    expect(home, findsOneWidget);
-    final preferences = await SharedPreferences.getInstance();
-    expect(preferences.getBool('alu_sign_in_skipped'), isTrue);
-
-    await openProfile(tester);
-    await tap(tester, 'Sign in');
+    await start(tester, _FakeAuth(), saved: {'alu_sign_in_skipped': true});
+    expect(welcome, findsOneWidget);
     expect(find.text('Continue without an account'), findsNothing);
-    await tap(tester, 'Sign in');
-    await tap(tester, google);
-    expect(welcome, findsNothing);
-    expect(find.text('g@mail.com'), findsOneWidget);
+    expect(home, findsNothing);
   });
 
   testWidgets('sign-out returns to the welcome screen', (tester) async {
     final auth = _FakeAuth(const Account(email: 'sam@mail.com'));
-    await start(tester, auth, saved: {'alu_sign_in_skipped': true});
+    await start(tester, auth);
     await openProfile(tester);
     await tap(tester, 'Sign out');
     expect(auth.calls, ['out']);

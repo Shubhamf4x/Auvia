@@ -5,9 +5,12 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
+import '../../data/app_state.dart';
 import '../../data/models.dart';
 import '../../data/scope.dart';
-import '../../services/ai_service.dart';
+import '../../services/ai/ai_engine.dart';
+import '../../services/ai/assistant.dart';
+import '../../services/ai/phone_ai.dart';
 import '../../widgets/ai_settings.dart';
 import '../../widgets/common.dart';
 
@@ -16,12 +19,6 @@ class AiChatScreen extends StatefulWidget {
   final String? initialPrompt;
 
   const AiChatScreen({super.key, this.embedded = false, this.initialPrompt});
-  static const suggestions = [
-    'Find something',
-    'Explain something',
-    'Summarize',
-    'Organize',
-  ];
 
   @override
   State<AiChatScreen> createState() => _AiChatScreenState();
@@ -31,6 +28,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
   final _ctrl = TextEditingController();
   final _scroll = ScrollController();
   bool _busy = false;
+  String _partial = '';
+  ({String question, AiFailure reason})? _failed;
   bool _handledInitial = false;
 
   @override
@@ -66,35 +65,62 @@ class _AiChatScreenState extends State<AiChatScreen> {
         at: DateTime.now(),
       ),
     );
-    setState(() => _busy = true);
-    final reply = await AiService.instance.handleChat(text, state);
-    if (!mounted) return;
-    if (reply.reminderCreated != null) {
-      state.addReminder(
-        reply.reminderCreated!.title,
-        reply.reminderCreated!.when,
-      );
-    }
-    if (reply.taskCreated != null) {
-      state.addTask(reply.taskCreated!.title);
-    }
-    state.addMessage(
-      ChatMessage(
-        id: 'a${DateTime.now().microsecondsSinceEpoch}',
-        text: reply.text,
-        fromUser: false,
-        at: DateTime.now(),
-      ),
-    );
-    if (mounted) setState(() => _busy = false);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) {
-        _scroll.animateTo(
-          _scroll.position.maxScrollExtent + 400,
-          duration: const Duration(milliseconds: 350),
-          curve: Curves.easeOut,
-        );
+    await _answer(text, state);
+  }
+
+  Future<void> _answer(String question, AppState state) async {
+    setState(() {
+      _busy = true;
+      _failed = null;
+    });
+    _scrollToEnd();
+    try {
+      final assistant = Assistant(state);
+      final newest = question == t(context, 'aiAsk2')
+          ? assistant.newestDocument
+          : null;
+      final reply = newest == null
+          ? await assistant.chat(question, onText: _onText)
+          : AiReply(
+              '${newest.title}\n\n${await assistant.document(newest, DocumentAction.summarize, onText: _onText)}',
+            );
+      if (reply.reminder case final reminder?) {
+        state.addReminder(reminder.title, reminder.when);
       }
+      if (reply.task case final task?) state.addTask(task);
+      state.addMessage(
+        ChatMessage(
+          id: 'a${DateTime.now().microsecondsSinceEpoch}',
+          text: reply.text,
+          fromUser: false,
+          at: DateTime.now(),
+        ),
+      );
+    } on AiException catch (error) {
+      _failed = (question: question, reason: error.reason);
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _partial = '';
+    });
+    _scrollToEnd();
+  }
+
+  void _onText(String text) {
+    if (!mounted) return;
+    setState(() => _partial = text);
+    _scrollToEnd();
+  }
+
+  void _scrollToEnd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scroll.hasClients) return;
+      _scroll.animateTo(
+        _scroll.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
     });
   }
 
@@ -102,7 +128,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
   Widget build(BuildContext context) {
     return StateRefresher(
       builder: (context, state) {
-        final connected = state.apiKey.isNotEmpty;
+        final connected = state.aiEngine != null;
         final header = Column(
           children: [
             const SizedBox(height: 10),
@@ -135,8 +161,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
                   children: [
                     Icon(
                       connected
-                          ? Symbols.cloud_done_rounded
-                          : Symbols.cloud_off_rounded,
+                          ? Symbols.check_circle_rounded
+                          : Symbols.download_rounded,
                       size: 14,
                       color: connected
                           ? AppColors.success
@@ -145,9 +171,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        connected
-                            ? 'AI · ${t(context, 'connected')}'
-                            : t(context, 'onDeviceAI'),
+                        _statusLabel(context, state),
                         style: AppText.caption.copyWith(
                           fontSize: 11.5,
                           color: connected
@@ -165,9 +189,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
               spacing: 8,
               runSpacing: 8,
               alignment: WrapAlignment.center,
-              children: AiChatScreen.suggestions
-                  .map((s) => _chip(_suggestionLabel(context, s)))
-                  .toList(),
+              children: [
+                for (final key in const ['aiAsk1', 'aiAsk2', 'aiAsk3'])
+                  _chip(t(context, key)),
+              ],
             ),
           ],
         );
@@ -210,7 +235,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
                     ),
                     if (messages.isEmpty) header,
                     ...messages.map(_bubble),
-                    if (_busy)
+                    if (_partial.isNotEmpty) _answerBubble(_partial),
+                    if (_failed case final failed?)
+                      _failure(context, state, failed),
+                    if (_busy && _partial.isEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 8, left: 4),
                         child: Row(
@@ -224,10 +252,12 @@ class _AiChatScreenState extends State<AiChatScreen> {
                               ),
                             ),
                             const SizedBox(width: 10),
-                            Text(
-                              t(context, 'thinking'),
-                              style: AppText.caption.copyWith(
-                                color: AppColors.accentSoft,
+                            Expanded(
+                              child: Text(
+                                t(context, 'thinking'),
+                                style: AppText.caption.copyWith(
+                                  color: AppColors.accentSoft,
+                                ),
                               ),
                             ),
                           ],
@@ -311,17 +341,41 @@ class _AiChatScreenState extends State<AiChatScreen> {
     showAiSettingsSheet(context);
   }
 
-  String _suggestionLabel(BuildContext context, String s) {
-    switch (s) {
-      case 'Find something':
-        return t(context, 'findSomething');
-      case 'Explain something':
-        return t(context, 'explainSomething');
-      case 'Summarize':
-        return t(context, 'summarizeQ');
-      default:
-        return t(context, 'organizeQ');
+  String _statusLabel(BuildContext context, AppState state) {
+    if (state.phoneAi?.status == PhoneAiStatus.downloading) {
+      return '${t(context, 'aiPhone')} · ${state.phoneAi!.progress}%';
     }
+    return t(context, state.aiEngine == null ? 'aiSetup' : 'aiPhone');
+  }
+
+  Widget _failure(
+    BuildContext context,
+    AppState state,
+    ({String question, AiFailure reason}) failed,
+  ) {
+    final setUp = failed.reason == AiFailure.notReady;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(aiErrorText(context, failed.reason), style: AppText.body),
+            const SizedBox(height: 12),
+            PrimaryButton(
+              label: t(context, setUp ? 'aiSetup' : 'tryAgain'),
+              onTap: () async {
+                if (setUp) {
+                  await showAiSettingsSheet(context);
+                  if (!mounted || state.aiEngine == null) return;
+                }
+                await _answer(failed.question, state);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _chip(String s) {
@@ -351,6 +405,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
         ),
       );
     }
+    return _answerBubble(m.text);
+  }
+
+  Widget _answerBubble(String text) {
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
@@ -363,7 +421,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
           border: Border.all(color: AppColors.borderSoft),
         ),
         child: Text(
-          m.text,
+          text,
           style: AppText.body.copyWith(color: AppColors.textPrimary),
         ),
       ),

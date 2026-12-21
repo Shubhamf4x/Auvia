@@ -68,6 +68,7 @@ String itemTypePlural(BuildContext context, dynamic type) {
 }
 
 const Map<String, String> _en = {
+  'themeLight': 'Light', 'themeDark': 'Dark',
   'home': 'Home',
   'library': 'Library', 'notesL': 'Notes',
   'ai': 'AI',
@@ -233,6 +234,7 @@ const Map<String, String> _en = {
 };
 
 const Map<String, String> _es = {
+  'themeLight': 'Claro', 'themeDark': 'Oscuro',
   'home': 'Inicio', 'library': 'Biblioteca', 'notesL': 'Notas', 'ai': 'IA', 'tasks': 'Tareas',
   'scan': 'Escanear', 'note': 'Nota', 'upload': 'Subir', 'search': 'Buscar',
   'profile': 'Perfil', 'greetingMorning': 'Buenos días',
@@ -328,6 +330,7 @@ const Map<String, String> _es = {
 };
 
 const Map<String, String> _fr = {
+  'themeLight': 'Clair', 'themeDark': 'Sombre',
   'home': 'Accueil', 'library': 'Bibliothèque', 'notesL': 'Notes', 'ai': 'IA', 'tasks': 'Tâches',
   'scan': 'Scanner', 'note': 'Note', 'upload': 'Importer', 'search': 'Rechercher',
   'profile': 'Profil', 'greetingMorning': 'Bonjour',
@@ -423,6 +426,7 @@ const Map<String, String> _fr = {
 };
 
 const Map<String, String> _de = {
+  'themeLight': 'Hell', 'themeDark': 'Dunkel',
   'home': 'Start', 'library': 'Bibliothek', 'notesL': 'Notizen', 'ai': 'KI', 'tasks': 'Aufgaben',
   'scan': 'Scannen', 'note': 'Notiz', 'upload': 'Hochladen', 'search': 'Suchen',
   'profile': 'Profil', 'greetingMorning': 'Guten Morgen',
@@ -519,6 +523,7 @@ const Map<String, String> _de = {
 };
 
 const Map<String, String> _pt = {
+  'themeLight': 'Claro', 'themeDark': 'Escuro',
   'home': 'Início', 'library': 'Biblioteca', 'notesL': 'Notas', 'ai': 'IA', 'tasks': 'Tarefas',
   'scan': 'Escanear', 'note': 'Nota', 'upload': 'Enviar', 'search': 'Pesquisar',
   'profile': 'Perfil', 'greetingMorning': 'Bom dia',
@@ -613,6 +618,7 @@ const Map<String, String> _pt = {
 };
 
 const Map<String, String> _it = {
+  'themeLight': 'Chiaro', 'themeDark': 'Scuro',
   'home': 'Home', 'library': 'Libreria', 'notesL': 'Note', 'ai': 'IA', 'tasks': 'Attività',
   'scan': 'Scansiona', 'note': 'Nota', 'upload': 'Carica', 'search': 'Cerca',
   'profile': 'Profilo', 'greetingMorning': 'Buongiorno',
@@ -709,6 +715,7 @@ const Map<String, String> _it = {
 };
 
 const Map<String, String> _nl = {
+  'themeLight': 'Licht', 'themeDark': 'Donker',
   'home': 'Start', 'library': 'Bibliotheek', 'notesL': 'Notities', 'ai': 'AI', 'tasks': 'Taken',
   'scan': 'Scannen', 'note': 'Notitie', 'upload': 'Uploaden', 'search': 'Zoeken',
   'profile': 'Profiel', 'greetingMorning': 'Goedemorgen',
@@ -806,6 +813,7 @@ const Map<String, String> _nl = {
 };
 
 const Map<String, String> _ru = {
+  'themeLight': 'Светлая', 'themeDark': 'Тёмная',
   'home': 'Главная', 'library': 'Библиотека', 'notesL': 'Заметки', 'ai': 'ИИ', 'tasks': 'Задачи',
   'scan': 'Сканер', 'note': 'Заметка', 'upload': 'Загрузить', 'search': 'Поиск',
   'profile': 'Профиль', 'greetingMorning': 'Доброе утро',
@@ -903,6 +911,7 @@ const Map<String, String> _ru = {
 };
 
 const Map<String, String> _tr = {
+  'themeLight': 'Açık', 'themeDark': 'Koyu',
   'home': 'Ana Sayfa', 'library': 'Kütüphane', 'notesL': 'Notlar', 'ai': 'YZ', 'tasks': 'Görevler',
   'scan': 'Tara', 'note': 'Not', 'upload': 'Yükle', 'search': 'Ara',
   'profile': 'Profil', 'greetingMorning': 'Günaydın',
@@ -996,6 +1005,7 @@ const Map<String, String> _tr = {
 };
 
 const Map<String, String> _ar = {
+  'themeLight': 'فاتح', 'themeDark': 'داكن',
   'home': 'الرئيسية', 'library': 'المكتبة', 'notesL': 'الملاحظات', 'ai': 'الذكاء', 'tasks': 'المهام',
   'scan': 'مسح', 'note': 'ملاحظة', 'upload': 'تحميل', 'search': 'بحث',
   'profile': 'الملف الشخصي', 'greetingMorning': 'صباح الخير',
@@ -1089,6 +1099,7 @@ const Map<String, String> _ar = {
 };
 
 const Map<String, String> _ur = {
+  'themeLight': 'روشن', 'themeDark': 'گہرا',
   'home': 'ہوم', 'library': 'لائبریری', 'notesL': 'نوٹس', 'ai': 'اے آئی', 'tasks': 'ٹاسک',
   'scan': 'اسکین', 'note': 'نوٹ', 'upload': 'اپ لوڈ', 'search': 'تلاش',
   'profile': 'پروفائل', 'greetingMorning': 'صبح بخیر',
@@ -1181,6 +1192,7 @@ const Map<String, String> _ur = {
 };
 
 const Map<String, String> _hi = {
+  'themeLight': 'हल्का', 'themeDark': 'गहरा',
   'home': 'होम', 'library': 'लाइब्रेरी', 'notesL': 'नोट्स', 'ai': 'एआई', 'tasks': 'कार्य',
   'scan': 'स्कैन', 'note': 'नोट', 'upload': 'अपलोड', 'search': 'खोज',
   'profile': 'प्रोफ़ाइल', 'greetingMorning': 'सुप्रभात',
@@ -1272,6 +1284,7 @@ const Map<String, String> _hi = {
 };
 
 const Map<String, String> _bn = {
+  'themeLight': 'হালকা', 'themeDark': 'গাঢ়',
   'home': 'হোম', 'library': 'লাইব্রেরি', 'notesL': 'নোট', 'ai': 'এআই', 'tasks': 'কাজ',
   'scan': 'স্ক্যান', 'note': 'নোট', 'upload': 'আপলোড', 'search': 'খুঁজুন',
   'profile': 'প্রোফাইল', 'greetingMorning': 'শুভ সকাল',
@@ -1362,6 +1375,7 @@ const Map<String, String> _bn = {
 };
 
 const Map<String, String> _ta = {
+  'themeLight': 'வெளிச்சம்', 'themeDark': 'இருள்',
   'home': 'முகப்பு', 'library': 'நூலகம்', 'notesL': 'குறிப்புகள்', 'ai': 'AI', 'tasks': 'பணிகள்',
   'scan': 'ஸ்கேன்', 'note': 'குறிப்பு', 'upload': 'பதிவேற்று', 'search': 'தேடு',
   'profile': 'சுயவிவரம்', 'greetingMorning': 'காலை வணக்கம்',
@@ -1456,6 +1470,7 @@ const Map<String, String> _ta = {
 };
 
 const Map<String, String> _zh = {
+  'themeLight': '浅色', 'themeDark': '深色',
   'home': '首页', 'library': '资料库', 'notesL': '笔记', 'ai': 'AI', 'tasks': '任务',
   'scan': '扫描', 'note': '笔记', 'upload': '上传', 'search': '搜索',
   'profile': '个人资料', 'greetingMorning': '早上好',
@@ -1544,6 +1559,7 @@ const Map<String, String> _zh = {
 };
 
 const Map<String, String> _ja = {
+  'themeLight': 'ライト', 'themeDark': 'ダーク',
   'home': 'ホーム', 'library': 'ライブラリ', 'notesL': 'ノート', 'ai': 'AI', 'tasks': 'タスク',
   'scan': 'スキャン', 'note': 'ノート', 'upload': 'アップロード', 'search': '検索',
   'profile': 'プロフィール', 'greetingMorning': 'おはようございます',
@@ -1635,6 +1651,7 @@ const Map<String, String> _ja = {
 };
 
 const Map<String, String> _ko = {
+  'themeLight': '라이트', 'themeDark': '다크',
   'home': '홈', 'library': '라이브러리', 'notesL': '노트', 'ai': 'AI', 'tasks': '할 일',
   'scan': '스캔', 'note': '노트', 'upload': '업로드', 'search': '검색',
   'profile': '프로필', 'greetingMorning': '좋은 아침이에요',
@@ -1723,6 +1740,7 @@ const Map<String, String> _ko = {
 };
 
 const Map<String, String> _vi = {
+  'themeLight': 'Sáng', 'themeDark': 'Tối',
   'home': 'Trang chủ', 'library': 'Thư viện', 'notesL': 'Ghi chú', 'ai': 'AI', 'tasks': 'Việc cần làm',
   'scan': 'Quét', 'note': 'Ghi chú', 'upload': 'Tải lên', 'search': 'Tìm kiếm',
   'profile': 'Hồ sơ', 'greetingMorning': 'Chào buổi sáng',
@@ -1817,6 +1835,7 @@ const Map<String, String> _vi = {
 };
 
 const Map<String, String> _th = {
+  'themeLight': 'สว่าง', 'themeDark': 'มืด',
   'home': 'หน้าแรก', 'library': 'คลัง', 'notesL': 'โน้ต', 'ai': 'AI', 'tasks': 'งาน',
   'scan': 'สแกน', 'note': 'โน้ต', 'upload': 'อัปโหลด', 'search': 'ค้นหา',
   'profile': 'โปรไฟล์', 'greetingMorning': 'สวัสดีตอนเช้า',
@@ -1910,6 +1929,7 @@ const Map<String, String> _th = {
 };
 
 const Map<String, String> _id = {
+  'themeLight': 'Terang', 'themeDark': 'Gelap',
   'home': 'Beranda', 'library': 'Pustaka', 'notesL': 'Catatan', 'ai': 'AI', 'tasks': 'Tugas',
   'scan': 'Pindai', 'note': 'Catatan', 'upload': 'Unggah', 'search': 'Cari',
   'profile': 'Profil', 'greetingMorning': 'Selamat pagi',

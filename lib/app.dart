@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -34,17 +36,24 @@ class AppRoot extends StatefulWidget {
 }
 
 class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
+  static const _appearance = MethodChannel('auvia/appearance');
+
   bool _ready = false;
+  String? _theme;
+  String? _language;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.state.addListener(_syncAppearance);
+    _syncAppearance();
     _bootstrap();
   }
 
   @override
   void dispose() {
+    widget.state.removeListener(_syncAppearance);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -62,6 +71,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
 
   Future<void> _bootstrap() async {
     await widget.state.load();
+    _syncAppearance();
     if (mounted) setState(() => _ready = true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _requestNotificationPermissionOnce();
@@ -76,7 +86,30 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
     await widget.state.markNotifPermAsked();
   }
 
+  void _syncAppearance() {
+    final AppState(:themeKey, :langCode) = widget.state;
+    if (themeKey == _theme && langCode == _language) return;
+    final started = _theme != null;
+    final themeChanged = themeKey != _theme;
+    _theme = themeKey;
+    _language = langCode;
+    AppColors.apply(themeKey);
+    AppText.applyLanguage(langCode);
+    if (themeChanged) _applySystemUI();
+    if (started && mounted) context.visitChildElements(_repaint);
+  }
+
+  void _repaint(Element element) {
+    element.markNeedsBuild();
+    element.visitChildren(_repaint);
+  }
+
   void _applySystemUI() {
+    unawaited(
+      _appearance
+          .invokeMethod<void>('setLight', AppColors.isLight)
+          .catchError((_) {}, test: (e) => e is MissingPluginException),
+    );
     SystemChrome.setSystemUIOverlayStyle(
       SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
@@ -98,13 +131,11 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
       child: AnimatedBuilder(
         animation: widget.state,
         builder: (context, _) {
-          AppColors.apply(widget.state.themeKey);
-          AppText.applyLanguage(widget.state.langCode);
-          _applySystemUI();
           return MaterialApp(
             title: 'Auvia',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.current,
+            themeAnimationDuration: Duration.zero,
             onUnknownRoute: (_) =>
                 MaterialPageRoute(builder: (_) => const MainShell()),
             locale: Locale(widget.state.langCode),

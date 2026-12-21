@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/secrets.dart';
+import '../core/theme.dart';
 import 'models.dart';
 
 class AppState extends ChangeNotifier {
@@ -44,7 +45,7 @@ class AppState extends ChangeNotifier {
   bool appLockEnabled = false;
   bool biometricsEnabled = false;
   bool notifPermAsked = false;
-  String themeKey = 'aurora';
+  String themeKey = AppColors.defaultTheme;
   String langCode = 'en';
 
   String apiKey = Secrets.compiledAiKey;
@@ -93,7 +94,7 @@ class AppState extends ChangeNotifier {
     notifPermAsked = _prefs.getBool(_kNotifAsked) ?? false;
     appLockEnabled = _prefs.getBool(_kAppLock) ?? false;
     biometricsEnabled = _prefs.getBool(_kBiometrics) ?? false;
-    themeKey = _prefs.getString(_kTheme) ?? 'aurora';
+    _readTheme(_prefs);
     langCode = _prefs.getString(_kLang) ?? 'en';
     customCategories =
         (_prefs.getString(_kCustomCats) ?? '')
@@ -355,6 +356,15 @@ class AppState extends ChangeNotifier {
   void unlockSession() {
     sessionUnlocked = true;
     notifyListeners();
+  }
+
+  void _readTheme(SharedPreferences preferences) {
+    final saved = preferences.getString(_kTheme);
+    themeKey = palettes.containsKey(saved) ? saved! : AppColors.defaultTheme;
+  }
+
+  Future<void> loadTheme() async {
+    _readTheme(await SharedPreferences.getInstance());
   }
 
   Future<void> setTheme(String key) async {

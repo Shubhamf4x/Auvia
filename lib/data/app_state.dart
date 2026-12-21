@@ -23,7 +23,7 @@ class AppState extends ChangeNotifier {
   static const _kLang = 'alu_lang';
   static const _kCustomCats = 'alu_custom_cats';
   static const _kHiddenCats = 'alu_hidden_cats';
-  static const _kAiAllowed = 'alu_dahl_allowed';
+  static const _kLibraryGrid = 'alu_library_grid';
 
   static const maxTitleLength = 200;
   static const maxBodyLength = 20000;
@@ -40,7 +40,6 @@ class AppState extends ChangeNotifier {
 
   final AuthService? auth;
   final AiEngine? ai;
-  bool aiAllowed = false;
 
   AppState({this.auth, this.ai});
 
@@ -49,6 +48,7 @@ class AppState extends ChangeNotifier {
   bool notifPermAsked = false;
   String themeKey = AppColors.defaultTheme;
   String langCode = 'en';
+  bool libraryGrid = true;
 
   static String _sanitize(String raw, int maxLen) {
     var s = raw.trim().replaceAll(RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F]'), '');
@@ -93,7 +93,7 @@ class AppState extends ChangeNotifier {
         .split('|')
         .where((s) => s.trim().isNotEmpty)
         .toList();
-    aiAllowed = _prefs.getBool(_kAiAllowed) ?? false;
+    libraryGrid = _prefs.getBool(_kLibraryGrid) ?? true;
     auth?.addListener(_onAccountChanged);
     _onAccountChanged();
   }
@@ -206,8 +206,10 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  int countCustomCategory(String name) =>
-      items.where((i) => i.category == name).length;
+  List<LifeItem> itemsInCategory(String name) => [
+    for (final item in recentItems)
+      if (item.category == name) item,
+  ];
 
   List<LifeItem> searchItems(String query) {
     if (query.trim().isEmpty) return [];
@@ -362,17 +364,15 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setLibraryGrid(bool grid) async {
+    libraryGrid = grid;
+    notifyListeners();
+    await _prefs.setBool(_kLibraryGrid, grid);
+  }
+
   Future<void> setLang(String code) async {
     langCode = code;
     await _prefs.setString(_kLang, code);
-    notifyListeners();
-  }
-
-  AiEngine? get aiEngine => aiAllowed ? ai : null;
-
-  Future<void> setAiAllowed(bool allowed) async {
-    aiAllowed = allowed;
-    await _prefs.setBool(_kAiAllowed, allowed);
     notifyListeners();
   }
 }

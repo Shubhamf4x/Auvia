@@ -1,233 +1,344 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../core/fmt.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
-import '../../data/models.dart';
 import '../../data/app_state.dart';
+import '../../data/models.dart';
 import '../../data/scope.dart';
 import '../../widgets/common.dart';
+import 'item_detail.dart';
 
-class LibraryScreen extends StatelessWidget {
+enum _Sort {
+  newest('sortNewest'),
+  oldest('sortOldest'),
+  name('sortName');
+
+  final String label;
+  const _Sort(this.label);
+}
+
+class LibraryScreen extends StatefulWidget {
   final bool embedded;
   const LibraryScreen({super.key, this.embedded = false});
 
   @override
-  Widget build(BuildContext context) {
-    return StateRefresher(
-      builder: (context, state) {
-        final body = SafeArea(
-          bottom: false,
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(20, 8, 20, bottomInset(context)),
-            children: [
-              if (embedded)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 14, 4, 18),
-                  child: Text(t(context, 'library'), style: AppText.display),
-                )
-              else ...[
-                TopBar(title: t(context, 'library')),
-                const SizedBox(height: 14),
-              ],
-              GlassRow(
-                icon: Symbols.search_rounded,
-                label: t(context, 'searchEverything'),
-                muted: true,
-                onTap: () => Navigator.pushNamed(context, '/search'),
-              ),
+  State<LibraryScreen> createState() => _LibraryScreenState();
+}
 
-              Row(
+class _LibraryScreenState extends State<LibraryScreen> {
+  bool _onlyImportant = false;
+  _Sort _sort = _Sort.newest;
+
+  List<LifeItem> _files(AppState state) {
+    final files = [
+      for (final item in state.recentItems)
+        if (!_onlyImportant || item.important) item,
+    ];
+    return switch (_sort) {
+      _Sort.newest => files,
+      _Sort.oldest => files.reversed.toList(),
+      _Sort.name =>
+        files..sort(
+          (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+        ),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) => StateRefresher(
+    builder: (context, state) {
+      final files = _files(state);
+      final body = SafeArea(
+        bottom: false,
+        child: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+              sliver: SliverList.list(
                 children: [
-                  Expanded(child: SectionHeader(t(context, 'categories'))),
-                  CircleButton(
-                    icon: Symbols.add_rounded,
-                    solid: true,
-                    size: 44,
-                    tooltip: t(context, 'newCategory'),
-                    onTap: () => _newCategoryDialog(context, state),
+                  _header(context),
+                  GlassRow(
+                    icon: Symbols.search_rounded,
+                    label: t(context, 'searchEverything'),
+                    muted: true,
+                    onTap: () => Navigator.pushNamed(context, '/search'),
                   ),
+                  SectionHeader(t(context, 'categories')),
                 ],
               ),
-              GridView(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  mainAxisExtent:
-                      114 + MediaQuery.textScalerOf(context).scale(26),
-                ),
-                children: [
-                  if (!state.isCategoryHidden('screenshot'))
-                    _category(
-                      context,
-                      state,
-                      ItemType.screenshot,
-                      state.countType(ItemType.screenshot),
+            ),
+            SliverToBoxAdapter(child: _Categories(state: state)),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 14),
+              sliver: SliverToBoxAdapter(child: _filters(context, state)),
+            ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, bottomInset(context)),
+              sliver: files.isEmpty
+                  ? SliverToBoxAdapter(child: _empty(context, state))
+                  : state.libraryGrid
+                  ? SliverGrid.builder(
+                      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                        maxCrossAxisExtent: 240,
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 12,
+                        mainAxisExtent:
+                            138 + MediaQuery.textScalerOf(context).scale(52),
+                      ),
+                      itemCount: files.length,
+                      itemBuilder: (_, index) => _FileCard(files[index]),
+                    )
+                  : SliverList.separated(
+                      itemCount: files.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
+                      itemBuilder: (_, index) => ItemTile(
+                        item: files[index],
+                        onTap: () => openItem(context, files[index]),
+                      ),
                     ),
-                  if (!state.isCategoryHidden('document'))
-                    _category(
-                      context,
-                      state,
-                      ItemType.document,
-                      state.countType(ItemType.document),
-                    ),
-                  if (!state.isCategoryHidden('note'))
-                    _category(
-                      context,
-                      state,
-                      ItemType.note,
-                      state.countType(ItemType.note),
-                    ),
-                  if (!state.isCategoryHidden('receipt'))
-                    _category(
-                      context,
-                      state,
-                      ItemType.receipt,
-                      state.countType(ItemType.receipt),
-                    ),
-                  if (!state.isCategoryHidden('ticket'))
-                    _category(
-                      context,
-                      state,
-                      ItemType.ticket,
-                      state.countType(ItemType.ticket),
-                    ),
-                  ...state.customCategories.map(
-                    (name) => _customCategory(context, state, name),
-                  ),
-                ],
+            ),
+          ],
+        ),
+      );
+      return widget.embedded ? body : GlowScaffold(body: body);
+    },
+  );
+
+  Widget _header(BuildContext context) {
+    final add = CircleButton(
+      icon: Symbols.add_rounded,
+      solid: true,
+      tooltip: t(context, 'importToLibrary'),
+      onTap: () => Navigator.pushNamed(context, '/upload'),
+    );
+    if (!widget.embedded) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: TopBar(title: t(context, 'library'), trailing: add),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(4, 14, 0, 18),
+      child: Row(
+        children: [
+          Expanded(child: Text(t(context, 'library'), style: AppText.display)),
+          add,
+        ],
+      ),
+    );
+  }
+
+  Widget _filters(BuildContext context, AppState state) => Row(
+    children: [
+      Expanded(
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            spacing: 8,
+            children: [
+              PillChip(
+                label: '${t(context, 'allFiles')}  ${state.items.length}',
+                selected: !_onlyImportant,
+                onTap: () => setState(() => _onlyImportant = false),
+              ),
+              PillChip(
+                label: t(context, 'important'),
+                icon: Symbols.bookmark_rounded,
+                selected: _onlyImportant,
+                onTap: () => setState(() => _onlyImportant = true),
               ),
             ],
           ),
+        ),
+      ),
+      const SizedBox(width: 8),
+      PopupMenuButton<_Sort>(
+        tooltip: t(context, _sort.label),
+        initialValue: _sort,
+        onSelected: (sort) => setState(() => _sort = sort),
+        itemBuilder: (context) => [
+          for (final sort in _Sort.values)
+            PopupMenuItem(value: sort, child: Text(t(context, sort.label))),
+        ],
+        child: const IgnorePointer(
+          child: CircleButton(icon: Symbols.swap_vert_rounded, size: 42),
+        ),
+      ),
+      const SizedBox(width: 8),
+      CircleButton(
+        icon: state.libraryGrid
+            ? Symbols.view_list_rounded
+            : Symbols.grid_view_rounded,
+        size: 42,
+        tooltip: t(context, state.libraryGrid ? 'viewList' : 'viewGrid'),
+        onTap: () => state.setLibraryGrid(!state.libraryGrid),
+      ),
+    ],
+  );
+
+  Widget _empty(BuildContext context, AppState state) => state.items.isEmpty
+      ? EmptyState(
+          icon: Symbols.folder_open_rounded,
+          title: t(context, 'noActivityYet'),
+          message: t(context, 'noActivityHint'),
+        )
+      : EmptyState(
+          icon: Symbols.bookmark_rounded,
+          title: t(context, 'noResults'),
         );
-        return embedded ? body : GlowScaffold(body: body);
-      },
-    );
-  }
+}
 
-  Widget _category(
-    BuildContext context,
-    AppState state,
-    ItemType type,
-    int count,
-  ) {
-    final icon = ItemTypeBadge.icon(type);
-    final color = ItemTypeBadge.color(type);
-    final label = itemTypePlural(context, type);
+class _Categories extends StatelessWidget {
+  final AppState state;
+  const _Categories({required this.state});
 
-    return _tile(
-      icon: icon,
-      color: color,
-      label: label,
-      count: count,
-      onTap: () => Navigator.pushNamed(context, '/category', arguments: type),
-      onLongPress: () =>
-          _confirmDeleteCategory(context, state, label, type.name),
-    );
-  }
-
-  Widget _tile({
-    required IconData icon,
-    required Color color,
-    required String label,
-    required int count,
-    required VoidCallback onTap,
-    required VoidCallback onLongPress,
-  }) {
-    return AppCard(
-      padding: const EdgeInsets.all(14),
-      onTap: onTap,
-      onLongPress: onLongPress,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          IconDisc(icon: icon, color: color, size: 48),
-          Padding(
-            padding: const EdgeInsets.only(left: 2),
-            child: CountedLabel(
-              label,
-              count,
-              AppText.cardTitle.copyWith(fontSize: 16.5),
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 90 + MediaQuery.textScalerOf(context).scale(44),
+    child: ListView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      children: [
+        for (final type in ItemType.values)
+          if (!state.isCategoryHidden(type.name))
+            _CategoryCard(
+              icon: ItemTypeBadge.icon(type),
+              color: ItemTypeBadge.color(type),
+              label: itemTypePlural(context, type),
+              files: state.itemsOfType(type),
+              onTap: () =>
+                  Navigator.pushNamed(context, '/category', arguments: type),
+              onLongPress: () => _confirmRemove(
+                context,
+                itemTypePlural(context, type),
+                () => state.hideCategory(type.name),
+              ),
+            ),
+        for (final name in state.customCategories)
+          _CategoryCard(
+            icon: Symbols.folder_special_rounded,
+            color: AppColors.accentSoft,
+            label: name,
+            files: state.itemsInCategory(name),
+            onTap: () => Navigator.pushNamed(
+              context,
+              '/category',
+              arguments: '__custom:$name',
+            ),
+            onLongPress: () => _confirmRemove(
+              context,
+              name,
+              () => state.removeCustomCategory(name),
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  void _confirmDeleteCategory(
-    BuildContext context,
-    AppState state,
-    String label,
-    String key,
-  ) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: Text(label, style: AppText.sectionHeading),
-        content: Text(t(context, 'discard'), style: AppText.body),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(t(context, 'cancel')),
-          ),
-          TextButton(
-            onPressed: () {
-              state.hideCategory(key);
-              Navigator.pop(ctx);
-            },
-            child: Text(
-              t(context, 'discard'),
-              style: TextStyle(color: AppColors.danger),
+        SizedBox(
+          width: 128,
+          child: AppCard(
+            padding: const EdgeInsets.all(14),
+            onTap: () => _addCategory(context),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const IconDisc(icon: Symbols.add_rounded, size: 44),
+                const Spacer(),
+                Text(
+                  t(context, 'newCategory'),
+                  style: AppText.cardTitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      ],
+    ),
+  );
 
-  Widget _customCategory(BuildContext context, AppState state, String name) {
-    return _tile(
-      icon: Symbols.folder_special_rounded,
-      color: AppColors.accentSoft,
-      label: name,
-      count: state.countCustomCategory(name),
-      onTap: () => Navigator.pushNamed(
-        context,
-        '/category',
-        arguments: '__custom:$name',
-      ),
-      onLongPress: () => _confirmRemoveCategory(context, state, name),
-    );
-  }
+  Future<void> _confirmRemove(
+    BuildContext context,
+    String name,
+    VoidCallback remove,
+  ) => showDialog(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      title: Text(name, style: AppText.sectionHeading),
+      content: Text(t(context, 'removeCategoryMsg'), style: AppText.body),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialog),
+          child: Text(t(context, 'cancel')),
+        ),
+        TextButton(
+          onPressed: () {
+            remove();
+            Navigator.pop(dialog);
+          },
+          child: Text(
+            t(context, 'removeA'),
+            style: TextStyle(color: AppColors.danger),
+          ),
+        ),
+      ],
+    ),
+  );
 
-  Future<void> _newCategoryDialog(BuildContext context, AppState state) async {
-    final ctrl = TextEditingController();
-    await showDialog(
+  Future<void> _addCategory(BuildContext context) {
+    var name = '';
+    final removed = [
+      for (final type in ItemType.values)
+        if (state.isCategoryHidden(type.name)) type,
+    ];
+    return showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: Text(t(context, 'categories'), style: AppText.sectionHeading),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          style: AppText.bodyStrong,
-          decoration: InputDecoration(hintText: 'Travel, Work, Ideas...'),
+      builder: (dialog) => AlertDialog(
+        scrollable: true,
+        title: Text(t(context, 'newCategory'), style: AppText.sectionHeading),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              autofocus: true,
+              style: AppText.bodyStrong,
+              decoration: const InputDecoration(
+                hintText: 'Travel, Work, Ideas...',
+              ),
+              onChanged: (text) => name = text,
+            ),
+            if (removed.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final type in removed)
+                    PillChip(
+                      icon: Symbols.add_rounded,
+                      label: itemTypePlural(context, type),
+                      onTap: () {
+                        state.unhideCategory(type.name);
+                        Navigator.pop(dialog);
+                      },
+                    ),
+                ],
+              ),
+            ],
+          ],
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx),
+            onPressed: () => Navigator.pop(dialog),
             child: Text(t(context, 'cancel')),
           ),
           TextButton(
             onPressed: () {
-              state.addCustomCategory(ctrl.text);
-              Navigator.pop(ctx);
+              state.addCustomCategory(name);
+              Navigator.pop(dialog);
             },
             child: Text(t(context, 'save')),
           ),
@@ -235,35 +346,192 @@ class LibraryScreen extends StatelessWidget {
       ),
     );
   }
+}
 
-  void _confirmRemoveCategory(
-    BuildContext context,
-    AppState state,
-    String name,
-  ) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: Text(name, style: AppText.sectionHeading),
-        content: Text(t(context, 'discard'), style: AppText.body),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(t(context, 'cancel')),
+class _CategoryCard extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String label;
+  final List<LifeItem> files;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+
+  const _CategoryCard({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.files,
+    required this.onTap,
+    required this.onLongPress,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 146,
+    margin: const EdgeInsetsDirectional.only(end: 12),
+    child: AppCard(
+      padding: const EdgeInsets.all(14),
+      color: Color.alphaBlend(color.withValues(alpha: 0.13), AppColors.card),
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(icon, size: 22, color: color),
+              ),
+              const Spacer(),
+              _Previews(files: files),
+            ],
           ),
-          TextButton(
-            onPressed: () {
-              state.removeCustomCategory(name);
-              Navigator.pop(ctx);
-            },
-            child: Text(
-              t(context, 'discard'),
-              style: TextStyle(color: AppColors.danger),
-            ),
+          const Spacer(),
+          Text(
+            label,
+            style: AppText.cardTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          Text(
+            '${files.length}',
+            style: AppText.caption.copyWith(color: AppColors.textPrimary),
           ),
         ],
       ),
+    ),
+  );
+}
+
+class _Previews extends StatelessWidget {
+  final List<LifeItem> files;
+  const _Previews({required this.files});
+
+  @override
+  Widget build(BuildContext context) {
+    final images = files.map((file) => file.imagePath).nonNulls.take(2).indexed;
+    return SizedBox(
+      width: 46,
+      height: 32,
+      child: Stack(
+        children: [
+          for (final (index, path) in images.toList().reversed)
+            PositionedDirectional(
+              end: index * 14,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.file(
+                  File(path),
+                  width: 32,
+                  height: 32,
+                  cacheWidth: 120,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FileCard extends StatelessWidget {
+  final LifeItem item;
+  const _FileCard(this.item);
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    padding: const EdgeInsets.all(8),
+    onTap: () => openItem(context, item),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(21),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                switch (item.imagePath) {
+                  null => _page(),
+                  final path => Image.file(
+                    File(path),
+                    cacheWidth: 480,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => _page(),
+                  ),
+                },
+                if (item.important)
+                  PositionedDirectional(
+                    top: 8,
+                    end: 8,
+                    child: CircleAvatar(
+                      radius: 14,
+                      backgroundColor: AppColors.surface,
+                      child: Icon(
+                        Symbols.bookmark_rounded,
+                        fill: 1,
+                        size: 16,
+                        color: AppColors.highlight,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(6, 9, 6, 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                item.title,
+                style: AppText.cardTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${itemTypeLabel(context, item.type)} · ${Fmt.relative(item.createdAt)}',
+                style: AppText.caption,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _page() {
+    final color = ItemTypeBadge.color(item.type);
+    final text = item.content.trim();
+    return Container(
+      color: color.withValues(alpha: 0.12),
+      padding: EdgeInsetsDirectional.fromSTEB(
+        13,
+        13,
+        item.important && text.isNotEmpty ? 38 : 13,
+        13,
+      ),
+      child: text.isEmpty
+          ? Icon(ItemTypeBadge.icon(item.type), size: 34, color: color)
+          : Text(
+              text,
+              textScaler: TextScaler.noScaling,
+              maxLines: 6,
+              overflow: TextOverflow.fade,
+              style: AppText.caption.copyWith(fontSize: 11, height: 1.45),
+            ),
     );
   }
 }

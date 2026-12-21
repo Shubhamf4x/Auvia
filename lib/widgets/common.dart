@@ -12,19 +12,25 @@ enum GlowPlacement { top, side }
 
 class GlowBackground extends StatelessWidget {
   final GlowPlacement placement;
-  const GlowBackground({super.key, this.placement = GlowPlacement.side});
+  final Palette? palette;
+  const GlowBackground({
+    super.key,
+    this.placement = GlowPlacement.side,
+    this.palette,
+  });
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
+    final shown = palette ?? AppColors.palette;
     return RepaintBoundary(
       child: CustomPaint(
         size: Size.infinite,
         painter: _GlowPainter(
-          bg: AppColors.bg,
-          colors: AppColors.glow,
+          bg: shown.bg,
+          colors: shown.glow,
           placement: placement,
-          strength: AppColors.isLight ? 0.45 : 1,
+          strength: shown.isLight ? 0.45 : 1,
         ),
       ),
     );
@@ -96,14 +102,12 @@ class _GlowPainter extends CustomPainter {
 
 class GlowScaffold extends StatelessWidget {
   final Widget body;
-  final Widget? drawer;
   final Widget? bottomNavigationBar;
   final GlowPlacement placement;
 
   const GlowScaffold({
     super.key,
     required this.body,
-    this.drawer,
     this.bottomNavigationBar,
     this.placement = GlowPlacement.side,
   });
@@ -116,7 +120,6 @@ class GlowScaffold extends StatelessWidget {
         Scaffold(
           backgroundColor: Colors.transparent,
           extendBody: true,
-          drawer: drawer,
           body: body,
           bottomNavigationBar: bottomNavigationBar,
         ),
@@ -738,19 +741,19 @@ class ItemTypeBadge {
   }
 
   static Color color(ItemType t) {
-    if (AppColors.isLight) return AppColors.accentDeep;
-    switch (t) {
-      case ItemType.screenshot:
-        return const Color(0xFFC9A7FF);
-      case ItemType.document:
-        return const Color(0xFFF5A8D6);
-      case ItemType.note:
-        return const Color(0xFFEFF274);
-      case ItemType.receipt:
-        return const Color(0xFFF6B27A);
-      case ItemType.ticket:
-        return const Color(0xFFFF9D96);
-    }
+    final light = AppColors.isLight;
+    return switch (t) {
+      ItemType.screenshot =>
+        light ? const Color(0xFF6D3BF5) : const Color(0xFFC9A7FF),
+      ItemType.document =>
+        light ? const Color(0xFFB4238F) : const Color(0xFFF5A8D6),
+      ItemType.note =>
+        light ? const Color(0xFF0F766E) : const Color(0xFFEFF274),
+      ItemType.receipt =>
+        light ? const Color(0xFFB45309) : const Color(0xFFF6B27A),
+      ItemType.ticket =>
+        light ? const Color(0xFF2563EB) : const Color(0xFFFF9D96),
+    };
   }
 }
 

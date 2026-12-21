@@ -19,14 +19,16 @@ import 'features/home/recent.dart';
 import 'features/library/item_detail.dart';
 import 'features/library/library.dart';
 import 'features/notes/notes.dart';
+import 'features/profile/backup.dart';
 import 'features/reminders/reminder_new.dart';
 import 'features/reminders/reminders_page.dart';
-import 'features/screenshots/scan.dart';
-import 'features/screenshots/upload.dart';
+import 'features/screenshots/add_document.dart';
 import 'features/search/search.dart';
 import 'features/shell/shell.dart';
+import 'features/spending/spending.dart';
 import 'features/tasks/task_new.dart';
 import 'features/tasks/tasks.dart';
+import 'services/phone_link.dart';
 import 'widgets/common.dart';
 
 class AppRoot extends StatefulWidget {
@@ -40,6 +42,7 @@ class AppRoot extends StatefulWidget {
 class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   static const _appearance = MethodChannel('auvia/appearance');
 
+  final _navigator = GlobalKey<NavigatorState>();
   bool _ready = false;
   String? _theme;
   String? _language;
@@ -48,14 +51,15 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    widget.state.addListener(_syncAppearance);
+    widget.state.addListener(_onChange);
     _syncAppearance();
     _bootstrap();
   }
 
   @override
   void dispose() {
-    widget.state.removeListener(_syncAppearance);
+    widget.state.removeListener(_onChange);
+    widget.state.sync?.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -64,16 +68,31 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(widget.state.auth?.refresh());
+      if (_ready) unawaited(widget.state.sync?.sync());
     }
   }
 
   Future<void> _bootstrap() async {
     await widget.state.load();
     _syncAppearance();
-    if (mounted) setState(() => _ready = true);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _requestNotificationPermissionOnce();
+    if (!mounted) return;
+    setState(() => _ready = true);
+    unawaited(PhoneLink.update(widget.state));
+    unawaited(widget.state.sync?.start());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final route = await PhoneLink.firstRoute(_open);
+      if (route != null) _open(route);
+      await _requestNotificationPermissionOnce();
     });
+  }
+
+  void _open(String route) {
+    if (!widget.state.needsSignIn) _navigator.currentState?.pushNamed(route);
+  }
+
+  void _onChange() {
+    _syncAppearance();
+    if (_ready) unawaited(PhoneLink.update(widget.state));
   }
 
   Future<void> _requestNotificationPermissionOnce() async {
@@ -129,6 +148,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
         builder: (context, _) {
           return MaterialApp(
             title: 'Auvia',
+            navigatorKey: _navigator,
             debugShowCheckedModeBanner: false,
             theme: AppTheme.current,
             themeAnimationDuration: Duration.zero,
@@ -172,8 +192,16 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
                   prefilledTitle: arg is String ? arg : null,
                 );
               },
-              '/scan': (_) => const ScanScreen(),
-              '/upload': (_) => const UploadScreen(),
+              '/scan': (_) => const AddDocumentScreen(scan: true),
+              '/upload': (ctx) {
+                final arg = ModalRoute.of(ctx)?.settings.arguments;
+                return AddDocumentScreen(
+                  scan: false,
+                  target: arg is AddTarget ? arg : null,
+                );
+              },
+              '/spending': (_) => const SpendingScreen(),
+              '/backup': (_) => const BackupScreen(),
               '/task-new': (_) => const TaskNewScreen(),
               '/search': (_) => const SearchScreen(),
               '/convert': (_) => const ConvertScreen(),

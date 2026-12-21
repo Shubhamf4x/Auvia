@@ -17,6 +17,9 @@ extension ItemTypeX on ItemType {
   }
 }
 
+DateTime? _time(int? value) =>
+    value == null ? null : DateTime.fromMillisecondsSinceEpoch(value);
+
 enum TaskPriority { low, normal, high }
 
 class LifeItem {
@@ -28,6 +31,11 @@ class LifeItem {
   String? aiSummary;
   List<String> keyPoints;
   String? imagePath;
+  String? filePath;
+  DateTime? due;
+  double? amount;
+  String? currency;
+  DateTime? spentOn;
   bool important;
   final DateTime createdAt;
 
@@ -40,6 +48,11 @@ class LifeItem {
     this.aiSummary,
     List<String>? keyPoints,
     this.imagePath,
+    this.filePath,
+    this.due,
+    this.amount,
+    this.currency,
+    this.spentOn,
     this.important = false,
     required this.createdAt,
   }) : keyPoints = keyPoints ?? [];
@@ -62,6 +75,11 @@ class LifeItem {
         'aiSummary': aiSummary,
         'keyPoints': keyPoints,
         'imagePath': imagePath,
+        'filePath': filePath,
+        'due': due?.millisecondsSinceEpoch,
+        'amount': amount,
+        'currency': currency,
+        'spentOn': spentOn?.millisecondsSinceEpoch,
         'important': important,
         'createdAt': createdAt.millisecondsSinceEpoch,
       };
@@ -75,6 +93,11 @@ class LifeItem {
         aiSummary: j['aiSummary'],
         keyPoints: (j['keyPoints'] as List?)?.cast<String>() ?? [],
         imagePath: j['imagePath'],
+        filePath: j['filePath'],
+        due: _time(j['due']),
+        amount: (j['amount'] as num?)?.toDouble(),
+        currency: j['currency'],
+        spentOn: _time(j['spentOn']),
         important: j['important'] ?? false,
         createdAt: DateTime.fromMillisecondsSinceEpoch(j['createdAt']),
       );
@@ -110,9 +133,7 @@ class Task {
         id: j['id'],
         title: j['title'],
         priority: TaskPriority.values[j['priority'] ?? 1],
-        dueTime: j['dueTime'] == null
-            ? null
-            : DateTime.fromMillisecondsSinceEpoch(j['dueTime']),
+        dueTime: _time(j['dueTime']),
         done: j['done'] ?? false,
         createdAt: DateTime.fromMillisecondsSinceEpoch(j['createdAt']),
       );
@@ -125,7 +146,7 @@ class Reminder {
   String title;
   DateTime when;
   RepeatMode repeat;
-  bool fired;
+  final String? itemId;
   final DateTime createdAt;
 
   Reminder({
@@ -133,16 +154,36 @@ class Reminder {
     required this.title,
     required this.when,
     this.repeat = RepeatMode.never,
-    this.fired = false,
+    this.itemId,
     required this.createdAt,
   });
+
+  DateTime? next([DateTime? from]) {
+    final now = from ?? DateTime.now();
+    if (when.isAfter(now)) return when;
+    if (repeat == RepeatMode.never) return null;
+    for (var step = 1; ; step++) {
+      final month = DateTime(when.year, when.month + step + 1, 0);
+      final time = switch (repeat) {
+        RepeatMode.monthly => when.copyWith(
+          year: month.year,
+          month: month.month,
+          day: when.day < month.day ? when.day : month.day,
+        ),
+        _ => when.copyWith(
+          day: when.day + step * (repeat == RepeatMode.weekly ? 7 : 1),
+        ),
+      };
+      if (time.isAfter(now)) return time;
+    }
+  }
 
   Map<String, dynamic> toJson() => {
         'id': id,
         'title': title,
         'when': when.millisecondsSinceEpoch,
         'repeat': repeat.index,
-        'fired': fired,
+        'itemId': itemId,
         'createdAt': createdAt.millisecondsSinceEpoch,
       };
 
@@ -151,7 +192,7 @@ class Reminder {
         title: j['title'],
         when: DateTime.fromMillisecondsSinceEpoch(j['when']),
         repeat: RepeatMode.values[j['repeat'] ?? 0],
-        fired: j['fired'] ?? false,
+        itemId: j['itemId'],
         createdAt: DateTime.fromMillisecondsSinceEpoch(j['createdAt']),
       );
 }

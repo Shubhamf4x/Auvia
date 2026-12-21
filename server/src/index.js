@@ -1,5 +1,6 @@
 import { signedInUser } from './auth.js';
 export { Usage } from './usage.js';
+export { Vault } from './vault.js';
 
 const DAHL_URL = 'https://inference.dahl.global/v1/chat/completions';
 const MODELS = [
@@ -62,8 +63,11 @@ async function ask(model, messages, key, wait) {
 
 export default {
   async fetch(request, env) {
-    if (new URL(request.url).pathname !== '/chat') return failure(404, 'path');
-    if (request.method !== 'POST') return failure(405, 'method');
+    const [, area] = new URL(request.url).pathname.split('/');
+    if (area !== 'chat' && area !== 'vault') return failure(404, 'path');
+    if (area === 'chat' && request.method !== 'POST') {
+      return failure(405, 'method');
+    }
 
     const user = await signedInUser(
       request.headers.get('Authorization'),
@@ -72,6 +76,10 @@ export default {
     if (user === undefined) return failure(503, 'unavailable');
     if (user === null) return failure(401, 'sign-in');
     if (!user.verified) return failure(403, 'email');
+
+    if (area === 'vault') {
+      return env.VAULT.get(env.VAULT.idFromName(user.id)).fetch(request);
+    }
 
     const messages = readMessages(await request.json().catch(() => null));
     if (!messages) return failure(400, 'request');

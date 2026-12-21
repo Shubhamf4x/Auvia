@@ -2,12 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/theme.dart';
 import '../services/ai/ai_engine.dart';
 import '../services/auth_service.dart';
+import '../services/document_facts.dart';
+import '../services/sync/sync_service.dart';
 import 'models.dart';
 
 class AppState extends ChangeNotifier {
@@ -24,9 +25,13 @@ class AppState extends ChangeNotifier {
   static const _kCustomCats = 'alu_custom_cats';
   static const _kHiddenCats = 'alu_hidden_cats';
   static const _kLibraryGrid = 'alu_library_grid';
+  static const _kRemoved = 'alu_removed';
+  static const _kFactsRead = 'alu_facts_read';
+  static const categoriesRecord = 'meta:categories';
 
   static const maxTitleLength = 200;
   static const maxBodyLength = 20000;
+  static const maxTextLength = 100000;
   static const maxCategoryLength = 40;
 
   List<LifeItem> items = [];
@@ -41,7 +46,11 @@ class AppState extends ChangeNotifier {
   final AuthService? auth;
   final AiEngine? ai;
 
-  AppState({this.auth, this.ai});
+  final Directory? mediaFolder;
+  SyncService? sync;
+  Set<String> removed = {};
+
+  AppState({this.auth, this.ai, this.mediaFolder});
 
   String userName = guestName;
   String? avatarPath;
@@ -94,6 +103,14 @@ class AppState extends ChangeNotifier {
         .where((s) => s.trim().isNotEmpty)
         .toList();
     libraryGrid = _prefs.getBool(_kLibraryGrid) ?? true;
+    removed = (_prefs.getStringList(_kRemoved) ?? []).toSet();
+    if (!(_prefs.getBool(_kFactsRead) ?? false)) {
+      for (final item in items) {
+        if (item.type != ItemType.note) readFacts(item);
+      }
+      await _saveAll();
+      await _prefs.setBool(_kFactsRead, true);
+    }
     auth?.addListener(_onAccountChanged);
     _onAccountChanged();
   }
@@ -120,23 +137,122 @@ class AppState extends ChangeNotifier {
 
   String _id() => DateTime.now().microsecondsSinceEpoch.toString();
 
-  Future<String?> persistImage(String? sourcePath) async {
-    if (sourcePath == null || sourcePath.isEmpty) return null;
-    try {
-      final src = File(sourcePath);
-      if (!src.existsSync()) return sourcePath;
-      final docs = await getApplicationDocumentsDirectory();
-      final dir = Directory('${docs.path}/media');
-      if (!dir.existsSync()) dir.createSync(recursive: true);
-      final dest = File(
-        '${dir.path}/img_${DateTime.now().microsecondsSinceEpoch}.jpg',
-      );
-      await src.copy(dest.path);
-      return dest.path;
-    } catch (_) {
-      return sourcePath;
+  Future<String> persistFile(String source, String type) async {
+    final folder = mediaFolder;
+    if (folder == null) return source;
+    await folder.create(recursive: true);
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    return (await File(source).copy('${folder.path}/$stamp.$type')).path;
+  }
+
+  String? _mediaName(String? path) {
+    if (path == null) return null;
+    final file = File(path);
+    return file.parent.path == mediaFolder?.path
+        ? file.uri.pathSegments.last
+        : null;
+  }
+
+  String? _mediaPath(Object? name) =>
+      name is String && mediaFolder != null && !name.contains(RegExp(r'[/\\]'))
+      ? '${mediaFolder!.path}/$name'
+      : null;
+
+  void discardFiles(Iterable<String?> paths) {
+    for (final path in paths.nonNulls) {
+      if (_mediaName(path) != null) _deleteFile(path);
     }
   }
+
+  Future<void> _deleteFile(String path) async {
+    try {
+      await File(path).delete();
+    } on FileSystemException catch (error) {
+      debugPrint('File was not deleted: ${error.message}');
+    }
+  }
+
+  void _forget(String record) {
+    removed.add(record);
+    _prefs.setStringList(_kRemoved, removed.toList());
+  }
+
+  Future<void> forgetRemoved([Set<String>? sent]) async {
+    removed = sent == null ? {} : removed.difference(sent);
+    await _prefs.setStringList(_kRemoved, removed.toList());
+  }
+
+  Set<String> get mediaNames => {
+    for (final item in items) ...[
+      ?_mediaName(item.imagePath),
+      ?_mediaName(item.filePath),
+    ],
+  };
+
+  void mediaArrived() => notifyListeners();
+
+  Map<String, Map<String, dynamic>> exportRecords() => {
+    for (final item in items)
+      'item:${item.id}': {
+        ...item.toJson(),
+        'imagePath': _mediaName(item.imagePath),
+        'filePath': _mediaName(item.filePath),
+      },
+    for (final task in tasks) 'task:${task.id}': task.toJson(),
+    for (final reminder in reminders)
+      'reminder:${reminder.id}': reminder.toJson(),
+    categoriesRecord: {'custom': customCategories, 'hidden': hiddenCategories},
+  };
+
+  void applyRecords(Map<String, Map<String, dynamic>?> records) {
+    void put<T>(List<T> list, bool Function(T) same, T? value) {
+      final index = list.indexWhere(same);
+      if (index >= 0) list.removeAt(index);
+      if (value != null) list.insert(index < 0 ? list.length : index, value);
+    }
+
+    for (final MapEntry(:key, value: record) in records.entries) {
+      final id = key.substring(key.indexOf(':') + 1);
+      if (key == categoriesRecord && record != null) {
+        customCategories = (record['custom'] as List).cast<String>().toList();
+        hiddenCategories = (record['hidden'] as List).cast<String>().toList();
+      } else if (key.startsWith('item:')) {
+        put(
+          items,
+          (item) => item.id == id,
+          record == null
+              ? null
+              : LifeItem.fromJson({
+                  ...record,
+                  'imagePath': _mediaPath(record['imagePath']),
+                  'filePath': _mediaPath(record['filePath']),
+                }),
+        );
+      } else if (key.startsWith('task:')) {
+        put(
+          tasks,
+          (task) => task.id == id,
+          record == null ? null : Task.fromJson(record),
+        );
+      } else if (key.startsWith('reminder:')) {
+        put(
+          reminders,
+          (reminder) => reminder.id == id,
+          record == null ? null : Reminder.fromJson(record),
+        );
+      }
+    }
+    _prefs.setString(_kCustomCats, customCategories.join('|'));
+    _prefs.setString(_kHiddenCats, hiddenCategories.join('|'));
+    _saveAll();
+    notifyListeners();
+  }
+
+  List<LifeItem> get spending =>
+      items.where((item) => item.amount != null).toList()..sort(
+        (a, b) =>
+            (b.spentOn ?? b.createdAt).compareTo(a.spentOn ?? a.createdAt),
+      );
 
   List<LifeItem> itemsOfType(ItemType t) {
     final l = items.where((i) => i.type == t).toList()
@@ -162,6 +278,16 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  static void readFacts(LifeItem item) {
+    final region = PlatformDispatcher.instance.locale.countryCode;
+    final facts = DocumentFacts.read(item.content, monthFirst: region == 'US');
+    item
+      ..due ??= facts.due
+      ..amount ??= facts.amount
+      ..currency ??= facts.currency
+      ..spentOn ??= facts.amount == null ? null : facts.date;
+  }
+
   void toggleImportant(LifeItem item) {
     item.important = !item.important;
     _saveAll();
@@ -169,7 +295,21 @@ class AppState extends ChangeNotifier {
   }
 
   void deleteItem(String id) {
+    for (final item in items.where((item) => item.id == id)) {
+      for (final path in [item.imagePath, item.filePath].nonNulls) {
+        final name = _mediaName(path);
+        if (name == null) continue;
+        removed.add('file:$name');
+        _deleteFile(path);
+      }
+    }
     items.removeWhere((i) => i.id == id);
+    reminders.removeWhere((reminder) {
+      if (reminder.itemId != id) return false;
+      removed.add('reminder:${reminder.id}');
+      return true;
+    });
+    _forget('item:$id');
     _saveAll();
     notifyListeners();
   }
@@ -266,20 +406,30 @@ class AppState extends ChangeNotifier {
 
   void deleteTask(String id) {
     tasks.removeWhere((t) => t.id == id);
+    _forget('task:$id');
     _saveAll();
     notifyListeners();
   }
 
   List<Reminder> get upcomingReminders {
-    final l = reminders.where((r) => !r.fired).toList()
-      ..sort((a, b) => a.when.compareTo(b.when));
-    return l;
+    final now = DateTime.now();
+    final times = {
+      for (final reminder in reminders) reminder: ?reminder.next(now),
+    };
+    return times.keys.toList()..sort((a, b) => times[a]!.compareTo(times[b]!));
+  }
+
+  List<Reminder> get pastReminders {
+    final now = DateTime.now();
+    return reminders.where((reminder) => reminder.next(now) == null).toList()
+      ..sort((a, b) => b.when.compareTo(a.when));
   }
 
   void addReminder(
     String title,
     DateTime when, {
     RepeatMode repeat = RepeatMode.never,
+    String? itemId,
   }) {
     reminders.add(
       Reminder(
@@ -287,6 +437,7 @@ class AppState extends ChangeNotifier {
         title: _sanitize(title, maxTitleLength),
         when: when,
         repeat: repeat,
+        itemId: itemId,
         createdAt: DateTime.now(),
       ),
     );
@@ -296,6 +447,7 @@ class AppState extends ChangeNotifier {
 
   void deleteReminder(String id) {
     reminders.removeWhere((r) => r.id == id);
+    _forget('reminder:$id');
     _saveAll();
     notifyListeners();
   }
@@ -341,7 +493,11 @@ class AppState extends ChangeNotifier {
 
   Future<void> signOut() => auth!.signOut();
 
-  Future<void> deleteAccount() => auth!.deleteAccount();
+  Future<void> deleteAccount() async {
+    final erase = sync?.eraser(await auth!.idToken());
+    await auth!.deleteAccount();
+    await erase?.call();
+  }
 
   Future<void> markNotifPermAsked() async {
     notifPermAsked = true;

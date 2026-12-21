@@ -777,16 +777,18 @@ class Converter {
     return blocks;
   }
 
+  static Future<Uint8List> pageImage(
+    PdfPage page, [
+    ConvertQuality quality = ConvertQuality.balanced,
+  ]) async =>
+      (await _renderPage(page, quality)).encode(ConvertTarget.jpg, 80);
+
   static Future<Uint8List?> thumbnail(File file) async {
     await pdfrxFlutterInitialize();
     PdfDocument? document;
     try {
       document = await PdfDocument.openFile(file.path);
-      final pixels = await _renderPage(
-        document.pages.first,
-        ConvertQuality.small,
-      );
-      return await pixels.encode(ConvertTarget.jpg, 80);
+      return await pageImage(document.pages.first, ConvertQuality.small);
     } catch (_) {
       return null;
     } finally {

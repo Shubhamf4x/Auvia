@@ -41,6 +41,10 @@ void main() {
             category: type.label,
             content: 'Some content',
             important: true,
+            due: now.add(const Duration(days: 9)),
+            amount: type == ItemType.note ? null : 1234567.5,
+            currency: type == ItemType.ticket ? 'EUR' : '₹',
+            filePath: type == ItemType.receipt ? '/missing.pdf' : null,
             createdAt: now,
           ).toJson(),
       ]),
@@ -82,7 +86,7 @@ void main() {
       }
       await tester.tap(find.byTooltip('Show menu'));
       await tester.pumpAndSettle();
-      expect(find.text('Recent Activity'), findsWidgets);
+      expect(find.text('Spending'), findsOneWidget);
     });
   }
 
@@ -104,6 +108,7 @@ void main() {
       ('/search', null),
       ('/convert', null),
       ('/recent', null),
+      ('/spending', null),
       ('/library-page', null),
       ('/tasks-page', null),
       ('/ai', null),

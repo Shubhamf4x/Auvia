@@ -8,10 +8,17 @@
   "vars": {
     "FIREBASE_PROJECT": "auvia-b8fbe",
     "DAILY_LIMIT": "50",
-    "RETRY_DELAY": "2000"
+    "RETRY_DELAY": "2000",
+    "VAULT_LIMIT": "100000000"
   },
   "durable_objects": {
-    "bindings": [{ "name": "USAGE", "class_name": "Usage" }]
+    "bindings": [
+      { "name": "USAGE", "class_name": "Usage" },
+      { "name": "VAULT", "class_name": "Vault" }
+    ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Usage"] }]
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Usage"] },
+    { "tag": "v2", "new_sqlite_classes": ["Vault"] }
+  ]
 }

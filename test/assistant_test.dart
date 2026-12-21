@@ -212,7 +212,7 @@ void main() {
     });
 
     Future<ScanAnalysis> scan(String text) =>
-        Assistant(state, readText: (_, _) async => text).scan('a.jpg');
+        Assistant(state).analyze(text);
 
     test('a scan keeps the real text and uses the AI title', () async {
       engine.reply =
@@ -226,6 +226,19 @@ void main() {
         result.extractedText,
         'CITY POWER bill\nTotal 2,090.40 due 14 Dec',
       );
+    });
+
+    test('a scan accepts only due dates that are in the text', () async {
+      Future<DateTime?> due(String text, String date) async {
+        engine.reply = 'Title: Permit\nCategory: Personal\nDue: $date';
+        return (await scan(text)).due;
+      }
+
+      const text = 'Permit, ends on the 14th of June 2099';
+      expect(await due(text, '2099-06-14'), DateTime(2099, 6, 14));
+      expect(await due(text, '2099-06-15'), isNull);
+      expect(await due(text, 'none'), isNull);
+      expect(await due('Permit 14 June 2020', '2020-06-14'), isNull);
     });
 
     test('a scan never invents details without the AI', () async {

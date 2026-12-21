@@ -100,7 +100,7 @@ class _MenuSheet extends StatelessWidget {
           _tiles(const [
             _Tile(Symbols.upload_file_rounded, 'upload', '/upload'),
             _Tile(Symbols.swap_horiz_rounded, 'convertT', '/convert'),
-            _Tile(Symbols.history_rounded, 'recentActivity', '/recent'),
+            _Tile(Symbols.payments_rounded, 'spendingT', '/spending'),
           ]),
           const SizedBox(height: 20),
           Padding(

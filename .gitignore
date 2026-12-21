@@ -52,3 +52,8 @@ app.*.map.json
 /config/auvia.local.json
 /android/app/google-services.json
 build_local.ps1
+
+# Server
+/server/.wrangler/
+/server/node_modules/
+/server/.dev.vars

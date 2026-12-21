@@ -24,15 +24,15 @@ files it and pulls out the important details.
 
 Everything you save is stored **locally on your device**. An account is needed to use
 the app, and your documents are not linked to it. If you turn on AI, the text it needs
-is sent to Google Gemini.
+is sent to an online AI service.
 
 ## Features
 
 ### AI Assistant
 - Answers questions from the text of your documents, in the language you ask in
 - Summarizes, explains and extracts the facts of any document
-- Uses **Google Gemini** online: free with a daily limit shared by all users, and no
-  download. It is off until the user turns it on
+- Works online, with a daily limit per user and no download. It is off until the user
+  turns it on
 - *"Remind me to pay the bill on Friday"* creates a reminder and *"add task submit
   application"* creates a task
 
@@ -107,7 +107,7 @@ are simplified, and older `.doc`, `.xls` and `.ppt` files are not supported.
 │    ↓                                            │
 │  Assistant: picks the matching passages         │
 │    ↓                                            │
-│  Google Gemini, through Firebase AI Logic       │
+│  Auvia server → Dahl (online AI)                │
 └─────────────────────────────────────────────────┘
 ```
 
@@ -116,13 +116,15 @@ preferences, with a validation layer that caps and sanitizes every write.
 Imported images are copied out of the OS cache into app-owned storage.
 
 **AI.** The assistant ranks documents and passages by the words in the question and
-sends only the best matches, within the model's limit. If a Gemini model
-reaches its limit or fails, the next one is tried. Without AI, scans are still read and filed from their own text.
+sends only the best matches, within the model's limit. Requests go
+through a small Cloudflare Worker in `server/`, which holds the Dahl key, checks the
+Firebase sign-in, limits each user per day and tries the next model when one fails.
+It does not store or log messages. Without AI, scans are still read and filed from their own text.
 
 **Security model.** Accounts use Firebase Authentication, so the app never stores
 a password. Notes and files are not linked to the account. The Android manifest
 disables all backups, network security config forbids plaintext traffic, and
-the app contains no separate AI key.
+the app contains no AI key.
 
 ## Tech Stack
 
@@ -131,7 +133,7 @@ the app contains no separate AI key.
 | Framework | Flutter (Dart 3) |
 | State | `ChangeNotifier` + InheritedWidget |
 | Persistence | `shared_preferences`, `path_provider` |
-| AI | `firebase_ai` (Gemini), ML Kit text recognition |
+| AI | Dahl through a Cloudflare Worker, ML Kit text recognition |
 | Media | `image_picker` (camera / gallery), app-owned file storage |
 | Accounts | Firebase Authentication, `google_sign_in` |
 | Localization | 20 locales via `flutter_localizations` |
@@ -153,7 +155,7 @@ lib/
 │   └── scope.dart             # InheritedWidget state access
 ├── services/
 │   ├── convert/               # File conversion: readers, writers, formats
-│   ├── ai/                    # Assistant, Gemini, text reading
+│   ├── ai/                    # Assistant, online AI, text reading
 │   ├── auth_service.dart      # Accounts: Google and email sign-in
 │   └── update_service.dart    # GitHub release check
 ├── features/
@@ -209,11 +211,20 @@ it on:
 An app published on Google Play is signed by Google, so also add the fingerprints
 from **Play Console → App integrity**.
 
-### AI
+### AI server
 
-In the same Firebase project, open **AI Logic**, choose **Get started** and then the
-**Gemini Developer API**. It is free on the Spark plan. For higher limits, move the
-project to the Blaze plan; the app needs no change.
+The key for [Dahl](https://inference.dahl.global) is a secret of the Worker and is never
+in the app or in this repository. New Dahl keys start with 0 tokens, so assign some to
+the key on the account page.
+
+```bash
+cd server
+npm test
+npx wrangler deploy
+npx wrangler secret put DAHL_KEY
+```
+
+`DAILY_LIMIT` in `server/wrangler.jsonc` sets the questions per user per day.
 
 ### Publish an update
 
@@ -245,9 +256,11 @@ Your documents, notes, conversations and images are stored on the device, and te
 photos is read there too.
 
 AI is off by default. When it is on, your questions, recent chat, tasks, reminders and
-the text of scans and related documents are sent to Google Gemini. On the free plan
-Google may review them and use them to improve its products. Images are not sent.
-ML Kit may send Google usage statistics, but never your images or text. Checking for
+the text of scans and related documents go through Auvia's server to Dahl. The server
+checks your sign-in and keeps only a daily count of your questions. Dahl runs AI models
+on computers operated by independent companies, which may be able to see the text, and
+its own [privacy policy](https://inference.dahl.global/privacy/) applies. Images are not
+sent. ML Kit may send Google usage statistics, but never your images or text. Checking for
 updates asks GitHub for the latest release and sends no personal data. Android
 backups and device transfers are fully disabled so private data can never be
 restored elsewhere.

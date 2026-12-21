@@ -1,0 +1,167 @@
+import assert from 'node:assert/strict';
+import { beforeEach, test } from 'node:test';
+
+import worker, { Usage } from '../src/index.js';
+
+const algorithm = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
+const pair = await crypto.subtle.generateKey(
+  { ...algorithm, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) },
+  true,
+  ['sign', 'verify'],
+);
+const jwk = {
+  ...(await crypto.subtle.exportKey('jwk', pair.publicKey)),
+  kid: 'k1',
+};
+const encode = (value) => Buffer.from(value).toString('base64url');
+
+async function token(changes = {}, head = { alg: 'RS256', kid: 'k1' }) {
+  const now = Math.floor(Date.now() / 1000);
+  const claims = {
+    aud: 'auvia-b8fbe',
+    iss: 'https://securetoken.google.com/auvia-b8fbe',
+    sub: 'user',
+    iat: now,
+    exp: now + 3600,
+    email_verified: true,
+    ...changes,
+  };
+  const data = `${encode(JSON.stringify(head))}.${encode(JSON.stringify(claims))}`;
+  const signature = await crypto.subtle.sign(
+    algorithm,
+    pair.privateKey,
+    new TextEncoder().encode(data),
+  );
+  return `${data}.${encode(new Uint8Array(signature))}`;
+}
+
+let env, sent, answer;
+
+beforeEach(() => {
+  const objects = new Map();
+  sent = [];
+  answer = () => new Response('data: [DONE]\n\n');
+  globalThis.fetch = async (url, options) => {
+    if (String(url).includes('securetoken')) return Response.json({ keys: [jwk] });
+    sent.push({ ...JSON.parse(options.body), key: options.headers.Authorization });
+    return answer(sent.length);
+  };
+  env = {
+    FIREBASE_PROJECT: 'auvia-b8fbe',
+    DAILY_LIMIT: '2',
+    RETRY_DELAY: '0',
+    DAHL_KEY: 'secret',
+    USAGE: {
+      idFromName: (name) => name,
+      get(id) {
+        if (!objects.has(id)) {
+          const values = new Map();
+          objects.set(
+            id,
+            new Usage({
+              storage: {
+                get: async (key) => values.get(key),
+                put: async (key, value) => values.set(key, value),
+              },
+            }),
+          );
+        }
+        return {
+          fetch: (url, options) => objects.get(id).fetch(new Request(url, options)),
+        };
+      },
+    },
+  };
+});
+
+const hello = { messages: [{ role: 'user', content: 'Hello' }] };
+
+async function chat(authorization, body = hello) {
+  return worker.fetch(
+    new Request('https://auvia/chat', {
+      method: 'POST',
+      headers: authorization ? { Authorization: `Bearer ${authorization}` } : {},
+      body: JSON.stringify(body),
+    }),
+    env,
+  );
+}
+
+test('answers a signed-in user and hides the key', async () => {
+  const response = await chat(await token());
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), 'data: [DONE]\n\n');
+  assert.equal(sent[0].key, 'Bearer secret');
+  assert.deepEqual(sent[0].messages, hello.messages);
+});
+
+test('refuses everyone else', async () => {
+  const now = Math.floor(Date.now() / 1000);
+  const good = await token();
+  const [head, , signature] = good.split('.');
+  const forged = encode(
+    JSON.stringify({
+      aud: 'auvia-b8fbe',
+      iss: 'https://securetoken.google.com/auvia-b8fbe',
+      sub: 'other',
+      iat: now,
+      exp: now + 3600,
+      email_verified: true,
+    }),
+  );
+  for (const bad of [
+    null,
+    'nonsense',
+    `${head}.${forged}.${signature}`,
+    await token({ exp: now - 1 }),
+    await token({ aud: 'other' }),
+    await token({ iss: 'https://securetoken.google.com/other' }),
+    await token({ sub: '' }),
+    await token({}, { alg: 'none', kid: 'k1' }),
+    await token({}, { alg: 'RS256', kid: 'unknown' }),
+  ]) {
+    assert.equal((await chat(bad)).status, 401);
+  }
+  assert.equal((await chat(await token({ email_verified: false }))).status, 403);
+  assert.equal(sent.length, 0);
+});
+
+test('limits each user per day', async () => {
+  assert.equal((await chat(await token())).status, 200);
+  assert.equal((await chat(await token())).status, 200);
+  assert.equal((await chat(await token())).status, 429);
+  assert.equal((await chat(await token({ sub: 'other' }))).status, 200);
+});
+
+test('tries the next model, and failed answers are not counted', async () => {
+  answer = (number) =>
+    number === 1 ? new Response('', { status: 502 }) : new Response('ok');
+  assert.equal(await (await chat(await token())).text(), 'ok');
+  assert.notEqual(sent[0].model, sent[1].model);
+
+  sent = [];
+  answer = (number) =>
+    number < 4 ? new Response('', { status: 429 }) : new Response('ok');
+  assert.equal((await chat(await token({ sub: 'other' }))).status, 200);
+  assert.equal(sent[3].model, sent[0].model);
+
+  answer = () => new Response('', { status: 402 });
+  for (let i = 0; i < 3; i++) {
+    assert.equal((await chat(await token())).status, 503);
+  }
+  answer = () => new Response('ok');
+  assert.equal((await chat(await token())).status, 200);
+});
+
+test('refuses requests that are too large or malformed', async () => {
+  for (const body of [
+    {},
+    { messages: [] },
+    { messages: [{ role: 'tool', content: 'x' }] },
+    { messages: [{ role: 'user', content: 'x'.repeat(80001) }] },
+    { messages: Array(13).fill(hello.messages[0]) },
+  ]) {
+    assert.equal((await chat(await token(), body)).status, 400);
+  }
+  assert.equal(sent.length, 0);
+});

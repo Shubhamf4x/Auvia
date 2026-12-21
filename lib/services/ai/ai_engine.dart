@@ -12,7 +12,7 @@ class AiRequest {
   });
 }
 
-enum AiFailure { notReady, failed }
+enum AiFailure { notReady, noInternet, busy, failed }
 
 class AiException implements Exception {
   final AiFailure reason;
@@ -26,12 +26,6 @@ abstract class AiEngine {
     AiRequest request, {
     void Function(String text)? onText,
   });
-}
-
-String withoutThinking(String raw) {
-  final closed = raw.lastIndexOf('</think>');
-  if (closed >= 0) return raw.substring(closed + 8).trim();
-  return raw.trimLeft().startsWith('<think>') ? '' : raw.trim();
 }
 
 int estimateTokens(String text) {

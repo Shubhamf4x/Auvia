@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
+
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/scope.dart';
@@ -37,7 +39,7 @@ class _SearchScreenState extends State<SearchScreen> {
           'wi-fi',
         ];
 
-        return Scaffold(
+        return GlowScaffold(
           body: SafeArea(
             bottom: false,
             child: ListView(
@@ -45,25 +47,18 @@ class _SearchScreenState extends State<SearchScreen> {
               children: [
                 Row(
                   children: [
-                    GestureDetector(
+                    CircleButton(
+                      icon: Symbols.arrow_back_rounded,
                       onTap: () => Navigator.pop(context),
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppColors.borderSoft),
-                          color: AppColors.surface.withOpacity(0.5),
-                        ),
-                        child: Icon(Icons.arrow_back_rounded,
-                            size: 22, color: AppColors.textSecondary),
-                      ),
                     ),
                     Expanded(
-                      child: Text(t(context, 'search'),
-                          textAlign: TextAlign.center,
-                          style: AppText.sectionHeading),
+                      child: Text(
+                        t(context, 'search'),
+                        textAlign: TextAlign.center,
+                        style: AppText.sectionHeading,
+                      ),
                     ),
-                    const SizedBox(width: 46),
+                    const SizedBox(width: CircleButton.defaultSize),
                   ],
                 ),
                 SizedBox(height: 16),
@@ -74,8 +69,10 @@ class _SearchScreenState extends State<SearchScreen> {
                   onChanged: (v) => setState(() => _query = v),
                   decoration: InputDecoration(
                     hintText: t(context, 'searchHint'),
-                    prefixIcon: Icon(Icons.search_rounded,
-                        color: AppColors.textFaint),
+                    prefixIcon: Icon(
+                      Symbols.search_rounded,
+                      color: AppColors.textFaint,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 18),
@@ -87,31 +84,26 @@ class _SearchScreenState extends State<SearchScreen> {
                     spacing: 8,
                     runSpacing: 8,
                     children: suggestions
-                        .map((s) => GestureDetector(
-                              onTap: () {
-                                _ctrl.text = s;
-                                setState(() => _query = s);
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 14, vertical: 9),
-                                decoration: BoxDecoration(
-                                  color: AppColors.surface,
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(
-                                      color: AppColors.borderSoft),
-                                ),
-                                child: Text(s, style: AppText.label),
-                              ),
-                            ))
+                        .map(
+                          (s) => PillChip(
+                            label: s,
+                            onTap: () {
+                              _ctrl.text = s;
+                              setState(() => _query = s);
+                            },
+                          ),
+                        )
                         .toList(),
                   ),
                   const SizedBox(height: 20),
                   AppCard(
                     child: Row(
                       children: [
-                        Icon(Icons.auto_awesome,
-                            color: AppColors.accentSoft, size: 20),
+                        Icon(
+                          Symbols.auto_awesome_rounded,
+                          color: AppColors.accentSoft,
+                          size: 20,
+                        ),
                         SizedBox(width: 10),
                         Expanded(
                           child: Text(
@@ -133,16 +125,20 @@ class _SearchScreenState extends State<SearchScreen> {
                     ),
                   ),
                 ] else ...[
-                  Text('${t(context, 'results')} · ${results.length}',
-                      style: AppText.sectionHeading),
+                  Text(
+                    '${t(context, 'results')} · ${results.length}',
+                    style: AppText.sectionHeading,
+                  ),
                   const SizedBox(height: 12),
-                  ...results.map((r) => Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: ItemTile(
-                          item: r,
-                          onTap: () => openItem(context, r),
-                        ),
-                      )),
+                  ...results.map(
+                    (r) => Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: ItemTile(
+                        item: r,
+                        onTap: () => openItem(context, r),
+                      ),
+                    ),
+                  ),
                 ],
               ],
             ),

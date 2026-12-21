@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../services/update_service.dart';
+import '../../widgets/common.dart';
 
 class UpdateTile extends StatefulWidget {
   final Future<UpdateCheckResult> Function() check;
@@ -30,13 +32,13 @@ class _UpdateTileState extends State<UpdateTile> {
       case UpdateUpToDate():
         _snack('${t(context, 'upToDate')} (v${result.currentVersion})');
       case UpdateCheckError():
-        _snack(t(
-            context,
-            switch (result.failure) {
-              UpdateFailure.network => 'updateNoNetwork',
-              UpdateFailure.rateLimited => 'updateRateLimit',
-              UpdateFailure.unreadable => 'updateFailed',
-            }));
+        _snack(
+          t(context, switch (result.failure) {
+            UpdateFailure.network => 'updateNoNetwork',
+            UpdateFailure.rateLimited => 'updateRateLimit',
+            UpdateFailure.unreadable => 'updateFailed',
+          }),
+        );
     }
   }
 
@@ -53,20 +55,28 @@ class _UpdateTileState extends State<UpdateTile> {
       builder: (dialog) => AlertDialog(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.card)),
-        icon: Icon(Icons.system_update_rounded,
-            color: AppColors.accentSoft, size: 30),
-        title: Text(t(context, 'updateAvailable'),
-            style: AppText.sectionHeading, textAlign: TextAlign.center),
+          borderRadius: BorderRadius.circular(AppRadius.card),
+        ),
+        icon: Icon(
+          Symbols.system_update_rounded,
+          color: AppColors.accentSoft,
+          size: 30,
+        ),
+        title: Text(
+          t(context, 'updateAvailable'),
+          style: AppText.sectionHeading,
+          textAlign: TextAlign.center,
+        ),
         content: SizedBox(
           width: double.maxFinite,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('v${update.currentVersion}  →  v${update.latestVersion}',
-                  textDirection: TextDirection.ltr,
-                  style: AppText.bodyStrong
-                      .copyWith(color: AppColors.accentSoft)),
+              Text(
+                'v${update.currentVersion}  →  v${update.latestVersion}',
+                textDirection: TextDirection.ltr,
+                style: AppText.bodyStrong.copyWith(color: AppColors.accentSoft),
+              ),
               if (notes.isNotEmpty) ...[
                 const SizedBox(height: 14),
                 ConstrainedBox(
@@ -82,15 +92,19 @@ class _UpdateTileState extends State<UpdateTile> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialog),
-            child: Text(t(context, 'updateLater'),
-                style: AppText.bodyStrong
-                    .copyWith(color: AppColors.textSecondary)),
+            child: Text(
+              t(context, 'updateLater'),
+              style: AppText.bodyStrong.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
           ),
           FilledButton.icon(
             onPressed: () => Navigator.pop(dialog, true),
-            icon: const Icon(Icons.download_rounded, size: 18),
+            icon: const Icon(Symbols.download_rounded, size: 18),
             label: Text(
-                t(context, update.isApk ? 'downloadUpdate' : 'viewRelease')),
+              t(context, update.isApk ? 'downloadUpdate' : 'viewRelease'),
+            ),
           ),
         ],
       ),
@@ -99,28 +113,33 @@ class _UpdateTileState extends State<UpdateTile> {
 
     var opened = false;
     try {
-      opened = await launchUrl(Uri.parse(update.downloadUrl),
-          mode: LaunchMode.externalApplication);
+      opened = await launchUrl(
+        Uri.parse(update.downloadUrl),
+        mode: LaunchMode.externalApplication,
+      );
     } catch (_) {}
     if (!opened && mounted) _snack(t(context, 'updateFailed'));
   }
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      leading: Icon(Icons.system_update_rounded,
-          color: AppColors.accentSoft, size: 22),
-      title: Text(t(context, 'checkUpdates'), style: AppText.cardTitle),
-      trailing: _checking
-          ? const SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : Icon(Icons.chevron_right_rounded, color: AppColors.textFaint),
-      onTap: _check,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: GlassRow(
+        disc: true,
+        icon: Symbols.system_update_rounded,
+        label: t(context, 'checkUpdates'),
+        onTap: _check,
+        trailing: _checking
+            ? const SizedBox.square(
+                dimension: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Icon(
+                Symbols.chevron_right_rounded,
+                color: AppColors.textSecondary,
+              ),
+      ),
     );
   }
 }

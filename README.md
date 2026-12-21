@@ -62,7 +62,7 @@ no cloud, no tracking.
 - One search across screenshots, documents, notes, tasks, reminders and metadata
 
 ### Personalization
-- 6 themes: Light (default), Dark, Midnight, Neon Purple, Emerald, Electric Blue
+- 7 themes: Aurora (default), Light, Dark, Midnight, Neon Purple, Emerald, Electric Blue
 - 20 languages with full RTL support (Arabic, Urdu, Hebrew, and more)
 - Custom profile name and avatar
 
@@ -132,7 +132,7 @@ lib/
 ├── main.dart                  # Entry point, global error handlers
 ├── app.dart                   # Root widget, routing, lifecycle, lock gate
 ├── core/
-│   ├── theme.dart             # 6-palette design system + typography
+│   ├── theme.dart             # 7-palette design system + typography
 │   ├── l10n.dart              # 20-language translation maps
 │   ├── secrets.dart           # Credential constants (--dart-define overridable)
 │   └── fmt.dart               # Date/time formatting helpers

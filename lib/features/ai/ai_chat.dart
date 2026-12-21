@@ -1,10 +1,15 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
+
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/scope.dart';
 import '../../services/ai_service.dart';
 import '../../widgets/ai_settings.dart';
+import '../../widgets/common.dart';
 
 class AiChatScreen extends StatefulWidget {
   final bool embedded;
@@ -54,27 +59,33 @@ class _AiChatScreenState extends State<AiChatScreen> {
     final state = AppScope.of(context);
     _ctrl.clear();
     state.addMessage(
-        ChatMessage(
-            id: 'u${DateTime.now().microsecondsSinceEpoch}',
-            text: text.trim(),
-            fromUser: true,
-            at: DateTime.now()));
+      ChatMessage(
+        id: 'u${DateTime.now().microsecondsSinceEpoch}',
+        text: text.trim(),
+        fromUser: true,
+        at: DateTime.now(),
+      ),
+    );
     setState(() => _busy = true);
     final reply = await AiService.instance.handleChat(text, state);
     if (!mounted) return;
     if (reply.reminderCreated != null) {
       state.addReminder(
-          reply.reminderCreated!.title, reply.reminderCreated!.when);
+        reply.reminderCreated!.title,
+        reply.reminderCreated!.when,
+      );
     }
     if (reply.taskCreated != null) {
       state.addTask(reply.taskCreated!.title);
     }
     state.addMessage(
-        ChatMessage(
-            id: 'a${DateTime.now().microsecondsSinceEpoch}',
-            text: reply.text,
-            fromUser: false,
-            at: DateTime.now()));
+      ChatMessage(
+        id: 'a${DateTime.now().microsecondsSinceEpoch}',
+        text: reply.text,
+        fromUser: false,
+        at: DateTime.now(),
+      ),
+    );
     if (mounted) setState(() => _busy = false);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
@@ -94,59 +105,57 @@ class _AiChatScreenState extends State<AiChatScreen> {
         final connected = state.apiKey.isNotEmpty;
         final header = Column(
           children: [
-            const SizedBox(height: 14),
-            Container(
-              width: 62,
-              height: 62,
-              decoration: BoxDecoration(
-                gradient: AppColors.aiGradient,
-                borderRadius: BorderRadius.circular(20),
-                ),
-              child: const Icon(Icons.auto_awesome,
-                  color: Colors.white, size: 28),
-            ),
-            const SizedBox(height: 14),
-            Text(t(context, 'aiAssistant'), style: AppText.pageTitle.copyWith(fontSize: 22)),
+            const SizedBox(height: 10),
+            const HeroOrb(icon: Symbols.auto_awesome_rounded, size: 128),
+            const SizedBox(height: 24),
+            Text(t(context, 'aiAssistant'), style: AppText.display),
             const SizedBox(height: 4),
-            Text(t(context, 'askAnything'),
-                style: AppText.body),
+            Text(t(context, 'askAnything'), style: AppText.body),
             const SizedBox(height: 10),
             GestureDetector(
               onTap: () => _openAiSettings(context),
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
                 decoration: BoxDecoration(
                   color: connected
-                      ? AppColors.success.withOpacity(0.12)
+                      ? AppColors.success.withValues(alpha: 0.12)
                       : AppColors.surfaceAlt,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                      color: connected
-                          ? AppColors.success.withOpacity(0.4)
-                          : AppColors.border),
+                    color: connected
+                        ? AppColors.success.withValues(alpha: 0.4)
+                        : AppColors.border,
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                        connected
-                            ? Icons.cloud_done_rounded
-                            : Icons.cloud_off_rounded,
-                        size: 14,
-                        color: connected
-                            ? AppColors.success
-                            : AppColors.textFaint),
+                      connected
+                          ? Symbols.cloud_done_rounded
+                          : Symbols.cloud_off_rounded,
+                      size: 14,
+                      color: connected
+                          ? AppColors.success
+                          : AppColors.textFaint,
+                    ),
                     const SizedBox(width: 6),
-                    Text(
+                    Flexible(
+                      child: Text(
                         connected
                             ? 'AI · ${t(context, 'connected')}'
                             : t(context, 'onDeviceAI'),
                         style: AppText.caption.copyWith(
-                            fontSize: 11.5,
-                            color: connected
-                                ? AppColors.success
-                                : AppColors.textSecondary)),
+                          fontSize: 11.5,
+                          color: connected
+                              ? AppColors.success
+                              : AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -165,50 +174,36 @@ class _AiChatScreenState extends State<AiChatScreen> {
 
         final messages = state.messages;
 
-        return SafeArea(
+        final body = SafeArea(
           bottom: false,
           child: Column(
             children: [
               Expanded(
                 child: ListView(
                   controller: _scroll,
-                  padding:
-                      const EdgeInsets.fromLTRB(20, 10, 20, 10),
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
                   children: [
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
                       child: Row(
                         children: [
+                          if (!widget.embedded)
+                            CircleButton(
+                              icon: Symbols.arrow_back_rounded,
+                              onTap: () => Navigator.maybePop(context),
+                            ),
                           const Spacer(),
                           if (messages.isNotEmpty)
-                            GestureDetector(
+                            CircleButton(
+                              icon: Symbols.delete_sweep_rounded,
+                              tooltip: t(context, 'clearChat'),
                               onTap: () => _confirmClear(context),
-                              child: Container(
-                                padding: const EdgeInsets.all(8),
-                                margin: const EdgeInsets.only(right: 8),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(12),
-                                  border:
-                                      Border.all(color: AppColors.borderSoft),
-                                  color: AppColors.surface.withOpacity(0.5),
-                                ),
-                                child: Icon(Icons.delete_sweep_rounded,
-                                    size: 18, color: AppColors.textSecondary),
-                              ),
                             ),
-                          GestureDetector(
+                          const SizedBox(width: 10),
+                          CircleButton(
+                            icon: Symbols.tune_rounded,
+                            tooltip: t(context, 'aiConnectionL'),
                             onTap: () => _openAiSettings(context),
-                            child: Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(12),
-                                border:
-                                    Border.all(color: AppColors.borderSoft),
-                                color: AppColors.surface.withOpacity(0.5),
-                              ),
-                              child: Icon(Icons.tune_rounded,
-                                  size: 18, color: AppColors.textSecondary),
-                            ),
                           ),
                         ],
                       ),
@@ -224,12 +219,17 @@ class _AiChatScreenState extends State<AiChatScreen> {
                               width: 16,
                               height: 16,
                               child: CircularProgressIndicator(
-                                  color: AppColors.accent, strokeWidth: 2),
+                                color: AppColors.accent,
+                                strokeWidth: 2,
+                              ),
                             ),
                             const SizedBox(width: 10),
-                            Text('AI is thinking...',
-                                style: AppText.caption
-                                    .copyWith(color: AppColors.accentSoft)),
+                            Text(
+                              t(context, 'thinking'),
+                              style: AppText.caption.copyWith(
+                                color: AppColors.accentSoft,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -237,12 +237,15 @@ class _AiChatScreenState extends State<AiChatScreen> {
                   ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-                decoration: BoxDecoration(
-                  color: AppColors.bg,
-                  border: Border(
-                      top: BorderSide(color: AppColors.borderSoft)),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  8,
+                  20,
+                  (widget.embedded
+                          ? MediaQuery.paddingOf(context).bottom
+                          : math.max(MediaQuery.paddingOf(context).bottom, 8)) +
+                      8,
                 ),
                 child: Row(
                   children: [
@@ -253,24 +256,17 @@ class _AiChatScreenState extends State<AiChatScreen> {
                         textInputAction: TextInputAction.send,
                         onSubmitted: _send,
                         decoration: InputDecoration(
-                          hintText: 'Ask anything...',
+                          hintText: t(context, 'askAnything'),
+                          fillColor: AppColors.surfaceAlt,
                         ),
                       ),
                     ),
                     const SizedBox(width: 10),
-                    GestureDetector(
+                    CircleButton(
+                      icon: Symbols.arrow_upward_rounded,
+                      solid: true,
+                      size: 54,
                       onTap: () => _send(_ctrl.text),
-                      child: Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          gradient: AppColors.fabGradient,
-                          borderRadius:
-                              BorderRadius.circular(AppRadius.field),
-                        ),
-                        child: const Icon(Icons.arrow_upward_rounded,
-                            color: Colors.white, size: 22),
-                      ),
                     ),
                   ],
                 ),
@@ -278,6 +274,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
             ],
           ),
         );
+        return widget.embedded ? body : GlowScaffold(body: body);
       },
     );
   }
@@ -300,8 +297,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
               state.clearChat();
               Navigator.pop(ctx);
             },
-            child: Text(t(context, 'clearChat'),
-                style: TextStyle(color: AppColors.danger)),
+            child: Text(
+              t(context, 'clearChat'),
+              style: TextStyle(color: AppColors.danger),
+            ),
           ),
         ],
       ),
@@ -312,35 +311,24 @@ class _AiChatScreenState extends State<AiChatScreen> {
     showAiSettingsSheet(context);
   }
 
-    String _suggestionLabel(BuildContext context, String s) {
+  String _suggestionLabel(BuildContext context, String s) {
     switch (s) {
-      case 'Find something': return t(context, 'findSomething');
-      case 'Explain something': return t(context, 'explainSomething');
-      case 'Summarize': return t(context, 'summarizeQ');
-      default: return t(context, 'organizeQ');
+      case 'Find something':
+        return t(context, 'findSomething');
+      case 'Explain something':
+        return t(context, 'explainSomething');
+      case 'Summarize':
+        return t(context, 'summarizeQ');
+      default:
+        return t(context, 'organizeQ');
     }
   }
 
   Widget _chip(String s) {
-    return GestureDetector(
+    return PillChip(
+      label: s,
+      icon: Symbols.auto_awesome_rounded,
       onTap: () => _send(s),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.auto_awesome,
-                size: 13, color: AppColors.accentSoft),
-            const SizedBox(width: 6),
-            Text(s, style: AppText.label.copyWith(fontSize: 12.5)),
-          ],
-        ),
-      ),
     );
   }
 
@@ -350,16 +338,16 @@ class _AiChatScreenState extends State<AiChatScreen> {
         alignment: Alignment.centerRight,
         child: Container(
           margin: const EdgeInsets.only(top: 10, left: 48),
-          padding:
-              const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
           decoration: BoxDecoration(
             gradient: AppColors.aiGradient,
-            borderRadius: BorderRadius.circular(18).copyWith(
-              bottomRight: const Radius.circular(6),
-            ),
+            borderRadius: BorderRadius.circular(24)
+                .copyWith(bottomRight: const Radius.circular(6)),
           ),
-          child: Text(m.text,
-              style: AppText.bodyStrong.copyWith(color: Colors.white)),
+          child: Text(
+            m.text,
+            style: AppText.bodyStrong.copyWith(color: Colors.white),
+          ),
         ),
       );
     }
@@ -367,16 +355,17 @@ class _AiChatScreenState extends State<AiChatScreen> {
       alignment: Alignment.centerLeft,
       child: Container(
         margin: const EdgeInsets.only(top: 10, right: 48),
-        padding:
-            const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(18).copyWith(
-            bottomLeft: const Radius.circular(6),
-          ),
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(24)
+              .copyWith(bottomLeft: const Radius.circular(6)),
           border: Border.all(color: AppColors.borderSoft),
         ),
-        child: Text(m.text, style: AppText.body),
+        child: Text(
+          m.text,
+          style: AppText.body.copyWith(color: AppColors.textPrimary),
+        ),
       ),
     );
   }

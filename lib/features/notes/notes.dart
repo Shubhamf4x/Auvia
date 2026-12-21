@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
+
 import '../../core/fmt.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
@@ -36,8 +38,7 @@ class _NotesScreenState extends State<NotesScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
         title: Text(t(context, 'discard'), style: AppText.sectionHeading),
-        content: Text('${_selected.length} note(s)',
-            style: AppText.body),
+        content: Text('${_selected.length} note(s)', style: AppText.body),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -54,8 +55,10 @@ class _NotesScreenState extends State<NotesScreen> {
               });
               Navigator.pop(ctx);
             },
-            child: Text(t(context, 'discard'),
-                style: TextStyle(color: AppColors.danger)),
+            child: Text(
+              t(context, 'discard'),
+              style: TextStyle(color: AppColors.danger),
+            ),
           ),
         ],
       ),
@@ -67,7 +70,7 @@ class _NotesScreenState extends State<NotesScreen> {
     return StateRefresher(
       builder: (context, state) {
         final notes = state.itemsOfType(ItemType.note);
-        return Scaffold(
+        return GlowScaffold(
           body: SafeArea(
             bottom: false,
             child: Stack(
@@ -78,24 +81,12 @@ class _NotesScreenState extends State<NotesScreen> {
                     _selectMode
                         ? Row(
                             children: [
-                              GestureDetector(
+                              CircleButton(
+                                icon: Symbols.close_rounded,
                                 onTap: () => setState(() {
                                   _selectMode = false;
                                   _selected.clear();
                                 }),
-                                child: Container(
-                                  padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(
-                                        color: AppColors.borderSoft),
-                                    color:
-                                        AppColors.surface.withOpacity(0.5),
-                                  ),
-                                  child: Icon(Icons.close_rounded,
-                                      size: 22,
-                                      color: AppColors.textSecondary),
-                                ),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -105,28 +96,10 @@ class _NotesScreenState extends State<NotesScreen> {
                                   style: AppText.sectionHeading,
                                 ),
                               ),
-                              GestureDetector(
-                                onTap: _selected.isEmpty
-                                    ? null
-                                    : () => _confirmDelete(context, state),
-                                child: Container(
-                                  padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(
-                                        color: _selected.isEmpty
-                                            ? AppColors.borderSoft
-                                            : AppColors.danger
-                                                .withOpacity(0.5)),
-                                    color:
-                                        AppColors.surface.withOpacity(0.5),
-                                  ),
-                                  child: Icon(Icons.delete_outline_rounded,
-                                      size: 22,
-                                      color: _selected.isEmpty
-                                          ? AppColors.textFaint
-                                          : AppColors.danger),
-                                ),
+                              CircleButton(
+                                icon: Symbols.delete_rounded,
+                                color: AppColors.danger,
+                                onTap: () => _confirmDelete(context, state),
                               ),
                             ],
                           )
@@ -136,33 +109,17 @@ class _NotesScreenState extends State<NotesScreen> {
                           ),
                     const SizedBox(height: 10),
                     if (!_selectMode)
-                      GestureDetector(
+                      GlassRow(
+                        icon: Symbols.search_rounded,
+                        label: t(context, 'searchNotes'),
+                        muted: true,
                         onTap: () => Navigator.pushNamed(context, '/search'),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 15),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.field),
-                            border: Border.all(color: AppColors.borderSoft),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(Icons.search_rounded,
-                                  color: AppColors.textFaint, size: 22),
-                              const SizedBox(width: 10),
-                              Text(t(context, 'searchNotes'),
-                                  style: AppText.body),
-                            ],
-                          ),
-                        ),
                       ),
                     const SizedBox(height: 16),
                     if (notes.isEmpty)
-                      AppCard(
-                        child: Text(t(context, 'noActivityYet'),
-                            style: AppText.body),
+                      EmptyState(
+                        icon: Symbols.sticky_note_2_rounded,
+                        title: t(context, 'noActivityYet'),
                       )
                     else
                       ...notes.map((n) {
@@ -185,17 +142,15 @@ class _NotesScreenState extends State<NotesScreen> {
                                 });
                               }
                             },
-                            color: isSelected
-                                ? AppColors.accentDim
-                                : AppColors.surface,
+                            color: isSelected ? AppColors.accentDim : null,
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 if (_selectMode) ...[
                                   Icon(
                                     isSelected
-                                        ? Icons.check_circle_rounded
-                                        : Icons.circle_outlined,
+                                        ? Symbols.check_circle_rounded
+                                        : Symbols.circle_rounded,
                                     color: isSelected
                                         ? AppColors.accentSoft
                                         : AppColors.textFaint,
@@ -217,9 +172,12 @@ class _NotesScreenState extends State<NotesScreen> {
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                       const SizedBox(height: 10),
-                                      Text(Fmt.relative(n.createdAt),
-                                          style: AppText.caption.copyWith(
-                                              color: AppColors.textFaint)),
+                                      Text(
+                                        Fmt.relative(n.createdAt),
+                                        style: AppText.caption.copyWith(
+                                          color: AppColors.textFaint,
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -234,19 +192,12 @@ class _NotesScreenState extends State<NotesScreen> {
                   Positioned(
                     right: 20,
                     bottom: 24,
-                    child: GestureDetector(
-                      onTap: () =>
-                          Navigator.pushNamed(context, '/note-edit'),
-                      child: Container(
-                        width: 58,
-                        height: 58,
-                        decoration: BoxDecoration(
-                          gradient: AppColors.fabGradient,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.add_rounded,
-                            color: Colors.white, size: 30),
-                      ),
+                    child: CircleButton(
+                      icon: Symbols.add_rounded,
+                      solid: true,
+                      size: 58,
+                      tooltip: t(context, 'newNote'),
+                      onTap: () => Navigator.pushNamed(context, '/note-edit'),
                     ),
                   ),
               ],
@@ -328,52 +279,34 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
         if (didPop) return;
         _save();
       },
-      child: Scaffold(
+      child: GlowScaffold(
         body: SafeArea(
           bottom: false,
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                 child: SizedBox(
                   height: 56,
                   child: Row(
                     children: [
-                      GestureDetector(
+                      CircleButton(
+                        icon: Symbols.arrow_back_rounded,
                         onTap: () => _save(),
-                        child: Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
-                            border:
-                                Border.all(color: AppColors.borderSoft),
-                            color: AppColors.surface.withOpacity(0.5),
-                          ),
-                          child: Icon(Icons.arrow_back_rounded,
-                              size: 22, color: AppColors.textSecondary),
-                        ),
                       ),
                       Expanded(
-                        child: Text(isNew ? t(context, 'newNote') : t(context, 'editNote'),
-                            textAlign: TextAlign.center,
-                            style: AppText.sectionHeading),
-                      ),
-                      GestureDetector(
-                        onTap: () => _save(),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 11),
-                          decoration: BoxDecoration(
-                            gradient: AppColors.fabGradient,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Text(t(context, 'save'),
-                              style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 14,
-                                  fontFamily: AppText.family)),
+                        child: Text(
+                          isNew
+                              ? t(context, 'newNote')
+                              : t(context, 'editNote'),
+                          textAlign: TextAlign.center,
+                          style: AppText.sectionHeading,
                         ),
+                      ),
+                      PillChip(
+                        label: t(context, 'save'),
+                        selected: true,
+                        onTap: () => _save(),
                       ),
                     ],
                   ),
@@ -381,11 +314,11 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
               ),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
+                  padding: const EdgeInsets.fromLTRB(4, 14, 4, 40),
                   children: [
                     TextField(
                       controller: _title,
-                      style: AppText.pageTitle.copyWith(fontSize: 22),
+                      style: AppText.pageTitle,
                       decoration: const InputDecoration(
                         hintText: 'Title',
                         border: InputBorder.none,
@@ -399,7 +332,9 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
                       controller: _body,
                       maxLines: 14,
                       style: AppText.body.copyWith(
-                          color: AppColors.textPrimary, fontSize: 15),
+                        color: AppColors.textPrimary,
+                        fontSize: 16,
+                      ),
                       decoration: InputDecoration(
                         hintText: t(context, 'startWriting'),
                         border: InputBorder.none,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -22,6 +23,7 @@ import 'features/shell/lock_screen.dart';
 import 'features/shell/shell.dart';
 import 'features/tasks/task_new.dart';
 import 'features/tasks/tasks.dart';
+import 'widgets/common.dart';
 
 class AppRoot extends StatefulWidget {
   final AppState state;
@@ -70,20 +72,23 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
     if (widget.state.notifPermAsked) return;
     try {
       await Permission.notification.request();
-    } catch (_) {
-    }
+    } catch (_) {}
     await widget.state.markNotifPermAsked();
   }
 
   void _applySystemUI() {
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness:
-          AppColors.isLight ? Brightness.dark : Brightness.light,
-      systemNavigationBarColor: AppColors.bg,
-      systemNavigationBarIconBrightness:
-          AppColors.isLight ? Brightness.dark : Brightness.light,
-    ));
+    SystemChrome.setSystemUIOverlayStyle(
+      SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: AppColors.isLight
+            ? Brightness.dark
+            : Brightness.light,
+        systemNavigationBarColor: AppColors.bg,
+        systemNavigationBarIconBrightness: AppColors.isLight
+            ? Brightness.dark
+            : Brightness.light,
+      ),
+    );
   }
 
   @override
@@ -94,6 +99,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
         animation: widget.state,
         builder: (context, _) {
           AppColors.apply(widget.state.themeKey);
+          AppText.applyLanguage(widget.state.langCode);
           _applySystemUI();
           return MaterialApp(
             title: 'Auvia',
@@ -111,45 +117,47 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
             home: !_ready
                 ? _splash()
                 : _LockedGate(
-                    locked: (widget.state.appLockEnabled ||
+                    locked:
+                        (widget.state.appLockEnabled ||
                             widget.state.biometricsEnabled) &&
                         !widget.state.sessionUnlocked,
                   ),
             routes: {
-          '/shell': (_) => const MainShell(),
-          '/ai': (_) => const AiChatScreen(),
-          '/ai-focus': (ctx) {
-            final arg = ModalRoute.of(ctx)?.settings.arguments;
-            return AiFocusScreen(prompt: arg is String ? arg : '');
-          },
-          '/tasks-page': (_) => const TasksScreen(),
-          '/library-page': (_) => const LibraryScreen(),
-          '/notes-page': (_) => const NotesScreen(),
-          '/note-new': (_) => const NoteEditScreen(),
-          '/reminders-page': (_) => const RemindersPage(),
-          '/reminder-new': (ctx) {
-            final arg = ModalRoute.of(ctx)?.settings.arguments;
-            return ReminderNewScreen(
-                prefilledTitle: arg is String ? arg : null);
-          },
-          '/scan': (_) => const ScanScreen(),
-          '/upload': (_) => const UploadScreen(),
-          '/task-new': (_) => const TaskNewScreen(),
-          '/search': (_) => const SearchScreen(),
-          '/profile': (_) => const ProfileScreen(),
-          '/recent': (_) => const RecentScreen(),
-          '/document': (ctx) {
-            final id = ModalRoute.of(ctx)?.settings.arguments as String;
-            return DocumentDetailScreen(itemId: id);
-          },
-          '/note-edit': (ctx) {
-            final id = ModalRoute.of(ctx)?.settings.arguments as String?;
-            return NoteEditScreen(noteId: id);
-          },
-          '/category': (ctx) {
-            final arg = ModalRoute.of(ctx)?.settings.arguments;
-            return CategoryScreen(filter: arg);
-          },
+              '/shell': (_) => const MainShell(),
+              '/ai': (_) => const AiChatScreen(),
+              '/ai-focus': (ctx) {
+                final arg = ModalRoute.of(ctx)?.settings.arguments;
+                return AiFocusScreen(prompt: arg is String ? arg : '');
+              },
+              '/tasks-page': (_) => const TasksScreen(),
+              '/library-page': (_) => const LibraryScreen(),
+              '/notes-page': (_) => const NotesScreen(),
+              '/note-new': (_) => const NoteEditScreen(),
+              '/reminders-page': (_) => const RemindersPage(),
+              '/reminder-new': (ctx) {
+                final arg = ModalRoute.of(ctx)?.settings.arguments;
+                return ReminderNewScreen(
+                  prefilledTitle: arg is String ? arg : null,
+                );
+              },
+              '/scan': (_) => const ScanScreen(),
+              '/upload': (_) => const UploadScreen(),
+              '/task-new': (_) => const TaskNewScreen(),
+              '/search': (_) => const SearchScreen(),
+              '/profile': (_) => const ProfileScreen(),
+              '/recent': (_) => const RecentScreen(),
+              '/document': (ctx) {
+                final id = ModalRoute.of(ctx)?.settings.arguments as String;
+                return DocumentDetailScreen(itemId: id);
+              },
+              '/note-edit': (ctx) {
+                final id = ModalRoute.of(ctx)?.settings.arguments as String?;
+                return NoteEditScreen(noteId: id);
+              },
+              '/category': (ctx) {
+                final arg = ModalRoute.of(ctx)?.settings.arguments;
+                return CategoryScreen(filter: arg);
+              },
             },
           );
         },
@@ -158,17 +166,10 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   }
 
   Widget _splash() {
-    return Scaffold(
+    return const GlowScaffold(
+      placement: GlowPlacement.top,
       body: Center(
-        child: Container(
-          width: 84,
-          height: 84,
-          decoration: BoxDecoration(
-            gradient: AppColors.aiGradient,
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: const Icon(Icons.auto_awesome, color: Colors.white, size: 38),
-        ),
+        child: HeroOrb(icon: Symbols.auto_awesome_rounded, size: 104),
       ),
     );
   }

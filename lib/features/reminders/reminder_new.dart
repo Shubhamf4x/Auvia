@@ -178,10 +178,6 @@ class _ReminderNewScreenState extends State<ReminderNewScreen> {
   Future<void> _pickRepeat() async {
     final choice = await showModalBottomSheet<RepeatMode>(
       context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
-      ),
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,

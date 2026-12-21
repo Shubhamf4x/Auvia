@@ -188,11 +188,7 @@ class ProfileScreen extends StatelessWidget {
 
     await showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surface,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
-      ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) => Padding(
           padding: EdgeInsets.only(
@@ -238,9 +234,9 @@ class ProfileScreen extends StatelessWidget {
                                   File(newAvatar!),
                                   cacheWidth: 200,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) => const Icon(
+                                  errorBuilder: (_, _, _) => Icon(
                                     Symbols.person_rounded,
-                                    color: Colors.white,
+                                    color: AppColors.textPrimary,
                                     size: 34,
                                   ),
                                 )
@@ -317,12 +313,8 @@ class ProfileScreen extends StatelessWidget {
     final state = AppScope.of(context);
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surface,
       isScrollControlled: true,
       useSafeArea: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
-      ),
       builder: (ctx) => SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
@@ -373,7 +365,7 @@ class ProfileScreen extends StatelessWidget {
                     ),
                   ),
                   title: Text(
-                    themeNames[key] ?? key,
+                    t(context, p.isLight ? 'themeLight' : 'themeDark'),
                     style: AppText.bodyStrong,
                   ),
                   trailing: selected
@@ -396,10 +388,6 @@ class ProfileScreen extends StatelessWidget {
     final state = AppScope.of(context);
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
-      ),
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(20),

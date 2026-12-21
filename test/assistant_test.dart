@@ -1,12 +1,15 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:ai_life_utility/app.dart';
 import 'package:ai_life_utility/data/app_state.dart';
 import 'package:ai_life_utility/data/models.dart';
 import 'package:ai_life_utility/services/ai/ai_engine.dart';
 import 'package:ai_life_utility/services/ai/assistant.dart';
-import 'package:ai_life_utility/services/ai/phone_ai.dart';
+import 'package:ai_life_utility/services/ai/gemini_ai.dart';
 import 'package:ai_life_utility/widgets/common.dart';
+import 'package:firebase_ai/firebase_ai.dart'
+    show QuotaExceeded, ServerException;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -31,41 +34,6 @@ class _FakeEngine implements AiEngine {
   }
 }
 
-class _FakePhone extends PhoneAi {
-  final engine = _FakeEngine();
-
-  @override
-  PhoneAiStatus status = PhoneAiStatus.missing;
-  @override
-  int progress = 0;
-  @override
-  int get downloadBytes => 487000000;
-  @override
-  bool get downloadFailed => false;
-  @override
-  int get promptBudget => engine.promptBudget;
-
-  void change(PhoneAiStatus next, [int percent = 0]) {
-    status = next;
-    progress = percent;
-    notifyListeners();
-  }
-
-  @override
-  Future<void> start() async {}
-  @override
-  Future<void> download() async => change(PhoneAiStatus.downloading, 40);
-  @override
-  void cancelDownload() => change(PhoneAiStatus.missing);
-  @override
-  Future<void> remove() async => change(PhoneAiStatus.missing);
-  @override
-  Future<String> answer(
-    AiRequest request, {
-    void Function(String text)? onText,
-  }) => engine.answer(request, onText: onText);
-}
-
 LifeItem _item(String title, String content, {String category = 'Bills'}) =>
     LifeItem(
       id: title,
@@ -77,23 +45,68 @@ LifeItem _item(String title, String content, {String category = 'Bills'}) =>
     );
 
 void main() {
-  test('hides the thinking of the model', () {
-    expect(withoutThinking('<think>hm</think> Hello '), 'Hello');
-    expect(withoutThinking('<think>still'), isEmpty);
-    expect(withoutThinking(' Hello '), 'Hello');
+  group('gemini', () {
+    const request = AiRequest(instructions: '', turns: []);
+
+    Future<(Object, List<String>)> ask(
+      Stream<String> Function(String model) reply,
+    ) async {
+      final asked = <String>[];
+      try {
+        final ai = GeminiAi(
+          stream: (model, _) {
+            asked.add(model);
+            return reply(model);
+          },
+        );
+        return (await ai.answer(request), asked);
+      } on AiException catch (error) {
+        return (error.reason, asked);
+      }
+    }
+
+    test('joins the parts of an answer', () async {
+      final (answer, asked) = await ask(
+        (_) => Stream.fromIterable(['Due ', '14 Dec\n']),
+      );
+      expect(answer, 'Due 14 Dec');
+      expect(asked, [GeminiAi.models.first]);
+    });
+
+    test('moves to the next model at a limit or an error', () async {
+      final (answer, asked) = await ask(
+        (model) => model == GeminiAi.models.last
+            ? Stream.value('ok')
+            : model == GeminiAi.models.first
+            ? Stream.error(QuotaExceeded('quota'))
+            : Stream.error(ServerException('retired')),
+      );
+      expect(answer, 'ok');
+      expect(asked, GeminiAi.models);
+    });
+
+    test('says why there is no answer', () async {
+      expect(
+        (await ask((_) => Stream.error(QuotaExceeded('')))).$1,
+        AiFailure.busy,
+      );
+      expect((await ask((_) => Stream.value(''))).$1, AiFailure.failed);
+      final offline = await ask((_) => Stream.error(const SocketException('')));
+      expect(offline.$1, AiFailure.noInternet);
+      expect(offline.$2, hasLength(1));
+    });
   });
 
   group('assistant', () {
-    late _FakePhone phone;
     late _FakeEngine engine;
     late AppState state;
 
     setUp(() async {
       SharedPreferences.setMockInitialValues({'alu_migrated_v2': true});
-      phone = _FakePhone()..status = PhoneAiStatus.ready;
-      engine = phone.engine;
-      state = AppState(phoneAi: phone);
+      engine = _FakeEngine();
+      state = AppState(ai: engine);
       await state.load();
+      await state.setAiAllowed(true);
     });
 
     test('sends the text of the matching document', () async {
@@ -177,14 +190,14 @@ void main() {
     });
 
     test('a scan never invents details without the AI', () async {
-      phone.change(PhoneAiStatus.missing);
+      await state.setAiAllowed(false);
       final result = await scan('CITY POWER\nTotal due 2,090.40\nThank you');
       expect(result.title, 'CITY POWER');
       expect(result.category, 'Bills');
       expect(result.keyInfo, ['Total due 2,090.40']);
       expect((await scan('')).keyInfo, isEmpty);
 
-      phone.change(PhoneAiStatus.ready);
+      await state.setAiAllowed(true);
       engine.reply = 'Sorry, I cannot do that.';
       expect((await scan('Hello there')).title, 'Hello there');
       engine.failure = AiFailure.failed;
@@ -193,11 +206,12 @@ void main() {
   });
 
   group('screens', () {
-    Future<(AppState, _FakePhone)> open(
+    Future<(AppState, _FakeEngine)> open(
       WidgetTester tester,
       String route, {
       Object? arguments,
       String language = 'en',
+      bool allowed = false,
       Size size = const Size(400, 860),
       double textScale = 1,
       List<LifeItem> items = const [],
@@ -206,6 +220,7 @@ void main() {
         'alu_migrated_v2': true,
         'alu_notif_asked': true,
         'alu_lang': language,
+        'alu_gemini_allowed': allowed,
         'alu_items': jsonEncode([for (final item in items) item.toJson()]),
       });
       tester.view
@@ -214,15 +229,15 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = textScale;
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearAllTestValues);
-      final phone = _FakePhone();
-      final state = AppState(phoneAi: phone);
+      final engine = _FakeEngine();
+      final state = AppState(ai: engine);
       await tester.pumpWidget(AppRoot(state: state));
       await tester.pumpAndSettle();
       tester
           .state<NavigatorState>(find.byType(Navigator).first)
           .pushNamed(route, arguments: arguments);
       await tester.pumpAndSettle();
-      return (state, phone);
+      return (state, engine);
     }
 
     Future<void> tap(WidgetTester tester, String text) async {
@@ -233,84 +248,60 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('the first question offers the download, then answers', (
-      tester,
-    ) async {
-      final (_, phone) = await open(tester, '/ai');
+    testWidgets('nothing is sent until AI is turned on', (tester) async {
+      final (state, engine) = await open(tester, '/ai');
       await tap(tester, 'Which bills are due soon?');
-      expect(phone.engine.requests, isEmpty);
-      await tap(tester, 'Set up AI');
-      await tap(tester, 'Download · 487 MB');
-      phone.change(PhoneAiStatus.ready);
-      await tester.pumpAndSettle();
-      await tester.tapAt(const Offset(10, 10));
-      await tester.pumpAndSettle();
+      expect(engine.requests, isEmpty);
+      await tap(tester, 'Turn on AI');
+      expect(find.textContaining('Google Gemini'), findsOneWidget);
+      expect(engine.requests, isEmpty);
+      await tap(tester, 'Turn on AI');
       expect(find.text('It is due on 14 December.'), findsOneWidget);
-      expect(phone.engine.requests, hasLength(1));
+      expect(engine.requests, hasLength(1));
+
+      await tester.tap(find.byType(CircleButton).at(2));
+      await tester.pumpAndSettle();
+      await tap(tester, 'Turn off AI');
+      expect(state.aiEngine, isNull);
     });
 
     testWidgets('a failed answer can be tried again', (tester) async {
-      final (state, phone) = await open(tester, '/ai');
-      phone.change(PhoneAiStatus.ready);
-      phone.engine.failure = AiFailure.failed;
-      await tester.pumpAndSettle();
+      final (state, engine) = await open(tester, '/ai', allowed: true);
+      engine.failure = AiFailure.busy;
       await tap(tester, 'Which bills are due soon?');
+      expect(find.textContaining('limit is reached'), findsOneWidget);
       expect(state.messages, hasLength(1));
-      phone.engine.failure = null;
+      engine.failure = null;
       await tap(tester, 'Try again');
       expect(find.text('It is due on 14 December.'), findsOneWidget);
       expect(state.messages, hasLength(2));
     });
 
-    testWidgets('the phone AI downloads, cancels and is removed', (
-      tester,
-    ) async {
-      final (_, phone) = await open(tester, '/ai');
-      await tap(tester, 'Set up AI');
-      await tap(tester, 'Download · 487 MB');
-      await tap(tester, 'Cancel · 40%');
-      expect(phone.status, PhoneAiStatus.missing);
-      phone.change(PhoneAiStatus.ready);
-      await tester.pumpAndSettle();
-      expect(find.text('Ready'), findsOneWidget);
-      await tap(tester, 'Remove');
-      expect(phone.status, PhoneAiStatus.missing);
-      phone.change(PhoneAiStatus.unsupported);
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Needs Android 11'), findsOneWidget);
-      phone.change(PhoneAiStatus.crashed);
-      await tester.pumpAndSettle();
-      expect(find.textContaining('stopped unexpectedly'), findsOneWidget);
-      await tap(tester, 'Remove');
-      expect(phone.status, PhoneAiStatus.missing);
-    });
-
     testWidgets('document buttons use the AI in every language', (
       tester,
     ) async {
-      final (state, phone) = await open(
+      final (state, engine) = await open(
         tester,
         '/document',
         arguments: 'Lease',
         language: 'de',
+        allowed: true,
         items: [_item('Lease', 'Notice is 60 days.')],
       );
-      phone.change(PhoneAiStatus.ready);
-      await tester.pumpAndSettle();
       final button = find.byType(PrimaryButton).first;
       await tester.ensureVisible(button);
       await tester.tap(button);
       await tester.pumpAndSettle();
-      final sent = phone.engine.requests.single.turns.single.text;
+      final sent = engine.requests.single.turns.single.text;
       expect(sent, contains('Summarize'));
       expect(sent, contains('German'));
       expect(sent, contains('Notice is 60 days.'));
-      expect(state.items.single.aiSummary, phone.engine.reply);
+      expect(state.items.single.aiSummary, engine.reply);
     });
 
     for (final language in ['en', 'de', 'ar', 'ta', 'ru']) {
-      testWidgets('AI setup fits a small phone ($language)', (tester) async {
-        final (_, phone) = await open(
+      testWidgets('AI consent fits a small phone ($language)', (tester) async {
+        await open(
           tester,
           '/ai',
           language: language,
@@ -319,11 +310,7 @@ void main() {
         );
         await tester.tap(find.byType(CircleButton).at(1));
         await tester.pumpAndSettle();
-        expect(find.textContaining('487 MB'), findsWidgets);
-        for (final status in PhoneAiStatus.values) {
-          phone.change(status, 40);
-          await tester.pumpAndSettle();
-        }
+        expect(find.textContaining('Google Gemini'), findsOneWidget);
       });
     }
   });

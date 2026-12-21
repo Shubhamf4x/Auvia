@@ -230,33 +230,23 @@ class AppColors {
   static Color get warning => _p.warning;
   static Color get danger => _p.danger;
 
-  /// Translucent fill for glass cards, laid over the glow.
   static Color get card =>
       isLight ? const Color(0xB3FFFFFF) : const Color(0x12FFFFFF);
 
-  /// High-contrast pills: white on dark themes, near-black on light ones.
   static Color get pill => isLight ? _p.textPrimary : Colors.white;
   static Color get onPill => isLight ? Colors.white : const Color(0xFF17141A);
 
-  /// Progress rings and other small marks.
   static Color get highlight => isLight ? _p.accent : const Color(0xFFEFF274);
 
   static List<Color> get glow =>
       _p.glow ?? [_p.accentSoft, _p.accent, _p.accentDeep];
 
   static Color get aiGradStart => _p.aiGrad.first;
-  static Color get aiGradEnd => _p.aiGrad.last;
 
   static LinearGradient get aiGradient => LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: _p.aiGrad,
-      );
-
-  static LinearGradient get fabGradient => LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [_p.accent, _p.accentDeep],
       );
 }
 
@@ -264,18 +254,15 @@ class AppRadius {
   static const card = 28.0;
   static const field = 24.0;
   static const button = 28.0;
-  static const chip = 20.0;
 }
 
 class AppPadding {
-  static const screen = EdgeInsets.symmetric(horizontal: 20);
   static const card = EdgeInsets.all(18);
 }
 
 abstract class AppText {
   static const family = 'Manrope';
 
-  /// Tight tracking breaks joined and stacked scripts, so it is off for them.
   static const _untracked = {'ar', 'ur', 'hi', 'bn', 'ta', 'th'};
   static bool _tight = true;
 
@@ -320,8 +307,6 @@ abstract class AppText {
 
   static TextStyle get button =>
       _style(15.5, FontWeight.w600, AppColors.onPill, -0.03);
-
-  static TextStyle withColor(TextStyle s, Color c) => s.copyWith(color: c);
 }
 
 class AppTheme {

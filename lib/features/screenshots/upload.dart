@@ -40,11 +40,13 @@ class _UploadScreenState extends State<UploadScreen> {
       return;
     }
     final persisted = await AppScope.of(context).persistImage(x.path);
+    if (!mounted) return;
     setState(() {
       _stage = 1;
       _imagePath = persisted;
     });
     await Future<void>.delayed(const Duration(milliseconds: 1100));
+    if (!mounted) return;
     final analysis =
         await AiService.instance.analyzeImageSmart(
           x.path,

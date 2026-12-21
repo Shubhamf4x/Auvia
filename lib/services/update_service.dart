@@ -6,8 +6,6 @@ import 'dart:typed_data';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:pub_semver/pub_semver.dart';
 
-/// Checks GitHub Releases for a newer APK. Google Play forbids apps from
-/// updating themselves, so Play builds set AUVIA_PLAY and hide this feature.
 class UpdateService {
   UpdateService._();
 
@@ -103,8 +101,6 @@ class UpdateService {
     );
   }
 
-  /// Returns the APK that runs on every device, accepting only files that
-  /// belong to this exact release of this repository.
   static String? _findApk(Object? assets, String tag) {
     if (assets is! List) return null;
     String? universal;

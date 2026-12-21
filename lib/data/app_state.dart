@@ -172,8 +172,6 @@ class AppState extends ChangeNotifier {
 
   int countType(ItemType t) => items.where((i) => i.type == t).length;
 
-  int countImportant() => items.where((i) => i.important).length;
-
   void addItem(LifeItem item) {
     items.add(item);
     _saveAll();

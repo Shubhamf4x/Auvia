@@ -44,7 +44,7 @@ class AppState extends ChangeNotifier {
   bool appLockEnabled = false;
   bool biometricsEnabled = false;
   bool notifPermAsked = false;
-  String themeKey = 'light';
+  String themeKey = 'aurora';
   String langCode = 'en';
 
   String apiKey = Secrets.compiledAiKey;
@@ -93,7 +93,7 @@ class AppState extends ChangeNotifier {
     notifPermAsked = _prefs.getBool(_kNotifAsked) ?? false;
     appLockEnabled = _prefs.getBool(_kAppLock) ?? false;
     biometricsEnabled = _prefs.getBool(_kBiometrics) ?? false;
-    themeKey = _prefs.getString(_kTheme) ?? 'light';
+    themeKey = _prefs.getString(_kTheme) ?? 'aurora';
     langCode = _prefs.getString(_kLang) ?? 'en';
     customCategories =
         (_prefs.getString(_kCustomCats) ?? '')
@@ -171,8 +171,6 @@ class AppState extends ChangeNotifier {
   }
 
   int countType(ItemType t) => items.where((i) => i.type == t).length;
-
-  int countImportant() => items.where((i) => i.important).length;
 
   void addItem(LifeItem item) {
     items.add(item);

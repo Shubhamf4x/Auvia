@@ -1,7 +1,12 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
-import '../../core/theme.dart';
+import 'package:material_symbols_icons/symbols.dart';
+
 import '../../core/l10n.dart';
+import '../../core/theme.dart';
 import '../../data/scope.dart';
+import '../../widgets/common.dart';
 import '../ai/ai_chat.dart';
 import '../home/home.dart';
 import '../library/library.dart';
@@ -21,78 +26,97 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     return StateRefresher(
       builder: (context, state) {
-        final pages = [
-          const HomeScreen(),
-          const LibraryScreen(embedded: true),
-          const AiChatScreen(embedded: true),
-          const TasksScreen(embedded: true),
-        ];
-
-        return Scaffold(
+        return GlowScaffold(
+          placement: _index == 0 ? GlowPlacement.top : GlowPlacement.side,
           drawer: _buildDrawer(context),
-          body: IndexedStack(index: _index, children: pages),
-          bottomNavigationBar: Container(
-            margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: AppColors.borderSoft),
-              ),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
-                child: Row(
-                  children: [
-                    _navItem(Icons.home_outlined, Icons.home_rounded, t(context, 'home'), 0),
-                    _navItem(Icons.folder_outlined, Icons.folder_rounded,
-                        t(context, 'library'), 1),
-                    _qrButton(),
-                    _navItem(Icons.auto_awesome_outlined, Icons.auto_awesome,
-                        t(context, 'ai'), 2),
-                    _navItem(Icons.check_circle_outline_rounded,
-                        Icons.check_circle_rounded, t(context, 'tasks'), 3),
-
-                  ],
-                ),
-              ),
-            ),
+          body: IndexedStack(
+            index: _index,
+            children: const [
+              HomeScreen(),
+              LibraryScreen(embedded: true),
+              AiChatScreen(embedded: true),
+              TasksScreen(embedded: true),
+            ],
           ),
+          bottomNavigationBar: _navBar(context),
         );
       },
     );
   }
 
-  Widget _qrButton() {
-    return Expanded(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => Navigator.pushNamed(context, '/scan'),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+  Widget _navBar(BuildContext context) {
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: 14),
+      child: Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Transform.translate(
-              offset: const Offset(0, -14),
-              child: Container(
-                width: 54,
-                height: 54,
-                decoration: BoxDecoration(
-                  gradient: AppColors.fabGradient,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                      color: Colors.white.withOpacity(0.18), width: 1.5),
-                  ),
-                child: const Icon(Icons.qr_code_scanner_rounded,
-                    color: Colors.white, size: 25),
+            _Frosted(
+              child: Padding(
+                padding: const EdgeInsets.all(5),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _navItem(Symbols.home_rounded, 'home', 0),
+                    _navItem(Symbols.folder_rounded, 'library', 1),
+                    _navItem(Symbols.auto_awesome_rounded, 'ai', 2),
+                    _navItem(Symbols.check_circle_rounded, 'tasks', 3),
+                  ],
+                ),
               ),
             ),
-            Transform.translate(
-              offset: const Offset(0, -6),
-              child: Text(t(context, 'scan'),
-                  style: AppText.caption.copyWith(
-                      fontSize: 10.5, color: AppColors.accentSoft)),
+            const SizedBox(width: 10),
+            _Frosted(
+              child: Tooltip(
+                message: t(context, 'scan'),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => Navigator.pushNamed(context, '/scan'),
+                  child: SizedBox.square(
+                    dimension: 62,
+                    child: Icon(
+                      Symbols.document_scanner_rounded,
+                      color: AppColors.textPrimary,
+                      size: 25,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _navItem(IconData icon, String key, int i) {
+    final active = _index == i;
+    return Semantics(
+      button: true,
+      selected: active,
+      child: Tooltip(
+        message: t(context, key),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: () => setState(() => _index = i),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+            width: active ? 64 : 54,
+            height: 52,
+            decoration: BoxDecoration(
+              color: AppColors.textPrimary.withValues(alpha: active ? 0.16 : 0),
+              borderRadius: BorderRadius.circular(26),
+            ),
+            child: Icon(
+              icon,
+              fill: active ? 1 : 0,
+              size: 25,
+              color: active ? AppColors.textPrimary : AppColors.textSecondary,
+            ),
+          ),
         ),
       ),
     );
@@ -100,99 +124,78 @@ class _MainShellState extends State<MainShell> {
 
   Widget _buildDrawer(BuildContext context) {
     final state = AppScope.of(context);
+    Widget item(IconData icon, String key, String route) => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: GlassRow(
+        disc: true,
+        icon: icon,
+        label: t(context, key),
+        onTap: () {
+          Navigator.pop(context);
+          Navigator.pushNamed(context, route);
+        },
+      ),
+    );
+
     return Drawer(
       backgroundColor: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.horizontal(right: Radius.circular(24)),
+        borderRadius: BorderRadiusDirectional.horizontal(
+          end: Radius.circular(36),
+        ),
       ),
       child: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          padding: const EdgeInsets.all(18),
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+              padding: const EdgeInsets.fromLTRB(4, 10, 4, 24),
               child: Row(
                 children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      gradient: AppColors.aiGradient,
-                      borderRadius: BorderRadius.circular(14),
+                  const HeroOrb(icon: Symbols.auto_awesome_rounded, size: 52),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      state.userName,
+                      style: AppText.pageTitle.copyWith(fontSize: 22),
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    child: const Icon(Icons.auto_awesome,
-                        color: Colors.white, size: 20),
                   ),
-                  const SizedBox(width: 12),
-                  Text(state.userName, style: AppText.cardTitle),
                 ],
-
               ),
             ),
-            const Divider(),
-            _drawerItem(context, Icons.sticky_note_2_outlined, t(context, 'notesL'), () {
-              Navigator.pop(context);
-              Navigator.pushNamed(context, '/notes-page');
-            }),
-            _drawerItem(context, Icons.upload_file_outlined, t(context, 'upload'), () {
-              Navigator.pop(context);
-              Navigator.pushNamed(context, '/upload');
-            }),
-            _drawerItem(context, Icons.alarm_rounded, t(context, 'remindersT'), () {
-              Navigator.pop(context);
-              Navigator.pushNamed(context, '/reminders-page');
-            }),
-            _drawerItem(context, Icons.account_circle_outlined, t(context, 'profile'), () {
-
-              Navigator.pop(context);
-              Navigator.pushNamed(context, '/profile');
-            }),
+            item(Symbols.sticky_note_2_rounded, 'notesL', '/notes-page'),
+            item(Symbols.upload_file_rounded, 'upload', '/upload'),
+            item(Symbols.alarm_rounded, 'remindersT', '/reminders-page'),
+            item(Symbols.person_rounded, 'profile', '/profile'),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _drawerItem(
-      BuildContext context, IconData icon, String label, VoidCallback onTap) {
-    return ListTile(
-      leading: Icon(icon, color: AppColors.textSecondary, size: 22),
-      title: Text(label, style: AppText.cardTitle),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      onTap: onTap,
-    );
-  }
+class _Frosted extends StatelessWidget {
+  final Widget child;
+  const _Frosted({required this.child});
 
-  Widget _navItem(
-      IconData outline, IconData filled, String label, int i) {
-    final active = _index == i;
-    final color = active ? AppColors.accentSoft : AppColors.textFaint;
-    return Expanded(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => setState(() => _index = i),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-              decoration: BoxDecoration(
-                color: active ? AppColors.accentDim : Colors.transparent,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(active ? filled : outline, color: color, size: 23),
+  @override
+  Widget build(BuildContext context) {
+    const radius = 31.0;
+    return CustomPaint(
+      foregroundPainter: GlassBorder(radius: radius, strength: 1.3),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+          child: Material(
+            color: Color.alphaBlend(
+              AppColors.card,
+              AppColors.bg.withValues(alpha: 0.55),
             ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: AppText.caption.copyWith(
-                fontSize: 11,
-                color: color,
-                fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-              ),
-            ),
-          ],
+            child: child,
+          ),
         ),
       ),
     );

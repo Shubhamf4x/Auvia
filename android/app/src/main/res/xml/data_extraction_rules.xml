@@ -1,8 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Android 12+ data extraction rules: no cloud backup, no device-to-device
-  transfer of Auvia's private data (notes, tasks, media, AI history).
--->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="."/>

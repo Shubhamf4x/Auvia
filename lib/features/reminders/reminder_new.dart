@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart' hide RepeatMode;
+import 'package:material_symbols_icons/symbols.dart';
+
 import '../../core/fmt.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
@@ -8,10 +10,14 @@ import '../../widgets/common.dart';
 
 String _repeatLabel(BuildContext context, RepeatMode m) {
   switch (m) {
-    case RepeatMode.never: return t(context, 'never');
-    case RepeatMode.daily: return t(context, 'daily');
-    case RepeatMode.weekly: return t(context, 'weekly');
-    case RepeatMode.monthly: return t(context, 'monthly');
+    case RepeatMode.never:
+      return t(context, 'never');
+    case RepeatMode.daily:
+      return t(context, 'daily');
+    case RepeatMode.weekly:
+      return t(context, 'weekly');
+    case RepeatMode.monthly:
+      return t(context, 'monthly');
   }
 }
 
@@ -25,8 +31,9 @@ class ReminderNewScreen extends StatefulWidget {
 
 class _ReminderNewScreenState extends State<ReminderNewScreen> {
   late final TextEditingController _title;
-  DateTime _when =
-      DateTime.now().add(const Duration(days: 1)).copyWith(hour: 10, minute: 0);
+  DateTime _when = DateTime.now()
+      .add(const Duration(days: 1))
+      .copyWith(hour: 10, minute: 0);
   RepeatMode _repeat = RepeatMode.never;
   bool _saving = false;
 
@@ -65,20 +72,20 @@ class _ReminderNewScreenState extends State<ReminderNewScreen> {
     if (_saving) return;
     final state = AppScope.of(context);
     if (_title.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(t(context, 'reminderTitle'))));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(t(context, 'reminderTitle'))));
       return;
     }
     setState(() => _saving = true);
     state.addReminder(_title.text.trim(), _when, repeat: _repeat);
     Navigator.pop(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(t(context, 'reminderSaved'))));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(t(context, 'reminderSaved'))));
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlowScaffold(
       body: SafeArea(
         bottom: false,
         child: ListView(
@@ -93,8 +100,9 @@ class _ReminderNewScreenState extends State<ReminderNewScreen> {
               controller: _title,
               autofocus: widget.prefilledTitle == null,
               style: AppText.bodyStrong,
-              decoration:
-                  const InputDecoration(hintText: 'Pay electricity bill'),
+              decoration: const InputDecoration(
+                hintText: 'Pay electricity bill',
+              ),
             ),
 
             const SizedBox(height: 20),
@@ -110,58 +118,29 @@ class _ReminderNewScreenState extends State<ReminderNewScreen> {
               ],
             ),
             const SizedBox(height: 10),
-            GestureDetector(
+            GlassRow(
+              icon: Symbols.calendar_today_rounded,
+              label: '${Fmt.weekdayName(_when)} · ${Fmt.dateWithTime(_when)}',
               onTap: _pickDate,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(AppRadius.field),
-                  border: Border.all(color: AppColors.borderSoft),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.calendar_today_rounded,
-                        color: AppColors.textSecondary, size: 20),
-                    const SizedBox(width: 12),
-                    Text(
-                      '${Fmt.weekdayName(_when)} · ${Fmt.dateWithTime(_when)}',
-                      style: AppText.bodyStrong,
-                    ),
-                  ],
-                ),
-              ),
             ),
 
             const SizedBox(height: 20),
             Text(t(context, 'repeat'), style: AppText.label),
             const SizedBox(height: 8),
-            GestureDetector(
-              onTap: () => _pickRepeat(),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(AppRadius.field),
-                  border: Border.all(color: AppColors.borderSoft),
-                ),
-                child: Row(
-                  children: [
-                    Text(_repeatLabel(context, _repeat), style: AppText.bodyStrong),
-                    const Spacer(),
-                    Icon(Icons.chevron_right_rounded,
-                        color: AppColors.textFaint),
-                  ],
-                ),
+            GlassRow(
+              icon: Symbols.repeat_rounded,
+              label: _repeatLabel(context, _repeat),
+              onTap: _pickRepeat,
+              trailing: Icon(
+                Symbols.chevron_right_rounded,
+                color: AppColors.textSecondary,
               ),
             ),
 
             const SizedBox(height: 28),
             PrimaryButton(
               label: t(context, 'saveReminder'),
-              icon: Icons.alarm_rounded,
+              icon: Symbols.alarm_rounded,
               onTap: _save,
             ),
           ],
@@ -176,27 +155,22 @@ class _ReminderNewScreenState extends State<ReminderNewScreen> {
   }
 
   Widget _dateChip(String label, int offsetDays) {
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _when = DateTime(
-                  DateTime.now().year,
-                  DateTime.now().month,
-                  DateTime.now().day + offsetDays,
-                  _when.hour,
-                  _when.minute)
-              .copyWith();
-        });
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceAlt,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.border),
+    final now = DateTime.now();
+    final day = DateTime(now.year, now.month, now.day + offsetDays);
+    return PillChip(
+      label: label,
+      selected:
+          _when.year == day.year &&
+          _when.month == day.month &&
+          _when.day == day.day,
+      onTap: () => setState(
+        () => _when = DateTime(
+          day.year,
+          day.month,
+          day.day,
+          _when.hour,
+          _when.minute,
         ),
-        child: Text(label,
-            style: AppText.label.copyWith(color: AppColors.textPrimary)),
       ),
     );
   }
@@ -206,7 +180,7 @@ class _ReminderNewScreenState extends State<ReminderNewScreen> {
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
       ),
       builder: (ctx) => SafeArea(
         child: Column(
@@ -217,10 +191,12 @@ class _ReminderNewScreenState extends State<ReminderNewScreen> {
             SizedBox(height: 8),
             ...RepeatMode.values.map(
               (m) => ListTile(
-                title: Text(_repeatLabel(context, m), style: AppText.bodyStrong),
+                title: Text(
+                  _repeatLabel(context, m),
+                  style: AppText.bodyStrong,
+                ),
                 trailing: m == _repeat
-                    ? Icon(Icons.check_rounded,
-                        color: AppColors.accentSoft)
+                    ? Icon(Symbols.check_rounded, color: AppColors.accentSoft)
                     : null,
                 onTap: () => Navigator.pop(ctx, m),
               ),

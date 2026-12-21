@@ -1,7 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
+
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
-
+import '../../data/app_state.dart';
 import '../../data/scope.dart';
 import '../../widgets/common.dart';
 import '../library/item_detail.dart';
@@ -9,135 +13,195 @@ import '../library/item_detail.dart';
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
+  String _greetingKey() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'greetingMorning';
+    if (hour < 17) return 'greetingAfternoon';
+    return 'greetingEvening';
+  }
+
   @override
   Widget build(BuildContext context) {
     return StateRefresher(
       builder: (context, state) {
         final recent = state.recentItems.take(3).toList();
-        return SafeArea(
-          bottom: false,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Builder(builder: (ctx) {
-                    return GestureDetector(
-                      onTap: () => Scaffold.of(ctx).openDrawer(),
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppColors.borderSoft),
-                          color: AppColors.surface.withOpacity(0.5),
+        final named = state.userName.isNotEmpty && state.userName != 'Guest';
+        return CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  MediaQuery.paddingOf(context).top + 8,
+                  20,
+                  22,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        _Avatar(state: state),
+                        const Spacer(),
+                        CircleButton(
+                          icon: Symbols.search_rounded,
+                          tooltip: t(context, 'search'),
+                          onTap: () => Navigator.pushNamed(context, '/search'),
                         ),
-                        child: Icon(Icons.menu_rounded,
-                            size: 22, color: AppColors.textSecondary),
-                      ),
-                    );
-                  }),
-                  SizedBox(width: 44),
-                  GestureDetector(
-                    onTap: () => Navigator.pushNamed(context, '/search'),
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.borderSoft),
-                        color: AppColors.surface.withOpacity(0.5),
-                      ),
-                      child: Icon(Icons.search_rounded,
-                          size: 22, color: AppColors.textSecondary),
+                      ],
                     ),
-                  ),
-
-                ],
-              ),
-              const SizedBox(height: 22),
-              Text(t(context, 'welcome'), style: AppText.pageTitle),
-              const SizedBox(height: 20),
-
-              _AiCard(onAsk: (q) {
-                Navigator.pushNamed(context, '/ai-focus', arguments: q);
-              }),
-              const SizedBox(height: 8),
-
-              const SectionHeader('Quick Actions'),
-              Row(
-                children: [
-                  _quickAction(context, Icons.document_scanner_outlined,
-                      t(context, 'scan'), () => Navigator.pushNamed(context, '/scan')),
-                  const SizedBox(width: 12),
-                  _quickAction(context, Icons.sticky_note_2_outlined, t(context, 'note'),
-                      () => Navigator.pushNamed(context, '/note-new')),
-                  const SizedBox(width: 12),
-                  _quickAction(context, Icons.upload_file_outlined, t(context, 'upload'),
-                      () => Navigator.pushNamed(context, '/upload')),
-                ],
-              ),
-
-              SectionHeader(
-                t(context, 'recentActivity'),
-                action: t(context, 'seeAll'),
-                onAction: () =>
-                    Navigator.pushNamed(context, '/recent'),
-              ),
-
-              if (recent.isEmpty)
-                AppCard(
-                  child: Column(
-                    children: [
-                      Icon(Icons.auto_awesome_outlined,
-                          size: 36, color: AppColors.textFaint),
-                      const SizedBox(height: 12),
-                      Text(t(context, 'noActivityYet'), style: AppText.cardTitle),
-                      const SizedBox(height: 6),
+                    const SizedBox(height: 22),
+                    Text(
+                      t(context, _greetingKey()),
+                      style: named
+                          ? AppText.body.copyWith(
+                              fontSize: 16,
+                              color: AppColors.textPrimary,
+                            )
+                          : AppText.display,
+                    ),
+                    if (named)
                       Text(
-                        t(context, 'noActivityHint'),
-                        style: AppText.body,
-                        textAlign: TextAlign.center,
+                        state.userName,
+                        style: AppText.display,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ],
+                    const SizedBox(height: 20),
+                    _AiCard(
+                      onAsk: (q) => Navigator.pushNamed(
+                        context,
+                        '/ai-focus',
+                        arguments: q,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Container(
+                padding: EdgeInsets.fromLTRB(20, 2, 20, bottomInset(context)),
+                decoration: BoxDecoration(
+                  color: AppColors.bg.withValues(alpha: 0.92),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(36),
                   ),
-                )
-              else
-                ...recent.map((i) => Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: ItemTile(
-                        item: i,
-                        onTap: () => openItem(context, i),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SectionHeader(t(context, 'quickActions')),
+                    Row(
+                      children: [
+                        _quickAction(
+                          context,
+                          Symbols.document_scanner_rounded,
+                          'scan',
+                          '/scan',
+                          solid: true,
+                        ),
+                        const SizedBox(width: 10),
+                        _quickAction(
+                          context,
+                          Symbols.edit_note_rounded,
+                          'note',
+                          '/note-new',
+                        ),
+                        const SizedBox(width: 10),
+                        _quickAction(
+                          context,
+                          Symbols.upload_file_rounded,
+                          'upload',
+                          '/upload',
+                        ),
+                      ],
+                    ),
+                    SectionHeader(
+                      t(context, 'recentActivity'),
+                      action: t(context, 'seeAll'),
+                      onAction: () => Navigator.pushNamed(context, '/recent'),
+                    ),
+                    if (recent.isEmpty)
+                      EmptyState(
+                        icon: Symbols.auto_awesome_rounded,
+                        title: t(context, 'noActivityYet'),
+                        message: t(context, 'noActivityHint'),
+                      )
+                    else
+                      ...recent.map(
+                        (i) => Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: ItemTile(
+                            item: i,
+                            onTap: () => openItem(context, i),
+                          ),
+                        ),
                       ),
-                    )),
-            ],
-          ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         );
       },
     );
   }
 
   Widget _quickAction(
-      BuildContext context, IconData icon, String label, VoidCallback onTap) {
+    BuildContext context,
+    IconData icon,
+    String key,
+    String route, {
+    bool solid = false,
+  }) {
     return Expanded(
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadius.card),
-          child: Ink(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.card),
-              border: Border.all(color: AppColors.borderSoft),
+      child: AppCard(
+        onTap: () => Navigator.pushNamed(context, route),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+        child: Column(
+          children: [
+            IconDisc(icon: icon, solid: solid, size: 48),
+            const SizedBox(height: 11),
+            Text(
+              t(context, key),
+              style: AppText.label.copyWith(color: AppColors.textPrimary),
+              overflow: TextOverflow.ellipsis,
             ),
-            child: Column(
-              children: [
-                Icon(icon, color: AppColors.accentSoft, size: 24),
-                const SizedBox(height: 8),
-                Text(label, style: AppText.label),
-              ],
-            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Avatar extends StatelessWidget {
+  final AppState state;
+  const _Avatar({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final menuLabel = MaterialLocalizations.of(context).openAppDrawerTooltip;
+    if (state.avatarPath == null) {
+      return CircleButton(
+        icon: Symbols.menu_rounded,
+        tooltip: menuLabel,
+        onTap: () => Scaffold.of(context).openDrawer(),
+      );
+    }
+    return Tooltip(
+      message: menuLabel,
+      child: GestureDetector(
+        onTap: () => Scaffold.of(context).openDrawer(),
+        child: ClipOval(
+          child: Image.file(
+            File(state.avatarPath!),
+            width: CircleButton.defaultSize,
+            height: CircleButton.defaultSize,
+            cacheWidth: 160,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) =>
+                const IconDisc(icon: Symbols.menu_rounded, size: 48),
           ),
         ),
       ),
@@ -162,86 +226,129 @@ class _AiCardState extends State<_AiCard> {
     super.dispose();
   }
 
+  void _ask() {
+    final question = _ctrl.text.trim();
+    _ctrl.clear();
+    widget.onAsk(question);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: AppColors.aiGradient,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.accent.withOpacity(0.5)),
+    const radius = 34.0;
+    final pillBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(26),
+      borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.22)),
+    );
+    return CustomPaint(
+      foregroundPainter: GlassBorder(
+        radius: radius,
+        strength: 1.5,
+        color: Colors.white,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: Stack(
+          children: [
+            const Positioned.fill(child: AuroraArt()),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 13,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Symbols.auto_awesome_rounded,
+                          fill: 1,
+                          size: 15,
+                          color: Color(0xFF17141A),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          t(context, 'aiAssistant'),
+                          style: AppText.label.copyWith(
+                            color: const Color(0xFF17141A),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 92),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Text(
+                      t(context, 'askAnything'),
+                      style: AppText.pageTitle.copyWith(
+                        color: Colors.white,
+                        fontSize: 26,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _ctrl,
+                          cursorColor: Colors.white,
+                          textInputAction: TextInputAction.send,
+                          style: AppText.bodyStrong.copyWith(
+                            color: Colors.white,
+                          ),
+                          decoration: InputDecoration(
+                            fillColor: Colors.white.withValues(alpha: 0.14),
+                            hintText: 'Find my train ticket',
+                            hintStyle: AppText.body.copyWith(
+                              color: Colors.white.withValues(alpha: 0.75),
+                            ),
+                            enabledBorder: pillBorder,
+                            focusedBorder: pillBorder.copyWith(
+                              borderSide: const BorderSide(
+                                color: Colors.white70,
+                              ),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 14,
+                            ),
+                          ),
+                          onSubmitted: (_) => _ask(),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Material(
+                        color: Colors.white,
+                        shape: const CircleBorder(),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: _ask,
+                          child: const SizedBox.square(
+                            dimension: 50,
+                            child: Icon(
+                              Symbols.arrow_upward_rounded,
+                              color: Color(0xFF17141A),
+                              size: 23,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.auto_awesome,
-                    color: Colors.white, size: 20),
-              ),
-              const SizedBox(width: 10),
-              Text('AI Assistant',
-                  style: AppText.cardTitle.copyWith(color: Colors.white)),
-              const Spacer(),
-              Text('Online',
-                  style: AppText.caption.copyWith(color: Colors.white70)),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Text('Ask anything...',
-              style: AppText.body.copyWith(
-                  color: Colors.white.withOpacity(0.85), fontSize: 16)),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _ctrl,
-                  style: AppText.bodyStrong.copyWith(color: Colors.white),
-                  decoration: InputDecoration(
-                    filled: true,
-                    fillColor: Colors.black.withOpacity(0.25),
-                    hintText: 'e.g. Find my train ticket',
-                    hintStyle: AppText.body.copyWith(color: Colors.white54),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.field),
-                      borderSide:
-                          BorderSide(color: Colors.white.withOpacity(0.2)),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.field),
-                      borderSide:
-                          const BorderSide(color: Colors.white70, width: 1.4),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 12),
-                  ),
-                  onSubmitted: (v) => widget.onAsk(v),
-                ),
-              ),
-              SizedBox(width: 10),
-              GestureDetector(
-                onTap: () => widget.onAsk(_ctrl.text.trim()),
-                child: Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(AppRadius.field),
-                  ),
-                  child: Icon(Icons.arrow_upward_rounded,
-                      color: AppColors.accentDeep, size: 22),
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }

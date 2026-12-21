@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:local_auth/local_auth.dart';
 
 import '../../core/l10n.dart';
@@ -79,7 +80,8 @@ class _LockScreenState extends State<LockScreen> {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final needsBiometrics = state.biometricsEnabled && _canBiometrics;
-    return Scaffold(
+    return GlowScaffold(
+      placement: GlowPlacement.top,
       body: SafeArea(
         child: Center(
           child: Padding(
@@ -87,23 +89,14 @@ class _LockScreenState extends State<LockScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Container(
-                  width: 96,
-                  height: 96,
-                  decoration: BoxDecoration(
-                    gradient: AppColors.aiGradient,
-                    borderRadius: BorderRadius.circular(28),
-                    ),
-                  child: Icon(
-                    needsBiometrics
-                        ? Icons.fingerprint_rounded
-                        : Icons.lock_outline_rounded,
-                    color: Colors.white,
-                    size: 44,
-                  ),
+                HeroOrb(
+                  icon: needsBiometrics
+                      ? Symbols.fingerprint_rounded
+                      : Symbols.lock_rounded,
+                  size: 132,
                 ),
                 const SizedBox(height: 28),
-                Text(t(context, 'lockedTitle'), style: AppText.pageTitle.copyWith(fontSize: 22)),
+                Text(t(context, 'lockedTitle'), style: AppText.pageTitle),
                 const SizedBox(height: 8),
                 Text(
                   needsBiometrics
@@ -117,10 +110,12 @@ class _LockScreenState extends State<LockScreen> {
                   CircularProgressIndicator(color: AppColors.accent)
                 else
                   PrimaryButton(
-                    label: needsBiometrics ? t(context, 'authenticate') : t(context, 'unlockA'),
+                    label: needsBiometrics
+                        ? t(context, 'authenticate')
+                        : t(context, 'unlockA'),
                     icon: needsBiometrics
-                        ? Icons.fingerprint_rounded
-                        : Icons.lock_open_rounded,
+                        ? Symbols.fingerprint_rounded
+                        : Symbols.lock_open_rounded,
                     onTap: needsBiometrics
                         ? _authenticate
                         : () => AppScope.of(context).unlockSession(),

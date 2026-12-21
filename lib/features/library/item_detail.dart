@@ -1,7 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:image_picker/image_picker.dart';
+
 import '../../core/fmt.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
@@ -32,7 +34,9 @@ class DocumentDetailScreen extends StatelessWidget {
           if (i.id == itemId) item = i;
         }
         if (item == null) {
-          return const Scaffold(body: Center(child: Text('Item not found')));
+          return const GlowScaffold(
+            body: Center(child: Text('Item not found')),
+          );
         }
         return _DetailBody(item: item);
       },
@@ -63,7 +67,8 @@ class _DetailBodyState extends State<_DetailBody> {
         out = AiService.instance.summarize(item);
         break;
       case 'Explain':
-        out = 'This ${item.type.label.toLowerCase()} is from your '
+        out =
+            'This ${item.type.label.toLowerCase()} is from your '
             '${item.category.toLowerCase()} records.\n\n'
             '${_autoSummary(item)}\n\n'
             'Ask AI anything else about it, or create a task or reminder from it.';
@@ -72,11 +77,12 @@ class _DetailBodyState extends State<_DetailBody> {
         final pts = item.keyPoints.isNotEmpty
             ? item.keyPoints
             : item.content
-                .split('\n')
-                .where((l) => l.trim().isNotEmpty)
-                .take(4)
-                .toList();
-        out = 'Key information extracted:\n\n${pts.map((p) => '• ${p.trim()}').join('\n')}';
+                  .split('\n')
+                  .where((l) => l.trim().isNotEmpty)
+                  .take(4)
+                  .toList();
+        out =
+            'Key information extracted:\n\n${pts.map((p) => '• ${p.trim()}').join('\n')}';
         break;
       default:
         out = AiService.instance.summarize(item);
@@ -102,7 +108,7 @@ class _DetailBodyState extends State<_DetailBody> {
     final item = widget.item;
     final state = AppScope.of(context);
     final c = ItemTypeBadge.color(item.type);
-    return Scaffold(
+    return GlowScaffold(
       body: SafeArea(
         bottom: false,
         child: ListView(
@@ -110,25 +116,28 @@ class _DetailBodyState extends State<_DetailBody> {
           children: [
             Row(
               children: [
-                _IconBtnWrap(
-                  icon: Icons.arrow_back_rounded,
+                CircleButton(
+                  icon: Symbols.arrow_back_rounded,
                   onTap: () => Navigator.pop(context),
                 ),
                 Expanded(
-                  child: Text(t(context, 'tDocument'),
-                      textAlign: TextAlign.center,
-                      style: AppText.sectionHeading),
+                  child: Text(
+                    t(context, 'tDocument'),
+                    textAlign: TextAlign.center,
+                    style: AppText.sectionHeading,
+                  ),
                 ),
-                _IconBtnWrap(
+                CircleButton(
                   icon: item.important
-                      ? Icons.bookmark_rounded
-                      : Icons.bookmark_border_rounded,
-                  color: item.important ? AppColors.accentSoft : null,
+                      ? Symbols.bookmark_rounded
+                      : Symbols.bookmark_rounded,
+                  filledIcon: item.important,
+                  color: item.important ? AppColors.highlight : null,
                   onTap: () => state.toggleImportant(item),
                 ),
                 const SizedBox(width: 8),
-                _IconBtnWrap(
-                  icon: Icons.delete_outline_rounded,
+                CircleButton(
+                  icon: Symbols.delete_rounded,
                   onTap: () {
                     state.deleteItem(item.id);
                     Navigator.pop(context);
@@ -138,32 +147,35 @@ class _DetailBodyState extends State<_DetailBody> {
             ),
             const SizedBox(height: 18),
             Container(
-              height: 190,
+              height: 230,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [c.withOpacity(0.28), AppColors.surfaceAlt],
+                  colors: [c.withValues(alpha: 0.32), AppColors.card],
                 ),
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(34),
                 border: Border.all(color: AppColors.borderSoft),
               ),
               child: item.imagePath != null
                   ? ClipRRect(
-                      borderRadius: BorderRadius.circular(21),
-                      child: Image.file(File(item.imagePath!),
-                          cacheWidth: 720,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => _previewIcon(item, c)),
+                      borderRadius: BorderRadius.circular(33),
+                      child: Image.file(
+                        File(item.imagePath!),
+                        cacheWidth: 720,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => _previewIcon(item, c),
+                      ),
                     )
                   : _previewIcon(item, c),
             ),
             const SizedBox(height: 18),
-            Text(item.title, style: AppText.pageTitle.copyWith(fontSize: 23)),
+            Text(item.title, style: AppText.pageTitle),
             const SizedBox(height: 4),
             Text(
-                '${itemTypeLabel(context, item.type)} · ${item.category} · ${t(context, 'added')} ${Fmt.relative(item.createdAt)}',
-                style: AppText.caption),
+              '${itemTypeLabel(context, item.type)} · ${item.category} · ${t(context, 'added')} ${Fmt.relative(item.createdAt)}',
+              style: AppText.caption,
+            ),
             const SizedBox(height: 16),
 
             AppCard(
@@ -172,15 +184,20 @@ class _DetailBodyState extends State<_DetailBody> {
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.auto_awesome,
-                          color: AppColors.accentSoft, size: 18),
+                      Icon(
+                        Symbols.auto_awesome_rounded,
+                        color: AppColors.accentSoft,
+                        size: 18,
+                      ),
                       const SizedBox(width: 8),
                       Text(t(context, 'aiSummary'), style: AppText.cardTitle),
                     ],
                   ),
                   const SizedBox(height: 10),
-                  Text(item.aiSummary ?? _autoSummary(item),
-                      style: AppText.body),
+                  Text(
+                    item.aiSummary ?? _autoSummary(item),
+                    style: AppText.body,
+                  ),
                   if (item.keyPoints.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     ...item.keyPoints.map(
@@ -189,10 +206,11 @@ class _DetailBodyState extends State<_DetailBody> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('•  ',
-                                style: TextStyle(color: AppColors.accentSoft)),
-                            Expanded(
-                                child: Text(p, style: AppText.bodyStrong)),
+                            Text(
+                              '•  ',
+                              style: TextStyle(color: AppColors.accentSoft),
+                            ),
+                            Expanded(child: Text(p, style: AppText.bodyStrong)),
                           ],
                         ),
                       ),
@@ -209,23 +227,32 @@ class _DetailBodyState extends State<_DetailBody> {
               onTap: () => _chooseCategory(context, item),
               child: Row(
                 children: [
-                  Icon(ItemTypeBadge.icon(item.type),
-                      color: ItemTypeBadge.color(item.type), size: 22),
+                  Icon(
+                    ItemTypeBadge.icon(item.type),
+                    color: ItemTypeBadge.color(item.type),
+                    size: 22,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(item.category,
-                            style: AppText.cardTitle,
-                            overflow: TextOverflow.ellipsis),
-                        Text(t(context, 'saveToLibrary'),
-                            style: AppText.caption.copyWith(fontSize: 11.5)),
+                        Text(
+                          item.category,
+                          style: AppText.cardTitle,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          t(context, 'saveToLibrary'),
+                          style: AppText.caption.copyWith(fontSize: 11.5),
+                        ),
                       ],
                     ),
                   ),
-                  Icon(Icons.chevron_right_rounded,
-                      color: AppColors.textFaint),
+                  Icon(
+                    Symbols.chevron_right_rounded,
+                    color: AppColors.textFaint,
+                  ),
                 ],
               ),
             ),
@@ -255,12 +282,17 @@ class _DetailBodyState extends State<_DetailBody> {
                     width: 16,
                     height: 16,
                     child: CircularProgressIndicator(
-                        color: AppColors.accent, strokeWidth: 2),
+                      color: AppColors.accent,
+                      strokeWidth: 2,
+                    ),
                   ),
                   const SizedBox(width: 10),
-                  Text('AI is thinking...',
-                      style: AppText.caption.copyWith(
-                          color: AppColors.accentSoft)),
+                  Text(
+                    'AI is thinking...',
+                    style: AppText.caption.copyWith(
+                      color: AppColors.accentSoft,
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -268,16 +300,21 @@ class _DetailBodyState extends State<_DetailBody> {
             if (_aiResult != null) ...[
               const SizedBox(height: 16),
               AppCard(
-                color: AppColors.surfaceAlt,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.auto_awesome,
-                            color: AppColors.accentSoft, size: 18),
+                        Icon(
+                          Symbols.auto_awesome_rounded,
+                          color: AppColors.accentSoft,
+                          size: 18,
+                        ),
                         const SizedBox(width: 8),
-                        Text(t(context, 'aiAnalysis'), style: AppText.cardTitle),
+                        Text(
+                          t(context, 'aiAnalysis'),
+                          style: AppText.cardTitle,
+                        ),
                       ],
                     ),
                     const SizedBox(height: 10),
@@ -290,9 +327,7 @@ class _DetailBodyState extends State<_DetailBody> {
             const SizedBox(height: 16),
 
             SectionHeader(t(context, 'content')),
-            AppCard(
-              child: Text(item.content, style: AppText.body),
-            ),
+            AppCard(child: Text(item.content, style: AppText.body)),
 
             const SizedBox(height: 14),
             Row(
@@ -300,15 +335,18 @@ class _DetailBodyState extends State<_DetailBody> {
                 Expanded(
                   child: PrimaryButton(
                     label: t(context, 'createTask'),
-                    icon: Icons.check_circle_outline_rounded,
+                    icon: Symbols.check_circle_rounded,
                     onTap: () {
                       if (_taskAdded) return;
                       _taskAdded = true;
-                      state.addTask(item.title.toLowerCase().contains('bill')
-                          ? 'Pay ${item.title}'
-                          : 'Follow up: ${item.title}');
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                          content: Text('Task added: ${item.title}')));
+                      state.addTask(
+                        item.title.toLowerCase().contains('bill')
+                            ? 'Pay ${item.title}'
+                            : 'Follow up: ${item.title}',
+                      );
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Task added: ${item.title}')),
+                      );
                     },
                   ),
                 ),
@@ -316,12 +354,15 @@ class _DetailBodyState extends State<_DetailBody> {
                 Expanded(
                   child: PrimaryButton(
                     label: t(context, 'remindMe'),
-                    icon: Icons.alarm_rounded,
-                    gradient: false,
-                    onTap: () => Navigator.pushNamed(context, '/reminder-new',
-                        arguments: item.title.toLowerCase().contains('bill')
-                            ? 'Pay ${item.title}'
-                            : 'Follow up: ${item.title}'),
+                    icon: Symbols.alarm_rounded,
+                    solid: false,
+                    onTap: () => Navigator.pushNamed(
+                      context,
+                      '/reminder-new',
+                      arguments: item.title.toLowerCase().contains('bill')
+                          ? 'Pay ${item.title}'
+                          : 'Follow up: ${item.title}',
+                    ),
                   ),
                 ),
               ],
@@ -332,14 +373,13 @@ class _DetailBodyState extends State<_DetailBody> {
     );
   }
 
-  Future<void> _chooseCategory(
-      BuildContext context, LifeItem item) async {
+  Future<void> _chooseCategory(BuildContext context, LifeItem item) async {
     final state = AppScope.of(context);
     await showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -350,8 +390,10 @@ class _DetailBodyState extends State<_DetailBody> {
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Text(t(context, 'categories'),
-                    style: AppText.sectionHeading),
+                child: Text(
+                  t(context, 'categories'),
+                  style: AppText.sectionHeading,
+                ),
               ),
               const SizedBox(height: 6),
               Flexible(
@@ -360,16 +402,25 @@ class _DetailBodyState extends State<_DetailBody> {
                   children: [
                     ...ItemType.values.map((type) {
                       final isCurrent =
-                          identical(item.type, type) && item.category == type.label;
+                          identical(item.type, type) &&
+                          item.category == type.label;
                       return ListTile(
                         dense: true,
-                        leading: Icon(ItemTypeBadge.icon(type),
-                            color: ItemTypeBadge.color(type), size: 21),
-                        title: Text(itemTypePlural(context, type),
-                            style: AppText.bodyStrong),
+                        leading: Icon(
+                          ItemTypeBadge.icon(type),
+                          color: ItemTypeBadge.color(type),
+                          size: 21,
+                        ),
+                        title: Text(
+                          itemTypePlural(context, type),
+                          style: AppText.bodyStrong,
+                        ),
                         trailing: isCurrent
-                            ? Icon(Icons.check_rounded,
-                                color: AppColors.accentSoft, size: 20)
+                            ? Icon(
+                                Symbols.check_rounded,
+                                color: AppColors.accentSoft,
+                                size: 20,
+                              )
                             : null,
                         onTap: () {
                           item.type = type;
@@ -383,12 +434,18 @@ class _DetailBodyState extends State<_DetailBody> {
                       final isCurrent = item.category == name;
                       return ListTile(
                         dense: true,
-                        leading: Icon(Icons.folder_special_outlined,
-                            color: AppColors.accentSoft, size: 21),
+                        leading: Icon(
+                          Symbols.folder_special_rounded,
+                          color: AppColors.accentSoft,
+                          size: 21,
+                        ),
                         title: Text(name, style: AppText.bodyStrong),
                         trailing: isCurrent
-                            ? Icon(Icons.check_rounded,
-                                color: AppColors.accentSoft, size: 20)
+                            ? Icon(
+                                Symbols.check_rounded,
+                                color: AppColors.accentSoft,
+                                size: 20,
+                              )
                             : null,
                         onTap: () {
                           item.category = name;
@@ -399,10 +456,15 @@ class _DetailBodyState extends State<_DetailBody> {
                     }),
                     ListTile(
                       dense: true,
-                      leading: Icon(Icons.add_circle_outline_rounded,
-                          color: AppColors.accentSoft, size: 21),
-                      title: Text(t(context, 'newCategory'),
-                          style: AppText.bodyStrong),
+                      leading: Icon(
+                        Symbols.add_circle_rounded,
+                        color: AppColors.accentSoft,
+                        size: 21,
+                      ),
+                      title: Text(
+                        t(context, 'newCategory'),
+                        style: AppText.bodyStrong,
+                      ),
                       onTap: () async {
                         Navigator.pop(ctx);
                         final ctrl = TextEditingController();
@@ -410,14 +472,17 @@ class _DetailBodyState extends State<_DetailBody> {
                           context: context,
                           builder: (dlgCtx) => AlertDialog(
                             backgroundColor: AppColors.surface,
-                            title: Text(t(context, 'newCategory'),
-                                style: AppText.sectionHeading),
+                            title: Text(
+                              t(context, 'newCategory'),
+                              style: AppText.sectionHeading,
+                            ),
                             content: TextField(
                               controller: ctrl,
                               autofocus: true,
                               style: AppText.bodyStrong,
                               decoration: const InputDecoration(
-                                  hintText: 'Travel, Work, Ideas...'),
+                                hintText: 'Travel, Work, Ideas...',
+                              ),
                             ),
                             actions: [
                               TextButton(
@@ -425,8 +490,8 @@ class _DetailBodyState extends State<_DetailBody> {
                                 child: Text(t(context, 'cancel')),
                               ),
                               TextButton(
-                                onPressed: () => Navigator.pop(
-                                    dlgCtx, ctrl.text.trim()),
+                                onPressed: () =>
+                                    Navigator.pop(dlgCtx, ctrl.text.trim()),
                                 child: Text(t(context, 'save')),
                               ),
                             ],
@@ -448,8 +513,8 @@ class _DetailBodyState extends State<_DetailBody> {
       ),
     );
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(t(context, 'saveToLibrary'))));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(t(context, 'saveToLibrary'))));
     }
   }
 
@@ -460,10 +525,14 @@ class _DetailBodyState extends State<_DetailBody> {
         children: [
           Icon(ItemTypeBadge.icon(item.type), color: c, size: 52),
           const SizedBox(height: 10),
-          Text('DOCUMENT PREVIEW',
-              style: AppText.label.copyWith(
-                  color: AppColors.textFaint, letterSpacing: 1.4,
-                  fontSize: 11)),
+          Text(
+            'DOCUMENT PREVIEW',
+            style: AppText.label.copyWith(
+              color: AppColors.textFaint,
+              letterSpacing: 1.4,
+              fontSize: 11,
+            ),
+          ),
         ],
       ),
     );
@@ -471,56 +540,11 @@ class _DetailBodyState extends State<_DetailBody> {
 
   Widget _aiAction(String label) {
     return Expanded(
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: _busy ? null : () => _run(label),
-          borderRadius: BorderRadius.circular(14),
-          child: Ink(
-            padding: const EdgeInsets.symmetric(vertical: 13),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceAlt,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Center(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.auto_awesome,
-                      size: 15, color: AppColors.accentSoft),
-                  const SizedBox(width: 7),
-                  Text(label,
-                      style: AppText.label.copyWith(
-                          color: AppColors.textPrimary)),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _IconBtnWrap extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback? onTap;
-  final Color? color;
-  const _IconBtnWrap({required this.icon, this.onTap, this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.borderSoft),
-          color: AppColors.surface.withOpacity(0.5),
-        ),
-        child: Icon(icon, size: 22, color: color ?? AppColors.textSecondary),
+      child: PrimaryButton(
+        label: label,
+        icon: Symbols.auto_awesome_rounded,
+        solid: false,
+        onTap: _busy ? null : () => _run(label),
       ),
     );
   }
@@ -534,8 +558,7 @@ class CategoryScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool isCustom =
         filter is String && filter.toString().startsWith('__custom:');
-    final String customName =
-        isCustom ? filter.toString().substring(9) : '';
+    final String customName = isCustom ? filter.toString().substring(9) : '';
     final title = isCustom
         ? customName
         : itemTypePlural(context, filter as ItemType);
@@ -545,62 +568,44 @@ class CategoryScreen extends StatelessWidget {
             ? state.items.where((i) => i.category == customName).toList()
             : state.itemsOfType(filter);
         list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-        return Scaffold(
+        return GlowScaffold(
           body: SafeArea(
             bottom: false,
             child: Stack(
               children: [
                 ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+                  padding: EdgeInsets.fromLTRB(20, 8, 20, bottomInset(context)),
                   children: [
                     TopBar(
                       title: title,
                       showProfile: false,
-                      trailing: GestureDetector(
+                      trailing: CircleButton(
+                        icon: Symbols.add_rounded,
                         onTap: () => _addMediaSheet(
-                            context, state,
-                            type: isCustom ? ItemType.document : filter,
-                            categoryName:
-                                isCustom ? customName : null),
-                        child: Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: AppColors.borderSoft),
-                            color: AppColors.surface.withOpacity(0.5),
-                          ),
-                          child: Icon(Icons.add_rounded,
-                              size: 22, color: AppColors.textSecondary),
+                          context,
+                          state,
+                          type: isCustom ? ItemType.document : filter,
+                          categoryName: isCustom ? customName : null,
                         ),
                       ),
                     ),
                     const SizedBox(height: 10),
                     if (list.isEmpty)
-                      AppCard(
-                        child: Column(
-                          children: [
-                            const SizedBox(height: 8),
-                            Icon(Icons.inbox_outlined,
-                                size: 40, color: AppColors.textFaint),
-                            const SizedBox(height: 12),
-                            Text(t(context, 'noResults'),
-                                style: AppText.cardTitle),
-                            const SizedBox(height: 6),
-                            Text(t(context, 'noActivityHint'),
-                                style: AppText.body,
-                                textAlign: TextAlign.center),
-                            const SizedBox(height: 8),
-                          ],
-                        ),
+                      EmptyState(
+                        icon: Symbols.inbox_rounded,
+                        title: t(context, 'noResults'),
+                        message: t(context, 'noActivityHint'),
                       )
                     else
-                      ...list.map((i) => Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: ItemTile(
-                              item: i,
-                              onTap: () => openItem(context, i),
-                            ),
-                          )),
+                      ...list.map(
+                        (i) => Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: ItemTile(
+                            item: i,
+                            onTap: () => openItem(context, i),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ],
@@ -611,13 +616,17 @@ class CategoryScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _addMediaSheet(BuildContext context, AppState state,
-      {required ItemType type, String? categoryName}) async {
+  Future<void> _addMediaSheet(
+    BuildContext context,
+    AppState state, {
+    required ItemType type,
+    String? categoryName,
+  }) async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
       ),
       builder: (ctx) => SafeArea(
         child: Column(
@@ -627,17 +636,22 @@ class CategoryScreen extends StatelessWidget {
             Text(t(context, 'uploadT'), style: AppText.sectionHeading),
             const SizedBox(height: 8),
             ListTile(
-              leading: Icon(Icons.camera_alt_rounded,
-                  color: AppColors.accentSoft),
-              title: Text(t(context, 'scanTitle'),
-                  style: AppText.bodyStrong),
+              leading: Icon(
+                Symbols.camera_alt_rounded,
+                color: AppColors.accentSoft,
+              ),
+              title: Text(t(context, 'scanTitle'), style: AppText.bodyStrong),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
             ListTile(
-              leading: Icon(Icons.photo_library_rounded,
-                  color: AppColors.accentSoft),
-              title: Text(t(context, 'chooseFromGallery'),
-                  style: AppText.bodyStrong),
+              leading: Icon(
+                Symbols.photo_library_rounded,
+                color: AppColors.accentSoft,
+              ),
+              title: Text(
+                t(context, 'chooseFromGallery'),
+                style: AppText.bodyStrong,
+              ),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
             const SizedBox(height: 10),
@@ -658,12 +672,18 @@ class CategoryScreen extends StatelessWidget {
 
     final persisted = await state.persistImage(x.path);
 
-    final defaultCategory =
-        categoryName ?? type.label;
-    final analysis = await AiService.instance.analyzeImageSmart(
-            x.path, x.name, 'add to $defaultCategory', state) ??
-        await AiService.instance.provider.analyzeImage(x.name,
-            hint: defaultCategory);
+    final defaultCategory = categoryName ?? type.label;
+    final analysis =
+        await AiService.instance.analyzeImageSmart(
+          x.path,
+          x.name,
+          'add to $defaultCategory',
+          state,
+        ) ??
+        await AiService.instance.provider.analyzeImage(
+          x.name,
+          hint: defaultCategory,
+        );
 
     final item = LifeItem(
       id: DateTime.now().microsecondsSinceEpoch.toString(),

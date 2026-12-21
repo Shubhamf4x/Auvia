@@ -1,6 +1,8 @@
 import 'package:ai_life_utility/app.dart';
 import 'package:ai_life_utility/data/app_state.dart';
+import 'package:ai_life_utility/features/account/auth_frame.dart';
 import 'package:ai_life_utility/services/auth_service.dart';
+import 'package:ai_life_utility/widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +13,7 @@ class _FakeAuth extends AuthService {
   Account? account;
   AuthFailure? failure;
   bool cancelGoogle = false;
+  bool confirmed = false;
   final calls = <String>[];
 
   _FakeAuth([this.account]);
@@ -46,7 +49,8 @@ class _FakeAuth extends AuthService {
   Future<void> sendVerification() => _do('verify', account);
 
   @override
-  Future<void> refresh() async => calls.add('refresh');
+  Future<void> refresh() =>
+      _do('refresh', Account(email: account!.email, verified: confirmed));
 
   @override
   Future<void> signOut() => _do('out');
@@ -89,15 +93,22 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> enter(WidgetTester tester, String hint, String text) =>
-      tester.enterText(find.widgetWithText(TextField, hint), text);
+  Future<void> enter(WidgetTester tester, String label, String text) =>
+      tester.enterText(
+        find.descendant(
+          of: find.widgetWithText(AuthField, label),
+          matching: find.byType(TextField),
+        ),
+        text,
+      );
 
   Future<void> openProfile(WidgetTester tester) async {
     await tester.tap(find.byTooltip('Profile').last);
     await tester.pumpAndSettle();
   }
 
-  final google = find.text('Continue with Google');
+  const google = 'Continue with Google';
+  final welcome = find.text('Your life, organized');
   final home = find.text('Quick Actions');
 
   testWidgets('Google sign-in opens Home and fills in the name', (
@@ -105,73 +116,150 @@ void main() {
   ) async {
     final auth = _FakeAuth()..cancelGoogle = true;
     final state = await start(tester, auth);
+    expect(welcome, findsOneWidget);
     expect(home, findsNothing);
-    await tester.tap(google);
-    await tester.pumpAndSettle();
-    expect(google, findsOneWidget);
+    await tap(tester, 'Sign in');
+    await tap(tester, google);
+    expect(find.text('Welcome back'), findsOneWidget);
 
     auth.cancelGoogle = false;
-    await tester.tap(google);
-    await tester.pumpAndSettle();
+    await tap(tester, google);
     expect(home, findsOneWidget);
     expect(state.userName, 'Gita');
   });
 
   testWidgets('a name chosen before is kept', (tester) async {
     final state = await start(tester, _FakeAuth(), saved: {'alu_name': 'Sam'});
-    await tester.tap(google);
-    await tester.pumpAndSettle();
+    await tap(tester, 'Sign in');
+    await tap(tester, google);
     expect(state.userName, 'Sam');
   });
 
-  testWidgets('email sign-in checks the address and reports errors', (
+  testWidgets('logging in checks the address and reports errors', (
     tester,
   ) async {
     final auth = _FakeAuth()..failure = AuthFailure.credentials;
     await start(tester, auth);
+    final submit = find.widgetWithText(PrimaryButton, 'Sign in');
+    Future<void> send() async {
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+    }
+
+    await send();
     await enter(tester, 'Email', 'sam@');
     await enter(tester, 'Password', 'secret');
-    await tap(tester, 'Sign in');
+    await send();
     expect(find.text('Enter a valid email address.'), findsOneWidget);
     expect(auth.calls, isEmpty);
 
     await enter(tester, 'Email', ' sam@mail.com ');
-    await tap(tester, 'Sign in');
+    await send();
     expect(find.text('Wrong email or password.'), findsOneWidget);
 
     auth.failure = null;
-    await tap(tester, 'Sign in');
+    await send();
     expect(auth.calls.last, 'in sam@mail.com secret');
     expect(home, findsOneWidget);
   });
 
-  testWidgets('creating an account needs 8 characters', (tester) async {
+  Future<void> signUp(WidgetTester tester) async {
+    await tap(tester, 'Create account');
+    await enter(tester, 'Email', 'sam@mail.com');
+    await tap(tester, 'Continue');
+    await enter(tester, 'Name', 'Sam');
+    await enter(tester, 'Password', '12345678');
+    await tap(tester, 'Create account');
+  }
+
+  testWidgets('sign-up asks for the email, then a safe password', (
+    tester,
+  ) async {
     final auth = _FakeAuth();
     await start(tester, auth);
     await tap(tester, 'Create account');
-    await enter(tester, 'Name', 'Sam');
+    await enter(tester, 'Email', 'sam');
+    await tap(tester, 'Continue');
+    expect(find.text('Enter a valid email address.'), findsOneWidget);
     await enter(tester, 'Email', 'sam@mail.com');
+    await tap(tester, 'Continue');
+    expect(find.text('Choose a password'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('sam@mail.com'), findsOneWidget);
+    await tap(tester, 'Continue');
     await enter(tester, 'Password', '1234567');
     await tap(tester, 'Create account');
     expect(find.text('Use at least 8 characters.'), findsOneWidget);
+    expect(auth.calls, isEmpty);
 
+    await enter(tester, 'Name', 'Sam');
     await enter(tester, 'Password', '12345678');
     await tap(tester, 'Create account');
     expect(auth.calls, ['up Sam sam@mail.com 12345678']);
+    expect(find.text('Check your inbox'), findsOneWidget);
+  });
+
+  testWidgets('a used email is explained on the password step', (tester) async {
+    final auth = _FakeAuth()..failure = AuthFailure.emailUsed;
+    await start(tester, auth);
+    await signUp(tester);
+    expect(
+      find.text('This email already has an account. Sign in instead.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('confirming the email opens Home', (tester) async {
+    final auth = _FakeAuth();
+    await start(tester, auth);
+    await signUp(tester);
+    await tap(tester, 'Send again');
+    expect(auth.calls.last, 'verify');
+
+    await tap(tester, "I've confirmed");
+    expect(auth.calls.last, 'refresh');
+    expect(find.text('Check your inbox'), findsOneWidget);
+
+    auth.confirmed = true;
+    await tap(tester, "I've confirmed");
+    expect(find.text('Check your inbox'), findsNothing);
+    expect(home, findsOneWidget);
+  });
+
+  testWidgets('confirming later stays possible in Profile', (tester) async {
+    final auth = _FakeAuth();
+    await start(tester, auth);
+    await signUp(tester);
+    await tap(tester, 'Do this later');
+    expect(home, findsOneWidget);
     await openProfile(tester);
     await tap(tester, 'Confirm your email');
     expect(auth.calls.last, 'verify');
-    expect(find.text('Check your inbox for a link.'), findsOneWidget);
   });
 
   testWidgets('a forgotten password sends a link', (tester) async {
     final auth = _FakeAuth();
     await start(tester, auth);
+    await tap(tester, 'Sign in');
     await enter(tester, 'Email', 'sam@mail.com');
     await tap(tester, 'Forgot password?');
     expect(auth.calls, ['reset sam@mail.com']);
     expect(find.text('Check your inbox for a link.'), findsOneWidget);
-    expect(google, findsOneWidget);
+  });
+
+  testWidgets('log in and sign up lead to each other', (tester) async {
+    await start(tester, _FakeAuth());
+    await tap(tester, 'Sign in');
+    await tap(tester, 'Create account');
+    expect(find.text('Continue'), findsOneWidget);
+    await tap(tester, 'Sign in');
+    expect(find.text('Welcome back'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(welcome, findsOneWidget);
   });
 
   testWidgets('skipping is remembered and Profile can sign in later', (
@@ -186,19 +274,19 @@ void main() {
     await openProfile(tester);
     await tap(tester, 'Sign in');
     expect(find.text('Continue without an account'), findsNothing);
-    await tester.tap(google);
-    await tester.pumpAndSettle();
-    expect(google, findsNothing);
+    await tap(tester, 'Sign in');
+    await tap(tester, google);
+    expect(welcome, findsNothing);
     expect(find.text('g@mail.com'), findsOneWidget);
   });
 
-  testWidgets('sign-out returns to the sign-in screen', (tester) async {
+  testWidgets('sign-out returns to the welcome screen', (tester) async {
     final auth = _FakeAuth(const Account(email: 'sam@mail.com'));
     await start(tester, auth, saved: {'alu_sign_in_skipped': true});
     await openProfile(tester);
     await tap(tester, 'Sign out');
     expect(auth.calls, ['out']);
-    expect(google, findsOneWidget);
+    expect(welcome, findsOneWidget);
   });
 
   testWidgets('deleting asks first and explains a refusal', (tester) async {
@@ -216,13 +304,13 @@ void main() {
       find.text('For your safety, sign out and in again first.'),
       findsOneWidget,
     );
-    expect(google, findsNothing);
+    expect(welcome, findsNothing);
 
     auth.failure = null;
     await tap(tester, 'Delete account');
     await tap(tester, 'Delete account');
     expect(auth.account, isNull);
-    expect(google, findsOneWidget);
+    expect(welcome, findsOneWidget);
   });
 
   testWidgets('no lock is left, even when it was on before', (tester) async {
@@ -237,18 +325,32 @@ void main() {
     expect(find.text('Account'), findsNothing);
   });
 
-  testWidgets('the sign-in screen fits a small phone', (tester) async {
-    for (final lang in ['en', 'de', 'ar', 'ta']) {
+  for (final lang in ['en', 'de', 'ar', 'ta']) {
+    testWidgets('every step fits a small phone ($lang)', (tester) async {
       await start(
         tester,
-        _FakeAuth(),
+        _FakeAuth(const Account(email: 'sam@mail.com', verified: false)),
         saved: {'alu_lang': lang},
         size: const Size(320, 568),
         textScale: 1.4,
       );
-      await tester.pumpWidget(const SizedBox());
-    }
-  });
+      final navigator = tester.state<NavigatorState>(
+        find.byType(Navigator).first,
+      );
+      for (final route in ['/sign-in', '/log-in', '/confirm-email']) {
+        navigator.pushNamed(route);
+        await tester.pumpAndSettle();
+      }
+      navigator.pushNamed('/sign-up');
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'sam@mail.com');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNWidgets(2));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+      await tester.pumpAndSettle();
+    });
+  }
 
   test('service errors become clear messages', () {
     expect(AuthFailure.fromCode('invalid-credential'), AuthFailure.credentials);

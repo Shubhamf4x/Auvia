@@ -1,7 +1,7 @@
 name: ai_life_utility
 description: "Auvia — your life, organized intelligently."
 publish_to: 'none'
-version: 1.4.0+5004
+version: 1.5.0+5005
 
 environment:
   sdk: ^3.13.1

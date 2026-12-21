@@ -23,7 +23,7 @@ class AppState extends ChangeNotifier {
   static const _kLang = 'alu_lang';
   static const _kCustomCats = 'alu_custom_cats';
   static const _kHiddenCats = 'alu_hidden_cats';
-  static const _kAiAllowed = 'alu_gemini_allowed';
+  static const _kAiAllowed = 'alu_dahl_allowed';
 
   static const maxTitleLength = 200;
   static const maxBodyLength = 20000;

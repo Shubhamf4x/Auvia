@@ -6,12 +6,12 @@ import 'package:ai_life_utility/data/app_state.dart';
 import 'package:ai_life_utility/data/models.dart';
 import 'package:ai_life_utility/services/ai/ai_engine.dart';
 import 'package:ai_life_utility/services/ai/assistant.dart';
-import 'package:ai_life_utility/services/ai/gemini_ai.dart';
+import 'package:ai_life_utility/services/ai/dahl_ai.dart';
 import 'package:ai_life_utility/widgets/common.dart';
-import 'package:firebase_ai/firebase_ai.dart'
-    show QuotaExceeded, ServerException;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeEngine implements AiEngine {
@@ -45,55 +45,95 @@ LifeItem _item(String title, String content, {String category = 'Bills'}) =>
     );
 
 void main() {
-  group('gemini', () {
-    const request = AiRequest(instructions: '', turns: []);
+  group('online AI', () {
+    const request = AiRequest(
+      instructions: 'Be brief',
+      turns: [(fromUser: true, text: 'When?')],
+    );
+    const good =
+        'data: {"choices":[{"delta":{"role":"assistant","content":null}}]}\n\n'
+        'data: {"choices":[{"delta":{"content":"<think>hm"}}]}\n\n'
+        'data: {"choices":[{"delta":{"content":"</think>Due "}}]}\n\n'
+        'data: {"choices":[{"delta":{"content":"**14 déc**"}}]}\n\n'
+        'data: {"choices":[]}\n\ndata: [DONE]\n\n';
 
-    Future<(Object, List<String>)> ask(
-      Stream<String> Function(String model) reply,
-    ) async {
-      final asked = <String>[];
+    Future<(Object, List<http.Request>, List<String>)> ask(
+      http.Response Function(int number) reply, {
+      bool signedIn = true,
+    }) async {
+      final sent = <http.Request>[];
+      final shown = <String>[];
+      final ai = DahlAi(
+        ({bool fresh = false}) async =>
+            signedIn ? (fresh ? 'fresh' : 'token') : null,
+        connect: () => MockClient((message) async {
+          sent.add(message);
+          return reply(sent.length);
+        }),
+      );
       try {
-        final ai = GeminiAi(
-          stream: (model, _) {
-            asked.add(model);
-            return reply(model);
-          },
-        );
-        return (await ai.answer(request), asked);
+        return (await ai.answer(request, onText: shown.add), sent, shown);
       } on AiException catch (error) {
-        return (error.reason, asked);
+        return (error.reason, sent, shown);
       }
     }
 
-    test('joins the parts of an answer', () async {
-      final (answer, asked) = await ask(
-        (_) => Stream.fromIterable(['Due ', '14 Dec\n']),
-      );
-      expect(answer, 'Due 14 Dec');
-      expect(asked, [GeminiAi.models.first]);
+    http.Response ok() => http.Response.bytes(utf8.encode(good), 200);
+
+    test('streams the answer without the thinking', () async {
+      final (answer, sent, shown) = await ask((_) => ok());
+      expect(answer, 'Due 14 déc');
+      expect(shown, ['Due', 'Due 14 déc']);
+      expect(sent.single.headers['Authorization'], 'Bearer token');
+      expect(jsonDecode(sent.single.body), {
+        'messages': [
+          {'role': 'system', 'content': 'Be brief'},
+          {'role': 'user', 'content': 'When?'},
+        ],
+      });
     });
 
-    test('moves to the next model at a limit or an error', () async {
-      final (answer, asked) = await ask(
-        (model) => model == GeminiAi.models.last
-            ? Stream.value('ok')
-            : model == GeminiAi.models.first
-            ? Stream.error(QuotaExceeded('quota'))
-            : Stream.error(ServerException('retired')),
+    test('asks again when an answer is cut off', () async {
+      http.Response cut() => http.Response.bytes(
+        utf8.encode(good.replaceFirst('data: [DONE]\n\n', '')),
+        200,
       );
-      expect(answer, 'ok');
-      expect(asked, GeminiAi.models);
+      final (answer, sent, _) = await ask(
+        (number) => number == 1 ? cut() : ok(),
+      );
+      expect(answer, 'Due 14 déc');
+      expect(sent, hasLength(2));
+      expect((await ask((_) => cut())).$1, AiFailure.failed);
+    });
+
+    test('renews an old sign-in once', () async {
+      final (answer, sent, _) = await ask(
+        (number) => number == 1 ? http.Response('', 401) : ok(),
+      );
+      expect(answer, 'Due 14 déc');
+      expect(sent.last.headers['Authorization'], 'Bearer fresh');
     });
 
     test('says why there is no answer', () async {
+      Future<Object> reason(http.Response Function(int) reply) async =>
+          (await ask(reply)).$1;
+      expect(await reason((_) => http.Response('', 401)), AiFailure.failed);
       expect(
-        (await ask((_) => Stream.error(QuotaExceeded('')))).$1,
-        AiFailure.busy,
+        await reason((_) => http.Response('', 403)),
+        AiFailure.unconfirmed,
       );
-      expect((await ask((_) => Stream.value(''))).$1, AiFailure.failed);
-      final offline = await ask((_) => Stream.error(const SocketException('')));
-      expect(offline.$1, AiFailure.noInternet);
-      expect(offline.$2, hasLength(1));
+      expect(await reason((_) => http.Response('', 429)), AiFailure.busy);
+      expect(await reason((_) => http.Response('', 503)), AiFailure.failed);
+      expect(await reason((_) => http.Response('', 200)), AiFailure.failed);
+      expect(
+        await reason((_) => http.Response('data: {oops', 200)),
+        AiFailure.failed,
+      );
+      expect(
+        await reason((_) => throw const SocketException('')),
+        AiFailure.noInternet,
+      );
+      expect((await ask((_) => ok(), signedIn: false)).$2, isEmpty);
     });
   });
 
@@ -220,7 +260,7 @@ void main() {
         'alu_migrated_v2': true,
         'alu_notif_asked': true,
         'alu_lang': language,
-        'alu_gemini_allowed': allowed,
+        'alu_dahl_allowed': allowed,
         'alu_items': jsonEncode([for (final item in items) item.toJson()]),
       });
       tester.view
@@ -253,7 +293,7 @@ void main() {
       await tap(tester, 'Which bills are due soon?');
       expect(engine.requests, isEmpty);
       await tap(tester, 'Turn on AI');
-      expect(find.textContaining('Google Gemini'), findsOneWidget);
+      expect(find.textContaining('Dahl'), findsOneWidget);
       expect(engine.requests, isEmpty);
       await tap(tester, 'Turn on AI');
       expect(find.text('It is due on 14 December.'), findsOneWidget);
@@ -310,7 +350,7 @@ void main() {
         );
         await tester.tap(find.byType(CircleButton).at(1));
         await tester.pumpAndSettle();
-        expect(find.textContaining('Google Gemini'), findsOneWidget);
+        expect(find.textContaining('Dahl'), findsOneWidget);
       });
     }
   });

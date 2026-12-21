@@ -1,7 +1,7 @@
-﻿name: ai_life_utility
+name: ai_life_utility
 description: "Auvia — your life, organized intelligently."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+5000
 
 environment:
   sdk: ^3.13.1
@@ -18,6 +18,9 @@ dependencies:
   permission_handler: ^11.3.1
   local_auth: ^2.3.0
   flutter_secure_storage: ^9.2.2
+  package_info_plus: ^8.1.2
+  url_launcher: ^6.3.0
+  pub_semver: ^2.2.0
 
 dev_dependencies:
   flutter_test:

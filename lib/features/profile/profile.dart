@@ -21,121 +21,113 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return StateRefresher(
       builder: (context, state) {
-        return GlowScaffold(
-          body: SafeArea(
-            bottom: false,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
-              children: [
-                TopBar(title: t(context, 'profile'), showProfile: false),
-                const SizedBox(height: 20),
-                GestureDetector(
-                  onTap: () => _editProfile(context),
-                  child: Column(
-                    children: [
-                      Stack(
-                        children: [
-                          Container(
-                            width: 104,
-                            height: 104,
+        return SafeArea(
+          bottom: false,
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(20, 28, 20, bottomInset(context)),
+            children: [
+              GestureDetector(
+                onTap: () => _editProfile(context),
+                child: Column(
+                  children: [
+                    Stack(
+                      children: [
+                        Container(
+                          width: 104,
+                          height: 104,
+                          decoration: BoxDecoration(
+                            gradient: state.avatarPath == null
+                                ? AppColors.aiGradient
+                                : null,
+                            color: state.avatarPath == null
+                                ? null
+                                : AppColors.surfaceAlt,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.border,
+                              width: 2,
+                            ),
+                          ),
+                          child: ClipOval(
+                            child: state.avatarPath != null
+                                ? Image.file(
+                                    File(state.avatarPath!),
+                                    cacheWidth: 200,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => _initial(state),
+                                  )
+                                : _initial(state),
+                          ),
+                        ),
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            width: 30,
+                            height: 30,
                             decoration: BoxDecoration(
-                              gradient: state.avatarPath == null
-                                  ? AppColors.aiGradient
-                                  : null,
-                              color: state.avatarPath == null
-                                  ? null
-                                  : AppColors.surfaceAlt,
+                              color: AppColors.pill,
                               shape: BoxShape.circle,
-                              border: Border.all(
-                                color: AppColors.border,
-                                width: 2,
-                              ),
+                              border: Border.all(color: AppColors.bg, width: 2),
                             ),
-                            child: ClipOval(
-                              child: state.avatarPath != null
-                                  ? Image.file(
-                                      File(state.avatarPath!),
-                                      cacheWidth: 200,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, _, _) =>
-                                          _initial(state),
-                                    )
-                                  : _initial(state),
+                            child: Icon(
+                              Symbols.edit_rounded,
+                              color: AppColors.onPill,
+                              size: 14,
                             ),
                           ),
-                          Positioned(
-                            right: 0,
-                            bottom: 0,
-                            child: Container(
-                              width: 30,
-                              height: 30,
-                              decoration: BoxDecoration(
-                                color: AppColors.pill,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: AppColors.bg,
-                                  width: 2,
-                                ),
-                              ),
-                              child: Icon(
-                                Symbols.edit_rounded,
-                                color: AppColors.onPill,
-                                size: 14,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      Text(state.userName, style: AppText.pageTitle),
-                    ],
-                  ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Text(state.userName, style: AppText.pageTitle),
+                  ],
                 ),
+              ),
 
-                _section(context, 'preferences'),
-                _row(
-                  context,
-                  Symbols.palette_rounded,
-                  t(context, 'appearance'),
-                  () => _appearance(context),
-                ),
-                _row(
-                  context,
-                  Symbols.language_rounded,
-                  t(context, 'language'),
-                  () => _language(context),
-                ),
-                _row(
-                  context,
-                  Symbols.key_rounded,
-                  t(context, 'aiConnectionL'),
-                  () => showAiSettingsSheet(context),
-                ),
-                if (UpdateService.isSupported) const UpdateTile(),
+              _section(context, 'preferences'),
+              _row(
+                context,
+                Symbols.palette_rounded,
+                t(context, 'appearance'),
+                () => _appearance(context),
+              ),
+              _row(
+                context,
+                Symbols.language_rounded,
+                t(context, 'language'),
+                () => _language(context),
+              ),
+              _row(
+                context,
+                Symbols.key_rounded,
+                t(context, 'aiConnectionL'),
+                () => showAiSettingsSheet(context),
+              ),
+              if (UpdateService.isSupported) const UpdateTile(),
 
-                _section(context, 'security'),
-                _toggleRow(
-                  context,
-                  Symbols.lock_rounded,
-                  t(context, 'appLock'),
-                  state.appLockEnabled,
-                  (v) async {
-                    await state.setAppLock(v);
-                    if (v) state.lockNow();
-                  },
-                ),
-                _toggleRow(
-                  context,
-                  Symbols.fingerprint_rounded,
-                  t(context, 'biometrics'),
-                  state.biometricsEnabled,
-                  (v) => _toggleBiometrics(context, state, v),
-                ),
+              _section(context, 'security'),
+              _toggleRow(
+                context,
+                Symbols.lock_rounded,
+                t(context, 'appLock'),
+                state.appLockEnabled,
+                (v) async {
+                  await state.setAppLock(v);
+                  if (v) state.lockNow();
+                },
+              ),
+              _toggleRow(
+                context,
+                Symbols.fingerprint_rounded,
+                t(context, 'biometrics'),
+                state.biometricsEnabled,
+                (v) => _toggleBiometrics(context, state, v),
+              ),
 
-                const SizedBox(height: 24),
-                const Center(child: AppVersionLabel()),
-              ],
-            ),
+              const SizedBox(height: 24),
+              const Center(child: AppVersionLabel()),
+            ],
           ),
         );
       },

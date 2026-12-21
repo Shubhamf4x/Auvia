@@ -10,6 +10,7 @@ import '../../widgets/common.dart';
 import '../ai/ai_chat.dart';
 import '../home/home.dart';
 import '../library/library.dart';
+import '../profile/profile.dart';
 import '../tasks/tasks.dart';
 
 class MainShell extends StatefulWidget {
@@ -26,25 +27,35 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     return StateRefresher(
       builder: (context, state) {
-        return GlowScaffold(
-          placement: _index == 0 ? GlowPlacement.top : GlowPlacement.side,
-          drawer: _buildDrawer(context),
-          body: IndexedStack(
-            index: _index,
-            children: const [
-              HomeScreen(),
-              LibraryScreen(embedded: true),
-              AiChatScreen(embedded: true),
-              TasksScreen(embedded: true),
-            ],
+        return PopScope(
+          canPop: _index == 0,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) setState(() => _index = 0);
+          },
+          child: GlowScaffold(
+            placement: _index == 0 ? GlowPlacement.top : GlowPlacement.side,
+            drawer: _buildDrawer(context),
+            body: IndexedStack(
+              index: _index,
+              children: const [
+                HomeScreen(),
+                LibraryScreen(embedded: true),
+                AiChatScreen(embedded: true),
+                TasksScreen(embedded: true),
+                ProfileScreen(),
+              ],
+            ),
+            bottomNavigationBar: _navBar(context),
           ),
-          bottomNavigationBar: _navBar(context),
         );
       },
     );
   }
 
   Widget _navBar(BuildContext context) {
+    const fixedWidth = 32 + 10 + 62 + 10 + 10;
+    final itemWidth = ((MediaQuery.sizeOf(context).width - fixedWidth) / 5)
+        .clamp(36.0, 54.0);
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.only(bottom: 14),
@@ -59,10 +70,16 @@ class _MainShellState extends State<MainShell> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _navItem(Symbols.home_rounded, 'home', 0),
-                    _navItem(Symbols.folder_rounded, 'library', 1),
-                    _navItem(Symbols.auto_awesome_rounded, 'ai', 2),
-                    _navItem(Symbols.check_circle_rounded, 'tasks', 3),
+                    _navItem(Symbols.home_rounded, 'home', 0, itemWidth),
+                    _navItem(Symbols.folder_rounded, 'library', 1, itemWidth),
+                    _navItem(Symbols.auto_awesome_rounded, 'ai', 2, itemWidth),
+                    _navItem(
+                      Symbols.check_circle_rounded,
+                      'tasks',
+                      3,
+                      itemWidth,
+                    ),
+                    _navItem(Symbols.person_rounded, 'profile', 4, itemWidth),
                   ],
                 ),
               ),
@@ -91,7 +108,7 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  Widget _navItem(IconData icon, String key, int i) {
+  Widget _navItem(IconData icon, String key, int i, double width) {
     final active = _index == i;
     return Semantics(
       button: true,
@@ -104,7 +121,7 @@ class _MainShellState extends State<MainShell> {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 220),
             curve: Curves.easeOut,
-            width: active ? 64 : 54,
+            width: active ? width + 10 : width,
             height: 52,
             decoration: BoxDecoration(
               color: AppColors.textPrimary.withValues(alpha: active ? 0.16 : 0),
@@ -167,8 +184,8 @@ class _MainShellState extends State<MainShell> {
             ),
             item(Symbols.sticky_note_2_rounded, 'notesL', '/notes-page'),
             item(Symbols.upload_file_rounded, 'upload', '/upload'),
+            item(Symbols.swap_horiz_rounded, 'convertT', '/convert'),
             item(Symbols.alarm_rounded, 'remindersT', '/reminders-page'),
-            item(Symbols.person_rounded, 'profile', '/profile'),
           ],
         ),
       ),

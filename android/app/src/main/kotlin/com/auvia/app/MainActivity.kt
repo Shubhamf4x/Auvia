@@ -1,4 +1,4 @@
-package com.ailife.ai_life_utility
+package com.auvia.app
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 

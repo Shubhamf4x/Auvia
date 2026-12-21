@@ -202,6 +202,15 @@ const Map<String, String> _en = {
   'appLockedMsg': 'App Lock is on. Unlock to continue.',
   'cancel': 'Cancel',
   'onDeviceAI': 'On-device AI — tap to connect',
+  'checkUpdates': 'Check for updates',
+  'updateAvailable': 'Update available',
+  'upToDate': 'You have the latest version',
+  'updateLater': 'Later',
+  'downloadUpdate': 'Download',
+  'viewRelease': 'View release',
+  'updateNoNetwork': 'Could not connect. Check your internet and try again.',
+  'updateRateLimit': 'Too many checks. Try again later.',
+  'updateFailed': 'Could not get the update. Try again later.',
 };
 
 const Map<String, String> _es = {
@@ -262,6 +271,15 @@ const Map<String, String> _es = {
   'authenticate': 'Autenticar', 'verifyIdentity': 'Verifica tu identidad para continuar.',
   'appLockedMsg': 'El bloqueo está activado. Desbloquea para continuar.',
   'cancel': 'Cancelar', 'onDeviceAI': 'IA local — toca para conectar',
+  'checkUpdates': 'Buscar actualizaciones',
+  'updateAvailable': 'Actualización disponible',
+  'upToDate': 'Tienes la última versión',
+  'updateLater': 'Más tarde',
+  'downloadUpdate': 'Descargar',
+  'viewRelease': 'Ver versión',
+  'updateNoNetwork': 'Sin conexión. Revisa tu internet e inténtalo de nuevo.',
+  'updateRateLimit': 'Demasiadas comprobaciones. Inténtalo más tarde.',
+  'updateFailed': 'No se pudo obtener la actualización. Inténtalo más tarde.',
 };
 
 const Map<String, String> _fr = {
@@ -323,6 +341,15 @@ const Map<String, String> _fr = {
   'authenticate': 'S’authentifier', 'verifyIdentity': 'Vérifiez votre identité pour continuer.',
   'appLockedMsg': 'Le verrouillage est activé. Déverrouillez pour continuer.',
   'cancel': 'Annuler', 'onDeviceAI': 'IA locale — touchez pour connecter',
+  'checkUpdates': 'Rechercher des mises à jour',
+  'updateAvailable': 'Mise à jour disponible',
+  'upToDate': 'Vous avez la dernière version',
+  'updateLater': 'Plus tard',
+  'downloadUpdate': 'Télécharger',
+  'viewRelease': 'Voir la version',
+  'updateNoNetwork': 'Connexion impossible. Vérifiez votre connexion et réessayez.',
+  'updateRateLimit': 'Trop de vérifications. Réessayez plus tard.',
+  'updateFailed': 'Impossible d’obtenir la mise à jour. Réessayez plus tard.',
 };
 
 const Map<String, String> _de = {
@@ -385,6 +412,15 @@ const Map<String, String> _de = {
   'authenticate': 'Authentifizieren', 'verifyIdentity': 'Bestätige deine Identität, um fortzufahren.',
   'appLockedMsg': 'Die App-Sperre ist aktiv. Entsperre, um fortzufahren.',
   'cancel': 'Abbrechen', 'onDeviceAI': 'Geräte-KI — tippen zum Verbinden',
+  'checkUpdates': 'Nach Updates suchen',
+  'updateAvailable': 'Update verfügbar',
+  'upToDate': 'Du hast die neueste Version',
+  'updateLater': 'Später',
+  'downloadUpdate': 'Herunterladen',
+  'viewRelease': 'Version ansehen',
+  'updateNoNetwork': 'Keine Verbindung. Prüfe dein Internet und versuche es erneut.',
+  'updateRateLimit': 'Zu viele Anfragen. Versuche es später erneut.',
+  'updateFailed': 'Update konnte nicht abgerufen werden. Versuche es später erneut.',
 };
 
 const Map<String, String> _pt = {
@@ -445,6 +481,15 @@ const Map<String, String> _pt = {
   'authenticate': 'Autenticar', 'verifyIdentity': 'Verifique sua identidade para continuar.',
   'appLockedMsg': 'O bloqueio está ativo. Desbloqueie para continuar.',
   'cancel': 'Cancelar', 'onDeviceAI': 'IA local — toque para conectar',
+  'checkUpdates': 'Procurar atualizações',
+  'updateAvailable': 'Atualização disponível',
+  'upToDate': 'Você tem a versão mais recente',
+  'updateLater': 'Mais tarde',
+  'downloadUpdate': 'Baixar',
+  'viewRelease': 'Ver versão',
+  'updateNoNetwork': 'Sem conexão. Verifique sua internet e tente novamente.',
+  'updateRateLimit': 'Muitas verificações. Tente mais tarde.',
+  'updateFailed': 'Não foi possível obter a atualização. Tente mais tarde.',
 };
 
 const Map<String, String> _it = {
@@ -507,6 +552,15 @@ const Map<String, String> _it = {
   'authenticate': 'Autentica', 'verifyIdentity': 'Verifica la tua identità per continuare.',
   'appLockedMsg': 'Il blocco è attivo. Sblocca per continuare.',
   'cancel': 'Annulla', 'onDeviceAI': 'IA locale — tocca per connettere',
+  'checkUpdates': 'Cerca aggiornamenti',
+  'updateAvailable': 'Aggiornamento disponibile',
+  'upToDate': 'Hai la versione più recente',
+  'updateLater': 'Più tardi',
+  'downloadUpdate': 'Scarica',
+  'viewRelease': 'Vedi versione',
+  'updateNoNetwork': 'Connessione non riuscita. Controlla internet e riprova.',
+  'updateRateLimit': 'Troppi controlli. Riprova più tardi.',
+  'updateFailed': 'Impossibile ottenere l’aggiornamento. Riprova più tardi.',
 };
 
 const Map<String, String> _nl = {
@@ -569,6 +623,15 @@ const Map<String, String> _nl = {
   'authenticate': 'Authenticeren', 'verifyIdentity': 'Verifieer je identiteit om door te gaan.',
   'appLockedMsg': 'App-vergrendeling is aan. Ontgrendel om door te gaan.',
   'cancel': 'Annuleren', 'onDeviceAI': 'Apparaat-AI — tik om te verbinden',
+  'checkUpdates': 'Zoeken naar updates',
+  'updateAvailable': 'Update beschikbaar',
+  'upToDate': 'Je hebt de nieuwste versie',
+  'updateLater': 'Later',
+  'downloadUpdate': 'Downloaden',
+  'viewRelease': 'Versie bekijken',
+  'updateNoNetwork': 'Geen verbinding. Controleer je internet en probeer opnieuw.',
+  'updateRateLimit': 'Te veel controles. Probeer het later opnieuw.',
+  'updateFailed': 'Kan de update niet ophalen. Probeer het later opnieuw.',
 };
 
 const Map<String, String> _ru = {
@@ -631,6 +694,15 @@ const Map<String, String> _ru = {
   'authenticate': 'Аутентификация', 'verifyIdentity': 'Подтвердите личность, чтобы продолжить.',
   'appLockedMsg': 'Блокировка включена. Разблокируйте, чтобы продолжить.',
   'cancel': 'Отмена', 'onDeviceAI': 'ИИ на устройстве — нажмите для подключения',
+  'checkUpdates': 'Проверить обновления',
+  'updateAvailable': 'Доступно обновление',
+  'upToDate': 'У вас последняя версия',
+  'updateLater': 'Позже',
+  'downloadUpdate': 'Скачать',
+  'viewRelease': 'Открыть релиз',
+  'updateNoNetwork': 'Нет соединения. Проверьте интернет и попробуйте снова.',
+  'updateRateLimit': 'Слишком много проверок. Попробуйте позже.',
+  'updateFailed': 'Не удалось получить обновление. Попробуйте позже.',
 };
 
 const Map<String, String> _tr = {
@@ -689,6 +761,15 @@ const Map<String, String> _tr = {
   'authenticate': 'Doğrula', 'verifyIdentity': 'Devam etmek için kimliğini doğrula.',
   'appLockedMsg': 'Uygulama kilidi açık. Devam etmek için kilidi aç.',
   'cancel': 'İptal', 'onDeviceAI': 'Cihaz-YZ — bağlanmak için dokun',
+  'checkUpdates': 'Güncellemeleri denetle',
+  'updateAvailable': 'Güncelleme var',
+  'upToDate': 'En son sürüme sahipsiniz',
+  'updateLater': 'Daha sonra',
+  'downloadUpdate': 'İndir',
+  'viewRelease': 'Sürümü görüntüle',
+  'updateNoNetwork': 'Bağlanılamadı. İnternetinizi kontrol edip tekrar deneyin.',
+  'updateRateLimit': 'Çok fazla denetim yapıldı. Daha sonra tekrar deneyin.',
+  'updateFailed': 'Güncelleme alınamadı. Daha sonra tekrar deneyin.',
 };
 
 const Map<String, String> _ar = {
@@ -747,6 +828,15 @@ const Map<String, String> _ar = {
   'authenticate': 'تحقق', 'verifyIdentity': 'تحقق من هويتك للمتابعة.',
   'appLockedMsg': 'القفل مفعّل. افتح القفل للمتابعة.',
   'cancel': 'إلغاء', 'onDeviceAI': 'ذكاء محلي — اضغط للاتصال',
+  'checkUpdates': 'التحقق من التحديثات',
+  'updateAvailable': 'يتوفر تحديث',
+  'upToDate': 'لديك أحدث إصدار',
+  'updateLater': 'لاحقًا',
+  'downloadUpdate': 'تنزيل',
+  'viewRelease': 'عرض الإصدار',
+  'updateNoNetwork': 'تعذر الاتصال. تحقق من الإنترنت وحاول مجددًا.',
+  'updateRateLimit': 'محاولات كثيرة. حاول لاحقًا.',
+  'updateFailed': 'تعذر الحصول على التحديث. حاول لاحقًا.',
 };
 
 const Map<String, String> _ur = {
@@ -804,6 +894,15 @@ const Map<String, String> _ur = {
   'authenticate': 'تصدیق کریں', 'verifyIdentity': 'جاری رکھنے کے لیے شناخت کی تصدیق کریں۔',
   'appLockedMsg': 'ایپ لاک آن ہے۔ جاری رکھنے کے لیے کھولیں۔',
   'cancel': 'منسوخ', 'onDeviceAI': 'ڈیوائس اے آئی — کنیکٹ کرنے کے لیے دبائیں',
+  'checkUpdates': 'اپ ڈیٹس چیک کریں',
+  'updateAvailable': 'اپ ڈیٹ دستیاب ہے',
+  'upToDate': 'آپ کے پاس تازہ ترین ورژن ہے',
+  'updateLater': 'بعد میں',
+  'downloadUpdate': 'ڈاؤن لوڈ کریں',
+  'viewRelease': 'ریلیز دیکھیں',
+  'updateNoNetwork': 'رابطہ نہیں ہو سکا۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔',
+  'updateRateLimit': 'بہت زیادہ بار چیک کیا گیا۔ بعد میں کوشش کریں۔',
+  'updateFailed': 'اپ ڈیٹ حاصل نہیں ہو سکی۔ بعد میں کوشش کریں۔',
 };
 
 const Map<String, String> _hi = {
@@ -860,6 +959,15 @@ const Map<String, String> _hi = {
   'authenticate': 'प्रमाणित करें', 'verifyIdentity': 'जारी रखने के लिए पहचान सत्यापित करें।',
   'appLockedMsg': 'ऐप लॉक चालू है। जारी रखने के लिए अनलॉक करें।',
   'cancel': 'रद्द करें', 'onDeviceAI': 'डिवाइस एआई — कनेक्ट करने के लिए टैप करें',
+  'checkUpdates': 'अपडेट जाँचें',
+  'updateAvailable': 'अपडेट उपलब्ध है',
+  'upToDate': 'आपके पास नवीनतम संस्करण है',
+  'updateLater': 'बाद में',
+  'downloadUpdate': 'डाउनलोड करें',
+  'viewRelease': 'रिलीज़ देखें',
+  'updateNoNetwork': 'कनेक्ट नहीं हो सका। इंटरनेट जाँचकर फिर कोशिश करें।',
+  'updateRateLimit': 'बहुत बार जाँच की गई। बाद में कोशिश करें।',
+  'updateFailed': 'अपडेट नहीं मिल सका। बाद में कोशिश करें।',
 };
 
 const Map<String, String> _bn = {
@@ -914,6 +1022,15 @@ const Map<String, String> _bn = {
   'authenticate': 'প্রমাণীকরণ', 'verifyIdentity': 'চালিয়ে যেতে পরিচয় যাচাই করুন।',
   'appLockedMsg': 'অ্যাপ লক চালু। চালিয়ে যেতে আনলক করুন।',
   'cancel': 'বাতিল', 'onDeviceAI': 'ডিভাইস এআই — সংযোগে ট্যাপ করুন',
+  'checkUpdates': 'আপডেট দেখুন',
+  'updateAvailable': 'আপডেট পাওয়া যাচ্ছে',
+  'upToDate': 'আপনার কাছে সর্বশেষ সংস্করণ আছে',
+  'updateLater': 'পরে',
+  'downloadUpdate': 'ডাউনলোড',
+  'viewRelease': 'রিলিজ দেখুন',
+  'updateNoNetwork': 'সংযোগ করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।',
+  'updateRateLimit': 'অনেকবার দেখা হয়েছে। পরে চেষ্টা করুন।',
+  'updateFailed': 'আপডেট পাওয়া যায়নি। পরে চেষ্টা করুন।',
 };
 
 const Map<String, String> _ta = {
@@ -973,6 +1090,15 @@ const Map<String, String> _ta = {
   'authenticate': 'அங்கீகரி', 'verifyIdentity': 'தொடர உங்கள் அடையாளத்தை உறுதிப்படுத்துங்கள்.',
   'appLockedMsg': 'ஆப் லாக் இயக்கத்தில் உள்ளது. தொடர திறக்கவும்.',
   'cancel': 'ரத்து', 'onDeviceAI': 'சாதன AI — இணைக்க தட்டவும்',
+  'checkUpdates': 'புதுப்பிப்புகளைச் சரிபார்',
+  'updateAvailable': 'புதுப்பிப்பு உள்ளது',
+  'upToDate': 'உங்களிடம் சமீபத்திய பதிப்பு உள்ளது',
+  'updateLater': 'பிறகு',
+  'downloadUpdate': 'பதிவிறக்கு',
+  'viewRelease': 'வெளியீட்டைக் காண்க',
+  'updateNoNetwork': 'இணைக்க முடியவில்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயலவும்.',
+  'updateRateLimit': 'அதிக முறை சரிபார்க்கப்பட்டது. பிறகு முயலவும்.',
+  'updateFailed': 'புதுப்பிப்பைப் பெற முடியவில்லை. பிறகு முயலவும்.',
 };
 
 const Map<String, String> _zh = {
@@ -1025,6 +1151,15 @@ const Map<String, String> _zh = {
   'authenticate': '认证', 'verifyIdentity': '验证身份以继续。',
   'appLockedMsg': '应用锁已开启。解锁以继续。',
   'cancel': '取消', 'onDeviceAI': '设备端 AI — 点按连接',
+  'checkUpdates': '检查更新',
+  'updateAvailable': '有可用更新',
+  'upToDate': '已是最新版本',
+  'updateLater': '稍后',
+  'downloadUpdate': '下载',
+  'viewRelease': '查看版本',
+  'updateNoNetwork': '无法连接。请检查网络后重试。',
+  'updateRateLimit': '检查次数过多，请稍后再试。',
+  'updateFailed': '无法获取更新，请稍后再试。',
 };
 
 const Map<String, String> _ja = {
@@ -1081,6 +1216,15 @@ const Map<String, String> _ja = {
   'authenticate': '認証', 'verifyIdentity': '続行するには本人確認が必要です。',
   'appLockedMsg': 'アプリロックが有効です。解除して続行してください。',
   'cancel': 'キャンセル', 'onDeviceAI': 'デバイス内 AI — タップして接続',
+  'checkUpdates': 'アップデートを確認',
+  'updateAvailable': 'アップデートがあります',
+  'upToDate': '最新バージョンです',
+  'updateLater': '後で',
+  'downloadUpdate': 'ダウンロード',
+  'viewRelease': 'リリースを見る',
+  'updateNoNetwork': '接続できません。インターネットを確認して再試行してください。',
+  'updateRateLimit': '確認回数が多すぎます。後でもう一度お試しください。',
+  'updateFailed': 'アップデートを取得できません。後でもう一度お試しください。',
 };
 
 const Map<String, String> _ko = {
@@ -1133,6 +1277,15 @@ const Map<String, String> _ko = {
   'authenticate': '인증', 'verifyIdentity': '계속하려면 본인 확인을 해주세요.',
   'appLockedMsg': '앱 잠금이 켜져 있어요. 해제하고 계속하세요.',
   'cancel': '취소', 'onDeviceAI': '온디바이스 AI — 탭하여 연결',
+  'checkUpdates': '업데이트 확인',
+  'updateAvailable': '업데이트 있음',
+  'upToDate': '최신 버전입니다',
+  'updateLater': '나중에',
+  'downloadUpdate': '다운로드',
+  'viewRelease': '릴리스 보기',
+  'updateNoNetwork': '연결할 수 없습니다. 인터넷을 확인하고 다시 시도하세요.',
+  'updateRateLimit': '확인 횟수가 너무 많습니다. 나중에 다시 시도하세요.',
+  'updateFailed': '업데이트를 가져올 수 없습니다. 나중에 다시 시도하세요.',
 };
 
 const Map<String, String> _vi = {
@@ -1192,6 +1345,15 @@ const Map<String, String> _vi = {
   'authenticate': 'Xác thực', 'verifyIdentity': 'Xác minh danh tính để tiếp tục.',
   'appLockedMsg': 'Khóa ứng dụng đang bật. Mở khóa để tiếp tục.',
   'cancel': 'Hủy', 'onDeviceAI': 'AI trên thiết bị — chạm để kết nối',
+  'checkUpdates': 'Kiểm tra cập nhật',
+  'updateAvailable': 'Có bản cập nhật',
+  'upToDate': 'Bạn đang dùng phiên bản mới nhất',
+  'updateLater': 'Để sau',
+  'downloadUpdate': 'Tải xuống',
+  'viewRelease': 'Xem bản phát hành',
+  'updateNoNetwork': 'Không thể kết nối. Kiểm tra mạng rồi thử lại.',
+  'updateRateLimit': 'Kiểm tra quá nhiều lần. Hãy thử lại sau.',
+  'updateFailed': 'Không thể lấy bản cập nhật. Hãy thử lại sau.',
 };
 
 const Map<String, String> _th = {
@@ -1250,6 +1412,15 @@ const Map<String, String> _th = {
   'authenticate': 'ยืนยันตัวตน', 'verifyIdentity': 'ยืนยันตัวตนเพื่อดำเนินการต่อ',
   'appLockedMsg': 'เปิดใช้ล็อกแอปอยู่ ปลดล็อกเพื่อดำเนินการต่อ',
   'cancel': 'ยกเลิก', 'onDeviceAI': 'AI บนอุปกรณ์ — แตะเพื่อเชื่อมต่อ',
+  'checkUpdates': 'ตรวจหาอัปเดต',
+  'updateAvailable': 'มีอัปเดตใหม่',
+  'upToDate': 'คุณใช้เวอร์ชันล่าสุดแล้ว',
+  'updateLater': 'ภายหลัง',
+  'downloadUpdate': 'ดาวน์โหลด',
+  'viewRelease': 'ดูรุ่นที่เผยแพร่',
+  'updateNoNetwork': 'เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง',
+  'updateRateLimit': 'ตรวจสอบบ่อยเกินไป ลองใหม่ภายหลัง',
+  'updateFailed': 'รับอัปเดตไม่ได้ ลองใหม่ภายหลัง',
 };
 
 const Map<String, String> _id = {
@@ -1309,6 +1480,15 @@ const Map<String, String> _id = {
   'authenticate': 'Autentikasi', 'verifyIdentity': 'Verifikasi identitasmu untuk melanjutkan.',
   'appLockedMsg': 'Kunci aplikasi aktif. Buka kunci untuk melanjutkan.',
   'cancel': 'Batal', 'onDeviceAI': 'AI perangkat — ketuk untuk menghubungkan',
+  'checkUpdates': 'Periksa pembaruan',
+  'updateAvailable': 'Pembaruan tersedia',
+  'upToDate': 'Anda memiliki versi terbaru',
+  'updateLater': 'Nanti',
+  'downloadUpdate': 'Unduh',
+  'viewRelease': 'Lihat rilis',
+  'updateNoNetwork': 'Tidak dapat terhubung. Periksa internet lalu coba lagi.',
+  'updateRateLimit': 'Terlalu banyak pemeriksaan. Coba lagi nanti.',
+  'updateFailed': 'Tidak dapat mengambil pembaruan. Coba lagi nanti.',
 };
 
 const Map<String, Map<String, String>> l10n = {

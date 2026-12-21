@@ -1,7 +1,7 @@
 name: ai_life_utility
 description: "Auvia — your life, organized intelligently."
 publish_to: 'none'
-version: 1.6.0+5006
+version: 1.7.0+5007
 
 environment:
   sdk: ^3.13.1
@@ -14,6 +14,7 @@ dependencies:
   shared_preferences: ^2.5.3
   image_picker: ^1.2.0
   path_provider: ^2.1.4
+  http: ^1.2.0
   permission_handler: ^11.3.1
   package_info_plus: ^8.1.2
   url_launcher: ^6.3.0
@@ -31,8 +32,7 @@ dependencies:
   firebase_core: ^5.3.0
   firebase_auth: ^7.2.0
   google_sign_in: ^7.2.0
-  flutter_edge_ai: ^2.9.4
-  flutter_edge_ai_litertlm: ^1.25.0
+  firebase_ai: ^5.3.0
   google_mlkit_text_recognition: ^1.0.3
 
 dev_dependencies:

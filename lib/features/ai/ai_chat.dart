@@ -10,7 +10,6 @@ import '../../data/models.dart';
 import '../../data/scope.dart';
 import '../../services/ai/ai_engine.dart';
 import '../../services/ai/assistant.dart';
-import '../../services/ai/phone_ai.dart';
 import '../../widgets/ai_settings.dart';
 import '../../widgets/common.dart';
 
@@ -162,7 +161,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                     Icon(
                       connected
                           ? Symbols.check_circle_rounded
-                          : Symbols.download_rounded,
+                          : Symbols.auto_awesome_rounded,
                       size: 14,
                       color: connected
                           ? AppColors.success
@@ -171,7 +170,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        _statusLabel(context, state),
+                        t(context, connected ? 'aiReady' : 'aiTurnOn'),
                         style: AppText.caption.copyWith(
                           fontSize: 11.5,
                           color: connected
@@ -341,13 +340,6 @@ class _AiChatScreenState extends State<AiChatScreen> {
     showAiSettingsSheet(context);
   }
 
-  String _statusLabel(BuildContext context, AppState state) {
-    if (state.phoneAi?.status == PhoneAiStatus.downloading) {
-      return '${t(context, 'aiPhone')} · ${state.phoneAi!.progress}%';
-    }
-    return t(context, state.aiEngine == null ? 'aiSetup' : 'aiPhone');
-  }
-
   Widget _failure(
     BuildContext context,
     AppState state,
@@ -363,7 +355,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
             Text(aiErrorText(context, failed.reason), style: AppText.body),
             const SizedBox(height: 12),
             PrimaryButton(
-              label: t(context, setUp ? 'aiSetup' : 'tryAgain'),
+              label: t(context, setUp ? 'aiTurnOn' : 'tryAgain'),
               onTap: () async {
                 if (setUp) {
                   await showAiSettingsSheet(context);

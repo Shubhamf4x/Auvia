@@ -27,7 +27,7 @@ class LibraryScreen extends StatelessWidget {
                   child: Text(t(context, 'library'), style: AppText.display),
                 )
               else ...[
-                TopBar(title: t(context, 'library'), showProfile: false),
+                TopBar(title: t(context, 'library')),
                 const SizedBox(height: 14),
               ],
               GlassRow(

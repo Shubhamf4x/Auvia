@@ -165,19 +165,9 @@ class GlassBorder extends CustomPainter {
 
 class TopBar extends StatelessWidget implements PreferredSizeWidget {
   final String? title;
-  final VoidCallback? onMenu;
-  final VoidCallback? onProfile;
-  final bool showProfile;
   final Widget? trailing;
 
-  const TopBar({
-    super.key,
-    this.title,
-    this.onMenu,
-    this.onProfile,
-    this.showProfile = true,
-    this.trailing,
-  });
+  const TopBar({super.key, this.title, this.trailing});
 
   @override
   Size get preferredSize => const Size.fromHeight(60);
@@ -191,7 +181,7 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
           CircleButton(
             icon: Symbols.arrow_back_rounded,
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-            onTap: onMenu ?? () => Navigator.maybePop(context),
+            onTap: () => Navigator.maybePop(context),
           ),
           Expanded(
             child: Padding(
@@ -204,15 +194,7 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
               ),
             ),
           ),
-          trailing ??
-              (showProfile
-                  ? CircleButton(
-                      icon: Symbols.person_rounded,
-                      onTap:
-                          onProfile ??
-                          () => Navigator.pushNamed(context, '/profile'),
-                    )
-                  : const SizedBox(width: CircleButton.defaultSize)),
+          trailing ?? const SizedBox(width: CircleButton.defaultSize),
         ],
       ),
     );

@@ -578,7 +578,6 @@ class CategoryScreen extends StatelessWidget {
                   children: [
                     TopBar(
                       title: title,
-                      showProfile: false,
                       trailing: CircleButton(
                         icon: Symbols.add_rounded,
                         onTap: () => _addMediaSheet(

@@ -36,7 +36,7 @@ class RemindersPage extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
               children: [
-                TopBar(title: t(context, 'remindersT'), showProfile: false),
+                TopBar(title: t(context, 'remindersT')),
                 const SizedBox(height: 10),
                 if (list.isEmpty)
                   EmptyState(

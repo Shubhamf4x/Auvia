@@ -176,7 +176,6 @@ class _MainShellState extends State<MainShell> {
   }
 }
 
-/// Blurred glass capsule for controls that float above scrolling content.
 class _Frosted extends StatelessWidget {
   final Widget child;
   const _Frosted({required this.child});

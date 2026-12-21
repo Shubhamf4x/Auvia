@@ -397,7 +397,6 @@ class _TaskCard extends StatelessWidget {
   }
 }
 
-/// A week of rings, each filled by the share of that day's tasks completed.
 class _WeekRings extends StatelessWidget {
   final List<DateTime> week;
   final DateTime? selected;

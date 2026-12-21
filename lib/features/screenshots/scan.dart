@@ -53,6 +53,7 @@ class _ScanScreenState extends State<ScanScreen> {
     });
     _tick();
     await Future<void>.delayed(const Duration(milliseconds: 1400));
+    if (!mounted) return;
     final analysis =
         await AiService.instance.analyzeImageSmart(
           _imagePath,

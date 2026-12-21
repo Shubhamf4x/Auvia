@@ -1,7 +1,3 @@
-# Builds Auvia and publishes it as the latest GitHub release.
-#   ./tool/release.ps1 -Notes "What changed"   publish the APKs to GitHub
-#   ./tool/release.ps1 -BuildOnly              build the APKs without publishing
-#   ./tool/release.ps1 -Play                   build the Google Play bundle
 param(
     [string]$Notes = '',
     [switch]$BuildOnly,

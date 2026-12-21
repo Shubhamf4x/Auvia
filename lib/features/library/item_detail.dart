@@ -551,7 +551,7 @@ class _DetailBodyState extends State<_DetailBody> {
 }
 
 class CategoryScreen extends StatelessWidget {
-  final dynamic filter; // ItemType or '__custom:<name>'
+  final dynamic filter;
   const CategoryScreen({super.key, required this.filter});
 
   @override

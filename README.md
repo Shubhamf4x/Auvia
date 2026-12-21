@@ -142,8 +142,7 @@ lib/
 │   └── scope.dart             # InheritedWidget state access
 ├── services/
 │   ├── update_service.dart    # GitHub release check
-│   ├── ai_service.dart        # Provider abstraction, fallback chain, vision
-│   └── cloud_gateway.dart     # Backend contract for future accounts/sync
+│   └── ai_service.dart        # Provider abstraction, fallback chain, vision
 ├── features/
 │   ├── shell/                 # Bottom nav, drawer, lock screen
 │   ├── home/                  # Dashboard, recent activity
@@ -238,7 +237,7 @@ restored elsewhere.
 ## Roadmap
 
 - [ ] Scheduled system notifications for reminders
-- [ ] Optional cloud sync with end-to-end encryption (see `cloud_gateway.dart`)
+- [ ] Optional cloud sync with end-to-end encryption
 - [ ] PDF import and full-text extraction
 - [ ] iOS support
 - [ ] Widgets

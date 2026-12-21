@@ -8,7 +8,6 @@ import '../core/fmt.dart';
 import '../core/theme.dart';
 import '../data/models.dart';
 
-/// Where the colour glow sits behind a screen.
 enum GlowPlacement { top, side }
 
 class GlowBackground extends StatelessWidget {
@@ -17,7 +16,7 @@ class GlowBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Theme.of(context); // Repaint when the theme changes.
+    Theme.of(context);
     return RepaintBoundary(
       child: CustomPaint(
         size: Size.infinite,
@@ -95,7 +94,6 @@ class _GlowPainter extends CustomPainter {
       old.strength != strength;
 }
 
-/// A scaffold with the glow painted behind its content.
 class GlowScaffold extends StatelessWidget {
   final Widget body;
   final Widget? drawer;
@@ -127,12 +125,9 @@ class GlowScaffold extends StatelessWidget {
   }
 }
 
-/// Space a scrolling page must leave at the bottom, clear of the floating
-/// navigation bar and the system gesture area.
 double bottomInset(BuildContext context) =>
     MediaQuery.paddingOf(context).bottom + 24;
 
-/// Hairline that is brighter at two corners and fades along the edges.
 class GlassBorder extends CustomPainter {
   final double radius;
   final double strength;
@@ -224,7 +219,6 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// Round glass button.
 class CircleButton extends StatelessWidget {
   static const defaultSize = 48.0;
 
@@ -274,7 +268,6 @@ class CircleButton extends StatelessWidget {
   }
 }
 
-/// Icon on a disc: solid for emphasis, tinted glass otherwise.
 class IconDisc extends StatelessWidget {
   final IconData icon;
   final bool solid;
@@ -364,7 +357,6 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
-/// Text with a small raised count beside it.
 class CountedLabel extends StatelessWidget {
   final String text;
   final int? count;
@@ -422,7 +414,6 @@ class AppCard extends StatelessWidget {
         onLongPress: onLongPress,
         child: Ink(
           decoration: BoxDecoration(
-            // A translucent colour would also dim the gradient.
             color: featured ? null : color ?? AppColors.card,
             gradient: featured ? AppColors.aiGradient : null,
             borderRadius: BorderRadius.circular(AppRadius.card),
@@ -474,7 +465,6 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-/// Pill used for choices and suggestions.
 class PillChip extends StatelessWidget {
   final String label;
   final IconData? icon;
@@ -529,7 +519,6 @@ class PillChip extends StatelessWidget {
   }
 }
 
-/// Row that opens something: search bars, pickers and settings.
 class GlassRow extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -584,7 +573,6 @@ class PrimaryButton extends StatelessWidget {
   final VoidCallback? onTap;
   final IconData? icon;
 
-  /// Solid pill when true, outlined glass when false.
   final bool solid;
 
   const PrimaryButton({
@@ -635,13 +623,12 @@ class PrimaryButton extends StatelessWidget {
   }
 }
 
-/// Soft abstract petals used on hero surfaces.
 class AuroraArt extends StatelessWidget {
   const AuroraArt({super.key});
 
   @override
   Widget build(BuildContext context) {
-    Theme.of(context); // Repaint when the theme changes.
+    Theme.of(context);
     return RepaintBoundary(
       child: CustomPaint(
         size: Size.infinite,
@@ -701,7 +688,6 @@ class _ArtPainter extends CustomPainter {
     }
     canvas.restore();
 
-    // Keeps text at the bottom readable.
     canvas.drawRect(
       rect,
       Paint()
@@ -721,7 +707,6 @@ class _ArtPainter extends CustomPainter {
   bool shouldRepaint(_ArtPainter old) => old.glow != glow || old.deep != deep;
 }
 
-/// Disc of art with a glyph, for hero moments on inner screens.
 class HeroOrb extends StatelessWidget {
   final IconData icon;
   final double size;

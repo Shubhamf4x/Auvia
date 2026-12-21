@@ -9,9 +9,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Overflowing layouts throw in tests, so visiting each page is the check.
 void main() {
-  // The default test font is much wider than the real one.
   setUpAll(() async {
     final manifest =
         jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;

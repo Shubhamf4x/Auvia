@@ -43,10 +43,12 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+/android/.kotlin/
 
 # Widget Preview related
 .widget_preview/
 
 # Local secrets & private build config (never commit)
 /config/auvia.local.json
+/android/app/google-services.json
 build_local.ps1

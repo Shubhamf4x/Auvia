@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../core/l10n.dart';
 import '../core/theme.dart';
@@ -37,7 +38,7 @@ Future<void> showAiSettingsSheet(BuildContext context) {
     backgroundColor: AppColors.surface,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
     ),
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setSheet) => Padding(
@@ -55,31 +56,37 @@ Future<void> showAiSettingsSheet(BuildContext context) {
               Row(
                 children: [
                   Expanded(
-                    child: Text(t(context, 'aiConnectionL'),
-                        style: AppText.sectionHeading),
+                    child: Text(
+                      t(context, 'aiConnectionL'),
+                      style: AppText.sectionHeading,
+                    ),
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 5),
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
                     decoration: BoxDecoration(
                       color: state.apiKey.isEmpty
                           ? AppColors.surfaceAlt
-                          : AppColors.success.withOpacity(0.12),
+                          : AppColors.success.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                          color: state.apiKey.isEmpty
-                              ? AppColors.border
-                              : AppColors.success.withOpacity(0.4)),
+                        color: state.apiKey.isEmpty
+                            ? AppColors.border
+                            : AppColors.success.withValues(alpha: 0.4),
+                      ),
                     ),
                     child: Text(
                       state.apiKey.isEmpty
                           ? t(context, 'onDevice')
                           : t(context, 'connected'),
                       style: AppText.caption.copyWith(
-                          fontSize: 11,
-                          color: state.apiKey.isEmpty
-                              ? AppColors.textSecondary
-                              : AppColors.success),
+                        fontSize: 11,
+                        color: state.apiKey.isEmpty
+                            ? AppColors.textSecondary
+                            : AppColors.success,
+                      ),
                     ),
                   ),
                 ],
@@ -95,23 +102,23 @@ Future<void> showAiSettingsSheet(BuildContext context) {
                   child: Container(
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 11),
+                      horizontal: 16,
+                      vertical: 13,
+                    ),
                     decoration: BoxDecoration(
-                      color:
-                          isSel ? AppColors.accentDim : AppColors.surfaceAlt,
-                      borderRadius: BorderRadius.circular(14),
+                      color: isSel ? AppColors.accentDim : AppColors.card,
+                      borderRadius: BorderRadius.circular(24),
                       border: Border.all(
-                          color: isSel
-                              ? AppColors.accent
-                              : AppColors.borderSoft,
-                          width: isSel ? 1.4 : 1),
+                        color: isSel ? AppColors.accent : AppColors.borderSoft,
+                        width: isSel ? 1.4 : 1,
+                      ),
                     ),
                     child: Row(
                       children: [
                         Icon(
                           isSel
-                              ? Icons.radio_button_checked
-                              : Icons.radio_button_off,
+                              ? Symbols.radio_button_checked_rounded
+                              : Symbols.radio_button_unchecked_rounded,
                           size: 18,
                           color: isSel
                               ? AppColors.accentSoft
@@ -123,9 +130,10 @@ Future<void> showAiSettingsSheet(BuildContext context) {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(m.label, style: AppText.cardTitle),
-                              Text(m.desc,
-                                  style: AppText.caption.copyWith(
-                                      fontSize: 11.5)),
+                              Text(
+                                m.desc,
+                                style: AppText.caption.copyWith(fontSize: 11.5),
+                              ),
                             ],
                           ),
                         ),
@@ -137,13 +145,13 @@ Future<void> showAiSettingsSheet(BuildContext context) {
               const SizedBox(height: 18),
               PrimaryButton(
                 label: t(context, 'save'),
-                icon: Icons.auto_awesome,
+                icon: Symbols.auto_awesome_rounded,
                 onTap: () {
                   state.setAiConfig(model: selected);
                   Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                    content: Text(t(context, 'save')),
-                  ));
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(SnackBar(content: Text(t(context, 'save'))));
                 },
               ),
             ],

@@ -19,6 +19,7 @@ class Palette {
   final Color warning;
   final Color danger;
   final List<Color> aiGrad;
+  final List<Color>? glow;
 
   const Palette({
     required this.isLight,
@@ -39,10 +40,32 @@ class Palette {
     required this.warning,
     required this.danger,
     required this.aiGrad,
+    this.glow,
   });
 }
 
 const Map<String, Palette> palettes = {
+  'aurora': Palette(
+    isLight: false,
+    bg: Color(0xFF131215),
+    surface: Color(0xFF1F1B22),
+    surfaceAlt: Color(0xFF2A252E),
+    surfaceHigh: Color(0xFF38313D),
+    border: Color(0x38FFFFFF),
+    borderSoft: Color(0x1FFFFFFF),
+    accent: Color(0xFFC76BB6),
+    accentDeep: Color(0xFF7A3D92),
+    accentSoft: Color(0xFFF1B0DE),
+    accentDim: Color(0x33C76BB6),
+    textPrimary: Color(0xFFFAF7FA),
+    textSecondary: Color(0xFFB4AEB8),
+    textFaint: Color(0xFF8D8791),
+    success: Color(0xFF8FE0B0),
+    warning: Color(0xFFF3B06B),
+    danger: Color(0xFFFF8D8D),
+    aiGrad: [Color(0xFF47235A), Color(0xFF84407F), Color(0xFFAA5788)],
+    glow: [Color(0xFFDC93B7), Color(0xFF9A4591), Color(0xFFC8753F)],
+  ),
   'light': Palette(
     isLight: true,
     bg: Color(0xFFF6F7FB),
@@ -166,6 +189,7 @@ const Map<String, Palette> palettes = {
 };
 
 const Map<String, String> themeNames = {
+  'aurora': 'Aurora',
   'light': 'Light',
   'dark': 'Dark',
   'midnight': 'Midnight',
@@ -175,14 +199,14 @@ const Map<String, String> themeNames = {
 };
 
 class AppColors {
-  static String _key = 'light';
-  static Palette _p = palettes['light']!;
+  static String _key = 'aurora';
+  static Palette _p = palettes['aurora']!;
 
   static String get key => _key;
   static bool get isLight => _p.isLight;
 
   static void apply(String newKey) {
-    _key = palettes.containsKey(newKey) ? newKey : 'light';
+    _key = palettes.containsKey(newKey) ? newKey : 'aurora';
     _p = palettes[_key]!;
   }
 
@@ -206,90 +230,83 @@ class AppColors {
   static Color get warning => _p.warning;
   static Color get danger => _p.danger;
 
+  static Color get card =>
+      isLight ? const Color(0xB3FFFFFF) : const Color(0x12FFFFFF);
+
+  static Color get pill => isLight ? _p.textPrimary : Colors.white;
+  static Color get onPill => isLight ? Colors.white : const Color(0xFF17141A);
+
+  static Color get highlight => isLight ? _p.accent : const Color(0xFFEFF274);
+
+  static List<Color> get glow =>
+      _p.glow ?? [_p.accentSoft, _p.accent, _p.accentDeep];
+
   static Color get aiGradStart => _p.aiGrad.first;
-  static Color get aiGradEnd => _p.aiGrad.last;
 
   static LinearGradient get aiGradient => LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: _p.aiGrad,
       );
-
-  static LinearGradient get fabGradient => LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [_p.accent, _p.accentDeep],
-      );
 }
 
 class AppRadius {
-  static const card = 20.0;
-  static const field = 16.0;
-  static const button = 16.0;
-  static const chip = 12.0;
+  static const card = 28.0;
+  static const field = 24.0;
+  static const button = 28.0;
 }
 
 class AppPadding {
-  static const screen = EdgeInsets.symmetric(horizontal: 20);
-  static const card = EdgeInsets.all(16);
+  static const card = EdgeInsets.all(18);
 }
 
 abstract class AppText {
-  static const family = 'GGSans';
+  static const family = 'Manrope';
 
-  static TextStyle get pageTitle => TextStyle(
-      fontFamily: family,
-      fontSize: 26,
-      height: 1.2,
-      fontWeight: FontWeight.w700,
-      color: AppColors.textPrimary);
+  static const _untracked = {'ar', 'ur', 'hi', 'bn', 'ta', 'th'};
+  static bool _tight = true;
 
-  static TextStyle get sectionHeading => TextStyle(
-      fontFamily: family,
-      fontSize: 17,
-      fontWeight: FontWeight.w700,
-      color: AppColors.textPrimary);
+  static void applyLanguage(String code) =>
+      _tight = !_untracked.contains(code);
 
-  static TextStyle get cardTitle => TextStyle(
-      fontFamily: family,
-      fontSize: 15.5,
-      fontWeight: FontWeight.w600,
-      color: AppColors.textPrimary);
+  static TextStyle _style(
+          double size, FontWeight weight, Color color, double tracking,
+          [double? height]) =>
+      TextStyle(
+        fontFamily: family,
+        fontSize: size,
+        height: height,
+        fontWeight: weight,
+        letterSpacing: _tight ? size * tracking : 0,
+        color: color,
+      );
 
-  static TextStyle get body => TextStyle(
-      fontFamily: family,
-      fontSize: 14,
-      height: 1.45,
-      fontWeight: FontWeight.w400,
-      color: AppColors.textSecondary);
+  static TextStyle get display =>
+      _style(32, FontWeight.w500, AppColors.textPrimary, -0.045, 1.12);
 
-  static TextStyle get bodyStrong => TextStyle(
-      fontFamily: family,
-      fontSize: 14,
-      height: 1.45,
-      fontWeight: FontWeight.w600,
-      color: AppColors.textPrimary);
+  static TextStyle get pageTitle =>
+      _style(28, FontWeight.w500, AppColors.textPrimary, -0.045, 1.18);
 
-  static TextStyle get caption => TextStyle(
-      fontFamily: family,
-      fontSize: 12.5,
-      fontWeight: FontWeight.w400,
-      color: AppColors.textSecondary);
+  static TextStyle get sectionHeading =>
+      _style(18, FontWeight.w500, AppColors.textPrimary, -0.04);
 
-  static TextStyle get label => TextStyle(
-      fontFamily: family,
-      fontSize: 13,
-      fontWeight: FontWeight.w600,
-      color: AppColors.textSecondary,
-      letterSpacing: 0.2);
+  static TextStyle get cardTitle =>
+      _style(15.5, FontWeight.w500, AppColors.textPrimary, -0.035);
 
-  static TextStyle get button => TextStyle(
-      fontFamily: family,
-      fontSize: 15,
-      fontWeight: FontWeight.w600,
-      color: Colors.white);
+  static TextStyle get body =>
+      _style(14, FontWeight.w400, AppColors.textSecondary, -0.025, 1.45);
 
-  static TextStyle withColor(TextStyle s, Color c) => s.copyWith(color: c);
+  static TextStyle get bodyStrong =>
+      _style(14.5, FontWeight.w500, AppColors.textPrimary, -0.03, 1.4);
+
+  static TextStyle get caption =>
+      _style(12.5, FontWeight.w400, AppColors.textSecondary, -0.02);
+
+  static TextStyle get label =>
+      _style(13, FontWeight.w500, AppColors.textSecondary, -0.025);
+
+  static TextStyle get button =>
+      _style(15.5, FontWeight.w600, AppColors.onPill, -0.03);
 }
 
 class AppTheme {
@@ -310,6 +327,8 @@ class AppTheme {
         onError: Colors.white,
       ),
       scaffoldBackgroundColor: AppColors.bg,
+      iconTheme: IconThemeData(
+          color: AppColors.textPrimary, size: 22, weight: 300, opticalSize: 24),
     );
     return base.copyWith(
       textTheme: base.textTheme.copyWith(
@@ -319,10 +338,10 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surface,
+        fillColor: AppColors.card,
         hintStyle: AppText.body.copyWith(color: AppColors.textFaint),
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.field),
           borderSide: BorderSide(color: AppColors.borderSoft),
@@ -333,7 +352,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.field),
-          borderSide: BorderSide(color: AppColors.accent, width: 1.4),
+          borderSide: BorderSide(color: AppColors.textSecondary, width: 1.2),
         ),
       ),
       dividerTheme: DividerThemeData(
@@ -346,9 +365,53 @@ class AppTheme {
         contentTextStyle: AppText.bodyStrong,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(22),
         ),
       ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: AppColors.textPrimary,
+        selectionColor: AppColors.accentDim,
+        selectionHandleColor: AppColors.accent,
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.textPrimary,
+          textStyle: AppText.bodyStrong,
+          shape: const StadiumBorder(),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.pill,
+          foregroundColor: AppColors.onPill,
+          textStyle: AppText.button.copyWith(fontSize: 14.5),
+          shape: const StadiumBorder(),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          side: BorderSide(color: AppColors.borderSoft),
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((s) =>
+            s.contains(WidgetState.selected)
+                ? AppColors.onPill
+                : AppColors.textSecondary),
+        trackColor: WidgetStateProperty.resolveWith((s) =>
+            s.contains(WidgetState.selected)
+                ? AppColors.pill
+                : AppColors.card),
+        trackOutlineColor: WidgetStateProperty.resolveWith((s) =>
+            s.contains(WidgetState.selected)
+                ? Colors.transparent
+                : AppColors.border),
+      ),
+      progressIndicatorTheme:
+          ProgressIndicatorThemeData(color: AppColors.textPrimary),
       datePickerTheme: DatePickerThemeData(
         backgroundColor: AppColors.surface,
         headerForegroundColor: AppColors.textPrimary,

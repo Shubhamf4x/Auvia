@@ -1,7 +1,7 @@
 name: ai_life_utility
 description: "Auvia — your life, organized intelligently."
 publish_to: 'none'
-version: 1.1.0+5000
+version: 1.2.0+5001
 
 environment:
   sdk: ^3.13.1
@@ -21,6 +21,7 @@ dependencies:
   package_info_plus: ^8.1.2
   url_launcher: ^6.3.0
   pub_semver: ^2.2.0
+  material_symbols_icons: ^4.2960.0
 
 dev_dependencies:
   flutter_test:
@@ -30,12 +31,17 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  assets:
+    - assets/fonts/Manrope-OFL.txt
+
   fonts:
-    - family: GGSans
+    - family: Manrope
       fonts:
-        - asset: assets/fonts/GGSans-Regular.ttf
+        - asset: assets/fonts/Manrope-Regular.ttf
           weight: 400
-        - asset: assets/fonts/GGSans-SemiBold.ttf
+        - asset: assets/fonts/Manrope-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Manrope-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/GGSans-Bold.ttf
+        - asset: assets/fonts/Manrope-Bold.ttf
           weight: 700

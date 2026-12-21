@@ -97,17 +97,6 @@ class Task {
     required this.createdAt,
   });
 
-  String get priorityLabel {
-    switch (priority) {
-      case TaskPriority.high:
-        return 'High priority';
-      case TaskPriority.normal:
-        return 'Normal';
-      case TaskPriority.low:
-        return 'Low priority';
-    }
-  }
-
   Map<String, dynamic> toJson() => {
         'id': id,
         'title': title,
@@ -131,21 +120,6 @@ class Task {
 
 enum RepeatMode { never, daily, weekly, monthly }
 
-extension RepeatModeX on RepeatMode {
-  String get label {
-    switch (this) {
-      case RepeatMode.never:
-        return 'Never';
-      case RepeatMode.daily:
-        return 'Daily';
-      case RepeatMode.weekly:
-        return 'Weekly';
-      case RepeatMode.monthly:
-        return 'Monthly';
-    }
-  }
-}
-
 class Reminder {
   final String id;
   String title;
@@ -162,19 +136,6 @@ class Reminder {
     this.fired = false,
     required this.createdAt,
   });
-
-  String get repeatLabel {
-    switch (repeat) {
-      case RepeatMode.never:
-        return 'Never';
-      case RepeatMode.daily:
-        return 'Daily';
-      case RepeatMode.weekly:
-        return 'Weekly';
-      case RepeatMode.monthly:
-        return 'Monthly';
-    }
-  }
 
   Map<String, dynamic> toJson() => {
         'id': id,

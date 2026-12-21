@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
+
 import '../../core/fmt.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
@@ -31,12 +33,14 @@ class _TaskNewScreenState extends State<TaskNewScreen> {
     if (_dayOffset == -1) return null;
     DateTime day;
     if (_dayOffset == -2 && _customDate != null) {
-      day = DateTime(
-          _customDate!.year, _customDate!.month, _customDate!.day);
+      day = DateTime(_customDate!.year, _customDate!.month, _customDate!.day);
     } else {
       final now = DateTime.now();
-      day = DateTime(now.year, now.month, now.day)
-          .add(Duration(days: _dayOffset.clamp(0, 3650)));
+      day = DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).add(Duration(days: _dayOffset.clamp(0, 3650)));
     }
     return DateTime(day.year, day.month, day.day, _time.hour, _time.minute);
   }
@@ -65,7 +69,8 @@ class _TaskNewScreenState extends State<TaskNewScreen> {
     if (_saving) return;
     if (_title.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please enter a task title')));
+        const SnackBar(content: Text('Please enter a task title')),
+      );
       return;
     }
     setState(() => _saving = true);
@@ -78,7 +83,7 @@ class _TaskNewScreenState extends State<TaskNewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlowScaffold(
       body: SafeArea(
         bottom: false,
         child: ListView(
@@ -97,12 +102,12 @@ class _TaskNewScreenState extends State<TaskNewScreen> {
             const SizedBox(height: 20),
             Text(t(context, 'priority'), style: AppText.label),
             const SizedBox(height: 8),
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 _pChip(t(context, 'low'), TaskPriority.low),
-                const SizedBox(width: 8),
                 _pChip(t(context, 'normal'), TaskPriority.normal),
-                const SizedBox(width: 8),
                 _pChip(t(context, 'high'), TaskPriority.high),
               ],
             ),
@@ -121,38 +126,20 @@ class _TaskNewScreenState extends State<TaskNewScreen> {
             ),
             if (_dayOffset != -1) ...[
               const SizedBox(height: 10),
-              GestureDetector(
+              GlassRow(
+                icon: Symbols.schedule_rounded,
+                label: '${_dayLabel()} · ${_time.format(context)}',
                 onTap: _pickTime,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 16, vertical: 15),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(AppRadius.field),
-                    border: Border.all(color: AppColors.borderSoft),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.schedule_rounded,
-                          color: AppColors.textSecondary, size: 20),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          '${_dayLabel()} · ${_time.format(context)}',
-                          style: AppText.bodyStrong,
-                        ),
-                      ),
-                      Icon(Icons.chevron_right_rounded,
-                          color: AppColors.textFaint),
-                    ],
-                  ),
+                trailing: Icon(
+                  Symbols.chevron_right_rounded,
+                  color: AppColors.textSecondary,
                 ),
               ),
             ],
             const SizedBox(height: 28),
             PrimaryButton(
               label: t(context, 'addTask'),
-              icon: Icons.check_rounded,
+              icon: Symbols.check_rounded,
               onTap: _save,
             ),
             if (_due != null) ...[
@@ -170,84 +157,24 @@ class _TaskNewScreenState extends State<TaskNewScreen> {
     );
   }
 
-  Widget _pChip(String label, TaskPriority p) {
-    final selected = _priority == p;
-    final color = p == TaskPriority.high
-        ? AppColors.warning
-        : p == TaskPriority.low
-            ? AppColors.textFaint
-            : AppColors.accentSoft;
-    return GestureDetector(
-      onTap: () => setState(() => _priority = p),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.accentDim : AppColors.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-              color: selected ? color : AppColors.borderSoft, width: 1.4),
-        ),
-        child: Text(label,
-            style: AppText.label.copyWith(
-                color: selected ? color : AppColors.textSecondary)),
-      ),
-    );
-  }
+  Widget _pChip(String label, TaskPriority p) => PillChip(
+    label: label,
+    selected: _priority == p,
+    onTap: () => setState(() => _priority = p),
+  );
 
-  Widget _dChip(String label, int offset) {
-    final selected = _dayOffset == offset;
-    return GestureDetector(
-      onTap: () => setState(() => _dayOffset = offset),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.accentDim : AppColors.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-              color: selected ? AppColors.accent : AppColors.borderSoft,
-              width: 1.4),
-        ),
-        child: Text(label,
-            style: AppText.label.copyWith(
-                color: selected
-                    ? AppColors.accentSoft
-                    : AppColors.textSecondary)),
-      ),
-    );
-  }
+  Widget _dChip(String label, int offset) => PillChip(
+    label: label,
+    selected: _dayOffset == offset,
+    onTap: () => setState(() => _dayOffset = offset),
+  );
 
-  Widget _dateChip() {
-    final selected = _dayOffset == -2;
-    return GestureDetector(
-      onTap: _pickDate,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.accentDim : AppColors.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-              color: selected ? AppColors.accent : AppColors.borderSoft,
-              width: 1.4),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.calendar_month_rounded,
-                size: 16,
-                color: selected
-                    ? AppColors.accentSoft
-                    : AppColors.textSecondary),
-            const SizedBox(width: 6),
-            Text(t(context, 'calendar'),
-                style: AppText.label.copyWith(
-                    color: selected
-                        ? AppColors.accentSoft
-                        : AppColors.textSecondary)),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _dateChip() => PillChip(
+    label: t(context, 'calendar'),
+    icon: Symbols.calendar_month_rounded,
+    selected: _dayOffset == -2,
+    onTap: _pickDate,
+  );
 
   String _dayLabel() {
     if (_dayOffset == -2 && _customDate != null) {

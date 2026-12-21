@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:local_auth/local_auth.dart';
 
@@ -20,7 +21,7 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return StateRefresher(
       builder: (context, state) {
-        return Scaffold(
+        return GlowScaffold(
           body: SafeArea(
             bottom: false,
             child: ListView(
@@ -35,8 +36,8 @@ class ProfileScreen extends StatelessWidget {
                       Stack(
                         children: [
                           Container(
-                            width: 84,
-                            height: 84,
+                            width: 104,
+                            height: 104,
                             decoration: BoxDecoration(
                               gradient: state.avatarPath == null
                                   ? AppColors.aiGradient
@@ -46,15 +47,17 @@ class ProfileScreen extends StatelessWidget {
                                   : AppColors.surfaceAlt,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                  color: AppColors.border, width: 2),
+                                color: AppColors.border,
+                                width: 2,
                               ),
+                            ),
                             child: ClipOval(
                               child: state.avatarPath != null
                                   ? Image.file(
                                       File(state.avatarPath!),
                                       cacheWidth: 200,
                                       fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) =>
+                                      errorBuilder: (_, _, _) =>
                                           _initial(state),
                                     )
                                   : _initial(state),
@@ -64,47 +67,70 @@ class ProfileScreen extends StatelessWidget {
                             right: 0,
                             bottom: 0,
                             child: Container(
-                              width: 26,
-                              height: 26,
+                              width: 30,
+                              height: 30,
                               decoration: BoxDecoration(
-                                gradient: AppColors.fabGradient,
+                                color: AppColors.pill,
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                    color: AppColors.bg, width: 2),
+                                  color: AppColors.bg,
+                                  width: 2,
+                                ),
                               ),
-                              child: const Icon(Icons.edit_rounded,
-                                  color: Colors.white, size: 13),
+                              child: Icon(
+                                Symbols.edit_rounded,
+                                color: AppColors.onPill,
+                                size: 14,
+                              ),
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 14),
-                      Text(state.userName, style: AppText.sectionHeading),
+                      Text(state.userName, style: AppText.pageTitle),
                     ],
                   ),
                 ),
 
-                                _section(context, 'preferences'),
-                _row(context, Icons.palette_outlined, t(context, 'appearance'),
-                    () => _appearance(context)),
-                _row(context, Icons.language_rounded, t(context, 'language'),
-                    () => _language(context)),
-                _row(context, Icons.key_rounded, t(context, 'aiConnectionL'),
-                    () => showAiSettingsSheet(context)),
+                _section(context, 'preferences'),
+                _row(
+                  context,
+                  Symbols.palette_rounded,
+                  t(context, 'appearance'),
+                  () => _appearance(context),
+                ),
+                _row(
+                  context,
+                  Symbols.language_rounded,
+                  t(context, 'language'),
+                  () => _language(context),
+                ),
+                _row(
+                  context,
+                  Symbols.key_rounded,
+                  t(context, 'aiConnectionL'),
+                  () => showAiSettingsSheet(context),
+                ),
                 if (UpdateService.isSupported) const UpdateTile(),
 
                 _section(context, 'security'),
-                _toggleRow(context, Icons.lock_outline_rounded,
-                    t(context, 'appLock'), state.appLockEnabled, (v) async {
-                  await state.setAppLock(v);
-                  if (v) state.lockNow();
-                }),
                 _toggleRow(
-                    context,
-                    Icons.fingerprint_rounded,
-                    t(context, 'biometrics'),
-                    state.biometricsEnabled,
-                    (v) => _toggleBiometrics(context, state, v)),
+                  context,
+                  Symbols.lock_rounded,
+                  t(context, 'appLock'),
+                  state.appLockEnabled,
+                  (v) async {
+                    await state.setAppLock(v);
+                    if (v) state.lockNow();
+                  },
+                ),
+                _toggleRow(
+                  context,
+                  Symbols.fingerprint_rounded,
+                  t(context, 'biometrics'),
+                  state.biometricsEnabled,
+                  (v) => _toggleBiometrics(context, state, v),
+                ),
 
                 const SizedBox(height: 24),
                 const Center(child: AppVersionLabel()),
@@ -126,7 +152,10 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Future<void> _toggleBiometrics(
-      BuildContext context, AppState state, bool want) async {
+    BuildContext context,
+    AppState state,
+    bool want,
+  ) async {
     if (!want) {
       await state.setBiometrics(false);
       return;
@@ -140,19 +169,22 @@ class ProfileScreen extends StatelessWidget {
       if (ok) {
         await state.setBiometrics(true);
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Text('${t(context, 'biometrics')} ✓')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('${t(context, 'biometrics')} ✓')),
+          );
         }
       } else {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Text(t(context, 'verifyIdentity'))));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(t(context, 'verifyIdentity'))));
         }
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(t(context, 'verifyIdentity'))));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(t(context, 'verifyIdentity'))));
       }
     }
   }
@@ -167,7 +199,7 @@ class ProfileScreen extends StatelessWidget {
       backgroundColor: AppColors.surface,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) => Padding(
@@ -187,8 +219,9 @@ class ProfileScreen extends StatelessWidget {
                 child: GestureDetector(
                   onTap: () async {
                     try {
-                      final x = await ImagePicker()
-                          .pickImage(source: ImageSource.gallery);
+                      final x = await ImagePicker().pickImage(
+                        source: ImageSource.gallery,
+                      );
                       if (x != null) setSheet(() => newAvatar = x.path);
                     } catch (_) {}
                   },
@@ -201,22 +234,29 @@ class ProfileScreen extends StatelessWidget {
                           gradient: newAvatar == null
                               ? AppColors.aiGradient
                               : null,
-                          color:
-                              newAvatar == null ? null : AppColors.surfaceAlt,
+                          color: newAvatar == null
+                              ? null
+                              : AppColors.surfaceAlt,
                           shape: BoxShape.circle,
-                          border:
-                              Border.all(color: AppColors.border, width: 2),
+                          border: Border.all(color: AppColors.border, width: 2),
                         ),
                         child: ClipOval(
                           child: newAvatar != null
-                              ? Image.file(File(newAvatar!),
+                              ? Image.file(
+                                  File(newAvatar!),
                                   cacheWidth: 200,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) =>
-                                      const Icon(Icons.person_rounded,
-                                          color: Colors.white, size: 34))
-                              : const Icon(Icons.person_rounded,
-                                  color: Colors.white, size: 34),
+                                  errorBuilder: (_, _, _) => const Icon(
+                                    Symbols.person_rounded,
+                                    color: Colors.white,
+                                    size: 34,
+                                  ),
+                                )
+                              : const Icon(
+                                  Symbols.person_rounded,
+                                  color: Colors.white,
+                                  size: 34,
+                                ),
                         ),
                       ),
                       Positioned(
@@ -228,11 +268,16 @@ class ProfileScreen extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: AppColors.surfaceHigh,
                             shape: BoxShape.circle,
-                            border:
-                                Border.all(color: AppColors.surface, width: 2),
+                            border: Border.all(
+                              color: AppColors.surface,
+                              width: 2,
+                            ),
                           ),
-                          child: Icon(Icons.photo_camera_rounded,
-                              color: AppColors.textPrimary, size: 12),
+                          child: Icon(
+                            Symbols.photo_camera_rounded,
+                            color: AppColors.textPrimary,
+                            size: 12,
+                          ),
                         ),
                       ),
                     ],
@@ -241,8 +286,10 @@ class ProfileScreen extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Center(
-                child: Text(t(context, 'changePhoto'),
-                    style: AppText.caption.copyWith(fontSize: 11.5)),
+                child: Text(
+                  t(context, 'changePhoto'),
+                  style: AppText.caption.copyWith(fontSize: 11.5),
+                ),
               ),
               const SizedBox(height: 18),
               Text(t(context, 'nameL'), style: AppText.label),
@@ -252,19 +299,19 @@ class ProfileScreen extends StatelessWidget {
                 style: AppText.bodyStrong,
                 decoration: const InputDecoration(hintText: 'Your name'),
               ),
-              const SizedBox(height: 14),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               PrimaryButton(
                 label: t(context, 'saveProfile'),
-                icon: Icons.check_rounded,
+                icon: Symbols.check_rounded,
                 onTap: () {
                   state.updateProfile(
                     name: nameCtrl.text,
                     avatar: newAvatar ?? '',
                   );
                   Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                      content: Text(t(context, 'profileUpdated'))));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(t(context, 'profileUpdated'))),
+                  );
                 },
               ),
             ],
@@ -279,11 +326,13 @@ class ProfileScreen extends StatelessWidget {
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.surface,
+      isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
       ),
       builder: (ctx) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -313,7 +362,8 @@ class ProfileScreen extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: p.bg,
                               borderRadius: const BorderRadius.horizontal(
-                                  left: Radius.circular(7)),
+                                left: Radius.circular(7),
+                              ),
                             ),
                           ),
                         ),
@@ -322,17 +372,20 @@ class ProfileScreen extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: p.accent,
                               borderRadius: const BorderRadius.horizontal(
-                                  right: Radius.circular(7)),
+                                right: Radius.circular(7),
+                              ),
                             ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  title: Text(themeNames[key] ?? key,
-                      style: AppText.bodyStrong),
+                  title: Text(
+                    themeNames[key] ?? key,
+                    style: AppText.bodyStrong,
+                  ),
                   trailing: selected
-                      ? Icon(Icons.check_rounded, color: AppColors.accentSoft)
+                      ? Icon(Symbols.check_rounded, color: AppColors.accentSoft)
                       : null,
                   onTap: () {
                     state.setTheme(key);
@@ -353,7 +406,7 @@ class ProfileScreen extends StatelessWidget {
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -375,15 +428,20 @@ class ProfileScreen extends StatelessWidget {
                       leading: Text(
                         code.toUpperCase(),
                         style: AppText.label.copyWith(
-                            color: selected
-                                ? AppColors.accentSoft
-                                : AppColors.textFaint),
+                          color: selected
+                              ? AppColors.accentSoft
+                              : AppColors.textFaint,
+                        ),
                       ),
-                      title: Text(languageNames[code]!,
-                          style: AppText.bodyStrong),
+                      title: Text(
+                        languageNames[code]!,
+                        style: AppText.bodyStrong,
+                      ),
                       trailing: selected
-                          ? Icon(Icons.check_rounded,
-                              color: AppColors.accentSoft)
+                          ? Icon(
+                              Symbols.check_rounded,
+                              color: AppColors.accentSoft,
+                            )
                           : null,
                       onTap: () {
                         state.setLang(code);
@@ -402,35 +460,32 @@ class ProfileScreen extends StatelessWidget {
 
   Widget _section(BuildContext context, String key) {
     return Padding(
-      padding: const EdgeInsets.only(top: 26, bottom: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(t(context, key).toUpperCase(),
-              style: AppText.label.copyWith(
-                  fontSize: 11.5,
-                  letterSpacing: 1.2,
-                  color: AppColors.textFaint)),
-          const SizedBox(height: 4),
-          Container(height: 1, color: AppColors.borderSoft),
-        ],
-      ),
+      padding: const EdgeInsets.fromLTRB(4, 26, 4, 14),
+      child: Text(t(context, key), style: AppText.sectionHeading),
     );
   }
 
-  Widget _row(BuildContext context, IconData icon, String label,
-      VoidCallback onTap) {
+  Widget _row(
+    BuildContext context,
+    IconData icon,
+    String label,
+    VoidCallback onTap,
+  ) {
     return _rowBase(
       icon: icon,
       label: label,
       onTap: onTap,
-      trailing:
-          Icon(Icons.chevron_right_rounded, color: AppColors.textFaint),
+      trailing: Icon(Symbols.chevron_right_rounded, color: AppColors.textFaint),
     );
   }
 
-  Widget _toggleRow(BuildContext context, IconData icon, String label,
-      bool value, ValueChanged<bool>? onChanged) {
+  Widget _toggleRow(
+    BuildContext context,
+    IconData icon,
+    String label,
+    bool value,
+    ValueChanged<bool>? onChanged,
+  ) {
     return _rowBase(
       icon: icon,
       label: label,
@@ -439,11 +494,7 @@ class ProfileScreen extends StatelessWidget {
           : () {
               onChanged(!value);
             },
-      trailing: Switch(
-        value: value,
-        onChanged: onChanged,
-        activeColor: AppColors.accentSoft,
-      ),
+      trailing: Switch(value: value, onChanged: onChanged),
     );
   }
 
@@ -453,14 +504,15 @@ class ProfileScreen extends StatelessWidget {
     required VoidCallback? onTap,
     required Widget trailing,
   }) {
-    return ListTile(
-      leading: Icon(icon, color: AppColors.accentSoft, size: 22),
-      title: Text(label, style: AppText.cardTitle),
-      trailing: trailing,
-      onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: GlassRow(
+        disc: true,
+        icon: icon,
+        label: label,
+        onTap: onTap,
+        trailing: trailing,
+      ),
     );
   }
-
 }

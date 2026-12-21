@@ -1,7 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:image_picker/image_picker.dart';
+
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
@@ -51,10 +53,18 @@ class _ScanScreenState extends State<ScanScreen> {
     });
     _tick();
     await Future<void>.delayed(const Duration(milliseconds: 1400));
-    final analysis = await AiService.instance.analyzeImageSmart(
-            _imagePath, file.name, 'camera scan', AppScope.of(context)) ??
-        await AiService.instance.provider.analyzeImage(file.name,
-            hint: 'camera scan');
+    if (!mounted) return;
+    final analysis =
+        await AiService.instance.analyzeImageSmart(
+          _imagePath,
+          file.name,
+          'camera scan',
+          AppScope.of(context),
+        ) ??
+        await AiService.instance.provider.analyzeImage(
+          file.name,
+          hint: 'camera scan',
+        );
     if (!mounted) return;
     setState(() {
       _analysis = analysis;
@@ -91,7 +101,7 @@ class _ScanScreenState extends State<ScanScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlowScaffold(
       body: SafeArea(
         bottom: false,
         child: Padding(
@@ -100,25 +110,18 @@ class _ScanScreenState extends State<ScanScreen> {
             children: [
               Row(
                 children: [
-                  GestureDetector(
+                  CircleButton(
+                    icon: Symbols.arrow_back_rounded,
                     onTap: () => Navigator.pop(context),
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.borderSoft),
-                        color: AppColors.surface.withOpacity(0.5),
-                      ),
-                      child: Icon(Icons.arrow_back_rounded,
-                          size: 22, color: AppColors.textSecondary),
-                    ),
                   ),
                   Expanded(
-                    child: Text(t(context, 'scanTitle'),
-                        textAlign: TextAlign.center,
-                        style: AppText.sectionHeading),
+                    child: Text(
+                      t(context, 'scanTitle'),
+                      textAlign: TextAlign.center,
+                      style: AppText.sectionHeading,
+                    ),
                   ),
-                  const SizedBox(width: 46),
+                  const SizedBox(width: CircleButton.defaultSize),
                 ],
               ),
               const SizedBox(height: 24),
@@ -128,14 +131,14 @@ class _ScanScreenState extends State<ScanScreen> {
                 const Spacer(),
                 PrimaryButton(
                   label: t(context, 'scanPhotoDoc'),
-                  icon: Icons.document_scanner_outlined,
+                  icon: Symbols.document_scanner_rounded,
                   onTap: () => _startScan(ImageSource.camera),
                 ),
                 const SizedBox(height: 12),
                 PrimaryButton(
                   label: t(context, 'chooseFromGallery'),
-                  icon: Icons.photo_library_outlined,
-                  gradient: false,
+                  icon: Symbols.photo_library_rounded,
+                  solid: false,
                   onTap: () => _startScan(ImageSource.gallery),
                 ),
                 const SizedBox(height: 12),
@@ -156,14 +159,14 @@ class _ScanScreenState extends State<ScanScreen> {
                       const SizedBox(height: 20),
                       PrimaryButton(
                         label: t(context, 'saveToLibrary'),
-                        icon: Icons.check_rounded,
+                        icon: Symbols.check_rounded,
                         onTap: _saveResult,
                       ),
                       const SizedBox(height: 10),
                       PrimaryButton(
                         label: t(context, 'discard'),
-                        icon: Icons.close_rounded,
-                        gradient: false,
+                        icon: Symbols.close_rounded,
+                        solid: false,
                         onTap: () => setState(() => _stage = 0),
                       ),
                     ],
@@ -180,18 +183,9 @@ class _ScanScreenState extends State<ScanScreen> {
   Widget _scanHero() {
     return Column(
       children: [
-        Container(
-          width: 110,
-          height: 110,
-          decoration: BoxDecoration(
-            gradient: AppColors.aiGradient,
-            borderRadius: BorderRadius.circular(32),
-            ),
-          child: const Icon(Icons.document_scanner_outlined,
-              color: Colors.white, size: 46),
-        ),
+        const HeroOrb(icon: Symbols.document_scanner_rounded, size: 148),
         const SizedBox(height: 26),
-        Text('Screenshot Organizer', style: AppText.pageTitle.copyWith(fontSize: 22)),
+        Text('Screenshot Organizer', style: AppText.pageTitle),
         const SizedBox(height: 8),
         Text(
           'Point at a ticket, receipt or document.\nAI turns it into searchable information.',
@@ -216,8 +210,11 @@ class _ScanScreenState extends State<ScanScreen> {
                 strokeWidth: 4,
               ),
             ),
-            Icon(Icons.auto_awesome,
-                color: AppColors.accentSoft, size: 34),
+            Icon(
+              Symbols.auto_awesome_rounded,
+              color: AppColors.accentSoft,
+              size: 34,
+            ),
           ],
         ),
         const SizedBox(height: 24),
@@ -241,19 +238,24 @@ class _ScanScreenState extends State<ScanScreen> {
         children: [
           if (_imagePath != null)
             ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: Image.file(File(_imagePath!),
-                  cacheWidth: 720,
-                  height: 140,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+              borderRadius: BorderRadius.circular(20),
+              child: Image.file(
+                File(_imagePath!),
+                cacheWidth: 720,
+                height: 180,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
             ),
           if (_imagePath != null) const SizedBox(height: 14),
           Row(
             children: [
-              Icon(Icons.auto_awesome,
-                  color: AppColors.accentSoft, size: 18),
+              Icon(
+                Symbols.auto_awesome_rounded,
+                color: AppColors.accentSoft,
+                size: 18,
+              ),
               const SizedBox(width: 8),
               Text(t(context, 'aiAnalysis'), style: AppText.cardTitle),
             ],
@@ -275,8 +277,7 @@ class _ScanScreenState extends State<ScanScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('•  ',
-                      style: TextStyle(color: AppColors.accentSoft)),
+                  Text('•  ', style: TextStyle(color: AppColors.accentSoft)),
                   Expanded(child: Text(k, style: AppText.bodyStrong)),
                 ],
               ),

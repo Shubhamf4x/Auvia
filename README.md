@@ -24,8 +24,8 @@ quick notes — into a searchable, organized library. Every item you import is r
 by an AI vision pipeline that titles it, categorizes it and extracts the important
 details, so you never have to scroll through your gallery looking for one bill again.
 
-Everything is stored **locally on your device**. There is no account, no sign-up,
-no cloud, no tracking.
+Everything you save is stored **locally on your device**. Signing in is optional,
+and your notes and files are never uploaded to your account.
 
 ## Features
 
@@ -78,9 +78,12 @@ are simplified, and older `.doc`, `.xls` and `.ppt` files are not supported.
 - 20 languages with full RTL support (Arabic, Urdu, Hebrew, and more)
 - Custom profile name and avatar
 
+### Account
+- Sign in with Google, or with an email address and password
+- Email confirmation, password reset, sign-out and account deletion in the app
+- Optional: "Continue without an account" keeps every feature
+
 ### Security
-- **App Lock** with biometric unlock (fingerprint / face) — re-locks when the app
-  leaves the foreground
 - AI credentials stored in Android **Keystore-backed encrypted storage**
 - **Backups disabled** — notes, documents and AI history never leave the device
   through Android backup or device transfer
@@ -120,7 +123,8 @@ Imported images are copied out of the OS cache into app-owned storage.
 On failure, the service walks a verified fallback list, then a keyless endpoint,
 and finally local heuristics — so the app stays usable with no network at all.
 
-**Security model.** No account, no cloud, no telemetry. The Android manifest
+**Security model.** Accounts use Firebase Authentication, so the app never stores
+a password. Notes and files are not linked to the account or uploaded. The Android manifest
 disables all backups, network security config forbids plaintext traffic, and the
 AI key lives in Keystore-backed encrypted storage, never in plaintext prefs.
 
@@ -133,7 +137,7 @@ AI key lives in Keystore-backed encrypted storage, never in plaintext prefs.
 | Persistence | `shared_preferences`, `flutter_secure_storage`, `path_provider` |
 | AI | OpenRouter-compatible chat API, multimodal vision, keyless fallback |
 | Media | `image_picker` (camera / gallery), app-owned file storage |
-| Auth (device) | `local_auth` biometrics |
+| Accounts | Firebase Authentication, `google_sign_in` |
 | Localization | 20 locales via `flutter_localizations` |
 | Android | R8, resource shrinking, Dart obfuscation, Network Security Config |
 
@@ -142,7 +146,7 @@ AI key lives in Keystore-backed encrypted storage, never in plaintext prefs.
 ```
 lib/
 ├── main.dart                  # Entry point, global error handlers
-├── app.dart                   # Root widget, routing, lifecycle, lock gate
+├── app.dart                   # Root widget, routing, sign-in gate
 ├── core/
 │   ├── theme.dart             # Light and Dark palettes + typography
 │   ├── l10n.dart              # 20-language translation maps
@@ -154,10 +158,12 @@ lib/
 │   └── scope.dart             # InheritedWidget state access
 ├── services/
 │   ├── convert/               # File conversion: readers, writers, formats
+│   ├── auth_service.dart      # Accounts: Google and email sign-in
 │   ├── update_service.dart    # GitHub release check
 │   └── ai_service.dart        # Provider abstraction, fallback chain, vision
 ├── features/
-│   ├── shell/                 # Bottom nav, drawer, lock screen
+│   ├── account/               # Sign-in screen, account settings
+│   ├── shell/                 # Bottom nav, drawer
 │   ├── home/                  # Dashboard, recent activity
 │   ├── ai/                    # AI chat
 │   ├── library/               # Categories, item/document detail
@@ -167,7 +173,7 @@ lib/
 │   ├── reminders/             # Reminder list + creation
 │   ├── screenshots/           # Scan + upload flows
 │   ├── search/                # Global search
-│   └── profile/               # Profile, themes, languages, security
+│   └── profile/               # Profile, themes, languages
 └── widgets/                   # Reusable cards, bars, buttons, sheets
 ```
 
@@ -218,6 +224,22 @@ flutter build apk --release --dart-define-from-file=config/auvia.local.json
 You can also change the AI quality profile in-app under **Profile → AI Connection**
 (Best quality / Fastest / Balanced / Lightweight — all free tiers).
 
+### Sign-in
+
+Without a Firebase config the app still builds, and sign-in stays hidden. To turn
+it on:
+
+1. Create a project at <https://console.firebase.google.com>.
+2. Add an Android app with the package name `com.auvia.app`, plus the SHA-1 and
+   SHA-256 fingerprints of the signing key.
+3. Under **Authentication → Sign-in method**, enable **Google** and
+   **Email/Password**.
+4. Download `google-services.json` to `android/app/` (gitignored). Download it after
+   step 3, because that step adds the Google client to the file.
+
+An app published on Google Play is signed by Google, so also add the fingerprints
+from **Play Console → App integrity**.
+
 ### Publish an update
 
 **Profile → Check for updates** compares the installed version with the latest
@@ -242,7 +264,9 @@ the update check, because Play does not allow apps to update themselves.
 
 ## Privacy
 
-Auvia collects nothing. Notes, documents, AI conversations and images stay on the
+If you sign in, Firebase Authentication (Google) stores your email address, name and
+sign-in times. You can delete the account under **Profile → Delete account**.
+Everything else stays with you. Notes, documents, AI conversations and images stay on the
 device. AI requests contain only the content you choose to ask about. Checking for
 updates asks GitHub for the latest release and sends no personal data. Android
 backups and device transfers are fully disabled so private data can never be

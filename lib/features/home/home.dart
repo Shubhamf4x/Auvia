@@ -3,6 +3,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
+import '../../data/app_state.dart';
 import '../../data/scope.dart';
 import '../../widgets/common.dart';
 import '../library/item_detail.dart';
@@ -22,7 +23,8 @@ class HomeScreen extends StatelessWidget {
     return StateRefresher(
       builder: (context, state) {
         final recent = state.recentItems.take(3).toList();
-        final named = state.userName.isNotEmpty && state.userName != 'Guest';
+        final named =
+            state.userName.isNotEmpty && state.userName != AppState.guestName;
         return CustomScrollView(
           slivers: [
             SliverToBoxAdapter(

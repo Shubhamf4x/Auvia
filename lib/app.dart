@@ -10,6 +10,7 @@ import 'core/l10n.dart';
 import 'core/theme.dart';
 import 'data/app_state.dart';
 import 'data/scope.dart';
+import 'features/account/sign_in.dart';
 import 'features/ai/ai_chat.dart';
 import 'features/convert/convert.dart';
 import 'features/home/recent.dart';
@@ -21,7 +22,6 @@ import 'features/reminders/reminders_page.dart';
 import 'features/screenshots/scan.dart';
 import 'features/screenshots/upload.dart';
 import 'features/search/search.dart';
-import 'features/shell/lock_screen.dart';
 import 'features/shell/shell.dart';
 import 'features/tasks/task_new.dart';
 import 'features/tasks/tasks.dart';
@@ -60,12 +60,8 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.hidden) {
-      final s = widget.state;
-      if ((s.appLockEnabled || s.biometricsEnabled) && s.sessionUnlocked) {
-        s.lockNow();
-      }
+    if (state == AppLifecycleState.resumed) {
+      unawaited(widget.state.auth?.refresh());
     }
   }
 
@@ -147,14 +143,12 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
             ],
             home: !_ready
                 ? _splash()
-                : _LockedGate(
-                    locked:
-                        (widget.state.appLockEnabled ||
-                            widget.state.biometricsEnabled) &&
-                        !widget.state.sessionUnlocked,
-                  ),
+                : widget.state.needsSignIn
+                ? const SignInScreen()
+                : const MainShell(),
             routes: {
               '/shell': (_) => const MainShell(),
+              '/sign-in': (_) => const SignInScreen(),
               '/ai': (_) => const AiChatScreen(),
               '/ai-focus': (ctx) {
                 final arg = ModalRoute.of(ctx)?.settings.arguments;
@@ -213,15 +207,5 @@ class AiFocusScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AiChatScreen(initialPrompt: prompt);
-  }
-}
-
-class _LockedGate extends StatelessWidget {
-  final bool locked;
-  const _LockedGate({required this.locked});
-
-  @override
-  Widget build(BuildContext context) {
-    return locked ? LockScreen() : MainShell();
   }
 }

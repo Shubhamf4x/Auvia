@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:local_auth/local_auth.dart';
 
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
@@ -12,6 +11,7 @@ import '../../data/scope.dart';
 import '../../services/update_service.dart';
 import '../../widgets/ai_settings.dart';
 import '../../widgets/common.dart';
+import '../account/account_section.dart';
 import 'update_tile.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -106,25 +106,7 @@ class ProfileScreen extends StatelessWidget {
               ),
               if (UpdateService.isSupported) const UpdateTile(),
 
-              _section(context, 'security'),
-              _toggleRow(
-                context,
-                Symbols.lock_rounded,
-                t(context, 'appLock'),
-                state.appLockEnabled,
-                (v) async {
-                  await state.setAppLock(v);
-                  if (v) state.lockNow();
-                },
-              ),
-              _toggleRow(
-                context,
-                Symbols.fingerprint_rounded,
-                t(context, 'biometrics'),
-                state.biometricsEnabled,
-                (v) => _toggleBiometrics(context, state, v),
-              ),
-
+              if (state.auth != null) const AccountSection(),
               const SizedBox(height: 24),
               const Center(child: AppVersionLabel()),
             ],
@@ -141,44 +123,6 @@ class ProfileScreen extends StatelessWidget {
         style: AppText.pageTitle.copyWith(fontSize: 32, color: Colors.white),
       ),
     );
-  }
-
-  Future<void> _toggleBiometrics(
-    BuildContext context,
-    AppState state,
-    bool want,
-  ) async {
-    if (!want) {
-      await state.setBiometrics(false);
-      return;
-    }
-    try {
-      final localAuth = LocalAuthentication();
-      final ok = await localAuth.authenticate(
-        localizedReason: 'Verify your biometrics to enable App Lock',
-        options: const AuthenticationOptions(biometricOnly: true),
-      );
-      if (ok) {
-        await state.setBiometrics(true);
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('${t(context, 'biometrics')} ✓')),
-          );
-        }
-      } else {
-        if (context.mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(t(context, 'verifyIdentity'))));
-        }
-      }
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(t(context, 'verifyIdentity'))));
-      }
-    }
   }
 
   Future<void> _editProfile(BuildContext context) async {
@@ -451,39 +395,6 @@ class ProfileScreen extends StatelessWidget {
     String label,
     VoidCallback onTap,
   ) {
-    return _rowBase(
-      icon: icon,
-      label: label,
-      onTap: onTap,
-      trailing: Icon(Symbols.chevron_right_rounded, color: AppColors.textFaint),
-    );
-  }
-
-  Widget _toggleRow(
-    BuildContext context,
-    IconData icon,
-    String label,
-    bool value,
-    ValueChanged<bool>? onChanged,
-  ) {
-    return _rowBase(
-      icon: icon,
-      label: label,
-      onTap: onChanged == null
-          ? null
-          : () {
-              onChanged(!value);
-            },
-      trailing: Switch(value: value, onChanged: onChanged),
-    );
-  }
-
-  Widget _rowBase({
-    required IconData icon,
-    required String label,
-    required VoidCallback? onTap,
-    required Widget trailing,
-  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: GlassRow(
@@ -491,7 +402,10 @@ class ProfileScreen extends StatelessWidget {
         icon: icon,
         label: label,
         onTap: onTap,
-        trailing: trailing,
+        trailing: Icon(
+          Symbols.chevron_right_rounded,
+          color: AppColors.textFaint,
+        ),
       ),
     );
   }

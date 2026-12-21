@@ -117,6 +117,7 @@ void main() {
     ('/task-new', null),
     ('/search', null),
     ('/convert', null),
+    ('/sign-in', null),
     ('/recent', null),
     ('/document', 'note'),
     ('/category', ItemType.note),

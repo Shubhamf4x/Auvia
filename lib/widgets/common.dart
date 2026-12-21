@@ -554,6 +554,7 @@ class PrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
   final IconData? icon;
+  final Widget? leading;
 
   final bool solid;
 
@@ -562,6 +563,7 @@ class PrimaryButton extends StatelessWidget {
     required this.label,
     this.onTap,
     this.icon,
+    this.leading,
     this.solid = true,
   });
 
@@ -585,6 +587,7 @@ class PrimaryButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (leading != null) ...[leading!, const SizedBox(width: 10)],
                 if (icon != null) ...[
                   Icon(icon, size: 20, color: fg),
                   const SizedBox(width: 8),

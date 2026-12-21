@@ -146,7 +146,6 @@ void main() {
       engine = _FakeEngine();
       state = AppState(ai: engine);
       await state.load();
-      await state.setAiAllowed(true);
     });
 
     test('sends the text of the matching document', () async {
@@ -230,14 +229,14 @@ void main() {
     });
 
     test('a scan never invents details without the AI', () async {
-      await state.setAiAllowed(false);
+      engine.failure = AiFailure.noInternet;
       final result = await scan('CITY POWER\nTotal due 2,090.40\nThank you');
       expect(result.title, 'CITY POWER');
       expect(result.category, 'Bills');
       expect(result.keyInfo, ['Total due 2,090.40']);
       expect((await scan('')).keyInfo, isEmpty);
 
-      await state.setAiAllowed(true);
+      engine.failure = null;
       engine.reply = 'Sorry, I cannot do that.';
       expect((await scan('Hello there')).title, 'Hello there');
       engine.failure = AiFailure.failed;
@@ -251,7 +250,6 @@ void main() {
       String route, {
       Object? arguments,
       String language = 'en',
-      bool allowed = false,
       Size size = const Size(400, 860),
       double textScale = 1,
       List<LifeItem> items = const [],
@@ -260,7 +258,6 @@ void main() {
         'alu_migrated_v2': true,
         'alu_notif_asked': true,
         'alu_lang': language,
-        'alu_dahl_allowed': allowed,
         'alu_items': jsonEncode([for (final item in items) item.toJson()]),
       });
       tester.view
@@ -288,25 +285,16 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('nothing is sent until AI is turned on', (tester) async {
+    testWidgets('AI answers right away', (tester) async {
       final (state, engine) = await open(tester, '/ai');
       await tap(tester, 'Which bills are due soon?');
-      expect(engine.requests, isEmpty);
-      await tap(tester, 'Turn on AI');
-      expect(find.textContaining('Dahl'), findsOneWidget);
-      expect(engine.requests, isEmpty);
-      await tap(tester, 'Turn on AI');
       expect(find.text('It is due on 14 December.'), findsOneWidget);
       expect(engine.requests, hasLength(1));
-
-      await tester.tap(find.byType(CircleButton).at(2));
-      await tester.pumpAndSettle();
-      await tap(tester, 'Turn off AI');
-      expect(state.aiEngine, isNull);
+      expect(state.messages, hasLength(2));
     });
 
     testWidgets('a failed answer can be tried again', (tester) async {
-      final (state, engine) = await open(tester, '/ai', allowed: true);
+      final (state, engine) = await open(tester, '/ai');
       engine.failure = AiFailure.busy;
       await tap(tester, 'Which bills are due soon?');
       expect(find.textContaining('limit is reached'), findsOneWidget);
@@ -325,7 +313,6 @@ void main() {
         '/document',
         arguments: 'Lease',
         language: 'de',
-        allowed: true,
         items: [_item('Lease', 'Notice is 60 days.')],
       );
       final button = find.byType(PrimaryButton).first;
@@ -340,7 +327,9 @@ void main() {
     });
 
     for (final language in ['en', 'de', 'ar', 'ta', 'ru']) {
-      testWidgets('AI consent fits a small phone ($language)', (tester) async {
+      testWidgets('AI privacy text fits a small phone ($language)', (
+        tester,
+      ) async {
         await open(
           tester,
           '/ai',

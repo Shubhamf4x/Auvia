@@ -12,7 +12,7 @@ import '../../data/app_state.dart';
 import '../../data/scope.dart';
 import '../../services/ai/ai_engine.dart';
 import '../../services/ai/assistant.dart';
-import '../../widgets/ai_settings.dart';
+import '../../widgets/ai_info.dart';
 import '../../widgets/common.dart';
 
 void openItem(BuildContext context, LifeItem item) {
@@ -61,10 +61,6 @@ class _DetailBodyState extends State<_DetailBody> {
 
   Future<void> _run(DocumentAction action) async {
     final state = AppScope.of(context);
-    if (state.aiEngine == null) {
-      await showAiSettingsSheet(context);
-      if (!mounted || state.aiEngine == null) return;
-    }
     final item = widget.item;
     if (item.content.trim().isEmpty) {
       return setState(() => _aiResult = t(context, 'noText'));
@@ -569,9 +565,8 @@ class CategoryScreen extends StatelessWidget {
     return StateRefresher(
       builder: (context, state) {
         final list = isCustom
-            ? state.items.where((i) => i.category == customName).toList()
+            ? state.itemsInCategory(customName)
             : state.itemsOfType(filter);
-        list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
         return GlowScaffold(
           body: SafeArea(
             bottom: false,

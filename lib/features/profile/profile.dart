@@ -6,11 +6,12 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
-import '../../data/app_state.dart';
 import '../../data/scope.dart';
 import '../../services/update_service.dart';
-import '../../widgets/ai_settings.dart';
+import '../../widgets/ai_info.dart';
 import '../../widgets/common.dart';
+import '../../widgets/theme_picker.dart';
+import '../../widgets/user_avatar.dart';
 import '../account/account_section.dart';
 import 'update_tile.dart';
 
@@ -32,33 +33,7 @@ class ProfileScreen extends StatelessWidget {
                   children: [
                     Stack(
                       children: [
-                        Container(
-                          width: 104,
-                          height: 104,
-                          decoration: BoxDecoration(
-                            gradient: state.avatarPath == null
-                                ? AppColors.aiGradient
-                                : null,
-                            color: state.avatarPath == null
-                                ? null
-                                : AppColors.surfaceAlt,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: AppColors.border,
-                              width: 2,
-                            ),
-                          ),
-                          child: ClipOval(
-                            child: state.avatarPath != null
-                                ? Image.file(
-                                    File(state.avatarPath!),
-                                    cacheWidth: 200,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) => _initial(state),
-                                  )
-                                : _initial(state),
-                          ),
-                        ),
+                        const UserAvatar(size: 104),
                         Positioned(
                           right: 0,
                           bottom: 0,
@@ -100,9 +75,9 @@ class ProfileScreen extends StatelessWidget {
               ),
               _row(
                 context,
-                Symbols.key_rounded,
-                t(context, 'aiConnectionL'),
-                () => showAiSettingsSheet(context),
+                Symbols.shield_rounded,
+                t(context, 'aiPrivacyL'),
+                () => showAiInfoSheet(context),
               ),
               if (UpdateService.isSupported) const UpdateTile(),
 
@@ -113,15 +88,6 @@ class ProfileScreen extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-
-  Widget _initial(AppState state) {
-    return Center(
-      child: Text(
-        state.userName.isEmpty ? 'A' : state.userName[0].toUpperCase(),
-        style: AppText.pageTitle.copyWith(fontSize: 32, color: Colors.white),
-      ),
     );
   }
 
@@ -254,7 +220,6 @@ class ProfileScreen extends StatelessWidget {
   }
 
   void _appearance(BuildContext context) {
-    final state = AppScope.of(context);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -268,58 +233,7 @@ class ProfileScreen extends StatelessWidget {
             children: [
               Text(t(context, 'appearance'), style: AppText.sectionHeading),
               const SizedBox(height: 10),
-              ...palettes.keys.map((key) {
-                final p = palettes[key]!;
-                final selected = state.themeKey == key;
-                return ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Container(
-                    width: 42,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: selected ? AppColors.accent : AppColors.border,
-                        width: selected ? 2 : 1,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: p.bg,
-                              borderRadius: const BorderRadius.horizontal(
-                                left: Radius.circular(7),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: p.accent,
-                              borderRadius: const BorderRadius.horizontal(
-                                right: Radius.circular(7),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  title: Text(
-                    t(context, p.isLight ? 'themeLight' : 'themeDark'),
-                    style: AppText.bodyStrong,
-                  ),
-                  trailing: selected
-                      ? Icon(Symbols.check_rounded, color: AppColors.accentSoft)
-                      : null,
-                  onTap: () {
-                    state.setTheme(key);
-                  },
-                );
-              }),
+              const ThemeGrid(),
               const SizedBox(height: 8),
             ],
           ),

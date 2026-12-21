@@ -143,7 +143,7 @@ class Assistant {
         keyInfo: [],
       );
     }
-    final engine = state.aiEngine;
+    final engine = state.ai;
     if (engine != null) {
       try {
         final reply = await engine.answer(
@@ -184,7 +184,7 @@ class Assistant {
       'Document:\n$text';
 
   AiEngine get _engine =>
-      state.aiEngine ?? (throw const AiException(AiFailure.notReady));
+      state.ai ?? (throw const AiException(AiFailure.failed));
 
   String _languageName() => _languages[state.langCode] ?? 'English';
 

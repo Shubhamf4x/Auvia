@@ -23,22 +23,22 @@ library. The phone reads the text of every document you add, and the AI titles i
 files it and pulls out the important details.
 
 Everything you save is stored **locally on your device**. An account is needed to use
-the app, and your documents are not linked to it. If you turn on AI, the text it needs
-is sent to an online AI service.
+the app, and your documents are not linked to it. The text the AI needs is sent to an
+online AI service.
 
 ## Features
 
 ### AI Assistant
 - Answers questions from the text of your documents, in the language you ask in
 - Summarizes, explains and extracts the facts of any document
-- Works online, with a daily limit per user and no download. It is off until the user
-  turns it on
+- Works online, with a daily limit per user and nothing to download or turn on
 - *"Remind me to pay the bill on Friday"* creates a reminder and *"add task submit
   application"* creates a task
 
 ### Library
 - Organized categories: Screenshots, Documents, Notes, Receipts, Tickets
-- Create your own categories; delete any category you don't use
+- All files in one place as previews or a list, with sorting and an Important filter
+- Create your own categories; remove any category you don't use, and add it back later
 - Add photos or documents directly inside any category
 - Every document has a summary, key facts and full-text search
 
@@ -73,7 +73,8 @@ are simplified, and older `.doc`, `.xls` and `.ppt` files are not supported.
 - One search across screenshots, documents, notes, tasks, reminders and metadata
 
 ### Personalization
-- Light (default) and Dark themes, applied to every screen and the launch screen
+- Seven themes: Light (default), Dark, Aurora, Midnight, Neon Purple, Emerald and
+  Electric Blue, applied to every screen at once
 - 20 languages with full RTL support (Arabic, Urdu, Hebrew, and more)
 - Custom profile name and avatar
 
@@ -146,7 +147,7 @@ lib/
 ├── main.dart                  # Entry point, global error handlers
 ├── app.dart                   # Root widget, routing, sign-in gate
 ├── core/
-│   ├── theme.dart             # Light and Dark palettes + typography
+│   ├── theme.dart             # Theme palettes + typography
 │   ├── l10n.dart              # 20-language translation maps
 │   └── fmt.dart               # Date/time formatting helpers
 ├── data/
@@ -160,8 +161,8 @@ lib/
 │   └── update_service.dart    # GitHub release check
 ├── features/
 │   ├── account/               # Welcome, log in, sign up, account settings
-│   ├── shell/                 # Bottom nav, drawer
-│   ├── home/                  # Dashboard, recent activity
+│   ├── shell/                 # Bottom nav
+│   ├── home/                  # Dashboard, menu, recent activity
 │   ├── ai/                    # AI chat
 │   ├── library/               # Categories, item/document detail
 │   ├── convert/               # File converter, results, preview
@@ -255,8 +256,9 @@ sign-in times. You can delete the account under **Profile → Delete account**.
 Your documents, notes, conversations and images are stored on the device, and text in
 photos is read there too.
 
-AI is off by default. When it is on, your questions, recent chat, tasks, reminders and
-the text of scans and related documents go through Auvia's server to Dahl. The server
+When you ask the AI something, or scan or add a document, your questions, recent chat,
+tasks, reminders and the text of scans and related documents go through Auvia's server to
+Dahl. The same information is in the app under **Profile → AI & privacy**. The server
 checks your sign-in and keeps only a daily count of your questions. Dahl runs AI models
 on computers operated by independent companies, which may be able to see the text, and
 its own [privacy policy](https://inference.dahl.global/privacy/) applies. Images are not

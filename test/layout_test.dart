@@ -80,6 +80,9 @@ void main() {
         await tester.tap(find.byTooltip(tab).last);
         await tester.pumpAndSettle();
       }
+      await tester.tap(find.byTooltip('Show menu'));
+      await tester.pumpAndSettle();
+      expect(find.text('Recent Activity'), findsWidgets);
     });
   }
 

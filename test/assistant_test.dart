@@ -54,7 +54,7 @@ void main() {
         'data: {"choices":[{"delta":{"role":"assistant","content":null}}]}\n\n'
         'data: {"choices":[{"delta":{"content":"<think>hm"}}]}\n\n'
         'data: {"choices":[{"delta":{"content":"</think>Due "}}]}\n\n'
-        'data: {"choices":[{"delta":{"content":"14 déc"}}]}\n\n'
+        'data: {"choices":[{"delta":{"content":"**14 déc**"}}]}\n\n'
         'data: {"choices":[]}\n\ndata: [DONE]\n\n';
 
     Future<(Object, List<http.Request>, List<String>)> ask(
@@ -91,6 +91,19 @@ void main() {
           {'role': 'user', 'content': 'When?'},
         ],
       });
+    });
+
+    test('asks again when an answer is cut off', () async {
+      http.Response cut() => http.Response.bytes(
+        utf8.encode(good.replaceFirst('data: [DONE]\n\n', '')),
+        200,
+      );
+      final (answer, sent, _) = await ask(
+        (number) => number == 1 ? cut() : ok(),
+      );
+      expect(answer, 'Due 14 déc');
+      expect(sent, hasLength(2));
+      expect((await ask((_) => cut())).$1, AiFailure.failed);
     });
 
     test('renews an old sign-in once', () async {

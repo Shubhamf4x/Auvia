@@ -49,6 +49,7 @@ beforeEach(() => {
   env = {
     FIREBASE_PROJECT: 'auvia-b8fbe',
     DAILY_LIMIT: '2',
+    RETRY_DELAY: '0',
     DAHL_KEY: 'secret',
     USAGE: {
       idFromName: (name) => name,
@@ -137,6 +138,12 @@ test('tries the next model, and failed answers are not counted', async () => {
     number === 1 ? new Response('', { status: 502 }) : new Response('ok');
   assert.equal(await (await chat(await token())).text(), 'ok');
   assert.notEqual(sent[0].model, sent[1].model);
+
+  sent = [];
+  answer = (number) =>
+    number < 4 ? new Response('', { status: 429 }) : new Response('ok');
+  assert.equal((await chat(await token({ sub: 'other' }))).status, 200);
+  assert.equal(sent[3].model, sent[0].model);
 
   answer = () => new Response('', { status: 402 });
   for (let i = 0; i < 3; i++) {

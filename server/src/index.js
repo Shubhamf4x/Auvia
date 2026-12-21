@@ -3,6 +3,7 @@ export { Usage } from './usage.js';
 
 const DAHL_URL = 'https://inference.dahl.global/v1/chat/completions';
 const MODELS = [
+  'MiniMaxAI/MiniMax-M2.7',
   'deepseek-ai/DeepSeek-V4-Flash-0731',
   'zai-org/GLM-5.3-Flash',
   'MiniMaxAI/MiniMax-M2.7',
@@ -11,7 +12,8 @@ const ROLES = ['system', 'user', 'assistant'];
 const MAX_MESSAGES = 12;
 const MAX_CHARACTERS = 80000;
 const MAX_REPLY_TOKENS = 4096;
-const PATIENCE = 25000;
+const PATIENCE = 12000;
+const LAST_PATIENCE = 30000;
 
 const failure = (status, code) => Response.json({ error: code }, { status });
 
@@ -29,9 +31,9 @@ function readMessages(body) {
   return messages.map(({ role, content }) => ({ role, content }));
 }
 
-async function ask(model, messages, key) {
+async function ask(model, messages, key, wait) {
   const patience = new AbortController();
-  const timer = setTimeout(() => patience.abort(), PATIENCE);
+  const timer = setTimeout(() => patience.abort(), wait);
   try {
     const response = await fetch(DAHL_URL, {
       method: 'POST',
@@ -84,8 +86,17 @@ export default {
     };
     if (!(await count(1))) return failure(429, 'limit');
 
-    for (const model of MODELS) {
-      const reply = await ask(model, messages, env.DAHL_KEY);
+    for (const [index, model] of MODELS.entries()) {
+      const last = index === MODELS.length - 1;
+      if (last) {
+        await new Promise((done) => setTimeout(done, Number(env.RETRY_DELAY)));
+      }
+      const reply = await ask(
+        model,
+        messages,
+        env.DAHL_KEY,
+        last ? LAST_PATIENCE : PATIENCE,
+      );
       if (reply) {
         return new Response(reply.body, {
           headers: {

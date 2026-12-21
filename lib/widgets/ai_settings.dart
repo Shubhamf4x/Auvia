@@ -4,156 +4,142 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../data/scope.dart';
+import '../services/ai/ai_engine.dart';
+import '../services/ai/phone_ai.dart';
 import 'common.dart';
 
-const List<({String id, String label, String desc})> freeModels = [
-  (
-    id: 'nvidia/nemotron-3-ultra-550b-a55b:free',
-    label: 'Best quality',
-    desc: 'Smartest responses',
-  ),
-  (
-    id: 'minimax/minimax-m3:free',
-    label: 'Fastest',
-    desc: 'Quick replies · reads images',
-  ),
-  (
-    id: 'nvidia/nemotron-3-super-120b-a12b:free',
-    label: 'Balanced',
-    desc: 'Speed and quality',
-  ),
-  (
-    id: 'minimax/minimax-m2.7:free',
-    label: 'Lightweight',
-    desc: 'Simple and steady',
-  ),
-];
+String aiErrorText(BuildContext context, AiFailure reason) =>
+    t(context, switch (reason) {
+      AiFailure.notReady => 'aiSetupMsg',
+      AiFailure.failed => 'aiFailed',
+    });
 
-Future<void> showAiSettingsSheet(BuildContext context) {
-  final state = AppScope.of(context);
-  String selected = state.aiModel;
+Future<void> showAiSettingsSheet(BuildContext context) => showModalBottomSheet(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  builder: (_) => const _AiSettings(),
+);
 
-  return showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setSheet) => Padding(
-        padding: EdgeInsets.only(
-          left: 20,
-          right: 20,
-          top: 20,
-          bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+class _AiSettings extends StatelessWidget {
+  const _AiSettings();
+
+  @override
+  Widget build(BuildContext context) => StateRefresher(
+    builder: (context, state) {
+      final phone = state.phoneAi;
+      return SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          24,
+          20,
+          MediaQuery.paddingOf(context).bottom + 24,
         ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      t(context, 'aiConnectionL'),
-                      style: AppText.sectionHeading,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: state.apiKey.isEmpty
-                          ? AppColors.surfaceAlt
-                          : AppColors.success.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: state.apiKey.isEmpty
-                            ? AppColors.border
-                            : AppColors.success.withValues(alpha: 0.4),
-                      ),
-                    ),
-                    child: Text(
-                      state.apiKey.isEmpty
-                          ? t(context, 'onDevice')
-                          : t(context, 'connected'),
-                      style: AppText.caption.copyWith(
-                        fontSize: 11,
-                        color: state.apiKey.isEmpty
-                            ? AppColors.textSecondary
-                            : AppColors.success,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              Text(t(context, 'models'), style: AppText.label),
-              const SizedBox(height: 8),
-              ...freeModels.map((m) {
-                final isSel = selected == m.id;
-                return GestureDetector(
-                  onTap: () => setSheet(() => selected = m.id),
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 13,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSel ? AppColors.accentDim : AppColors.card,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                        color: isSel ? AppColors.accent : AppColors.borderSoft,
-                        width: isSel ? 1.4 : 1,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          isSel
-                              ? Symbols.radio_button_checked_rounded
-                              : Symbols.radio_button_unchecked_rounded,
-                          size: 18,
-                          color: isSel
-                              ? AppColors.accentSoft
-                              : AppColors.textFaint,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(m.label, style: AppText.cardTitle),
-                              Text(
-                                m.desc,
-                                style: AppText.caption.copyWith(fontSize: 11.5),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }),
-              const SizedBox(height: 18),
-              PrimaryButton(
-                label: t(context, 'save'),
-                icon: Symbols.auto_awesome_rounded,
-                onTap: () {
-                  state.setAiConfig(model: selected);
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(SnackBar(content: Text(t(context, 'save'))));
-                },
-              ),
-            ],
-          ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(t(context, 'aiAssistant'), style: AppText.pageTitle),
+            const SizedBox(height: 6),
+            Text(t(context, 'aiSetupMsg'), style: AppText.body),
+            const SizedBox(height: 18),
+            if (phone != null) _PhoneOption(phone: phone),
+          ],
         ),
-      ),
+      );
+    },
+  );
+}
+
+class _PhoneOption extends StatelessWidget {
+  final PhoneAi phone;
+  const _PhoneOption({required this.phone});
+
+  @override
+  Widget build(BuildContext context) {
+    final status = phone.status;
+    final size = '${(phone.downloadBytes / 1e6).round()} MB';
+    final message = switch (status) {
+      PhoneAiStatus.unsupported => t(context, 'aiUnsupported'),
+      PhoneAiStatus.crashed => t(context, 'aiCrashed'),
+      _ when phone.downloadFailed => t(context, 'updateNoNetwork'),
+      _ => t(context, 'aiPhoneMsg').replaceFirst('{size}', size),
+    };
+    return _Option(
+      icon: Symbols.smartphone_rounded,
+      title: t(context, 'aiPhone'),
+      message: message,
+      active: status == PhoneAiStatus.ready,
+      action: switch (status) {
+        PhoneAiStatus.checking || PhoneAiStatus.unsupported => null,
+        PhoneAiStatus.missing => PrimaryButton(
+          label: '${t(context, 'downloadUpdate')} · $size',
+          icon: Symbols.download_rounded,
+          onTap: phone.download,
+        ),
+        PhoneAiStatus.downloading => Column(
+          children: [
+            LinearProgressIndicator(
+              value: phone.progress / 100,
+              color: AppColors.accent,
+              backgroundColor: AppColors.surfaceAlt,
+              minHeight: 6,
+              borderRadius: BorderRadius.circular(3),
+            ),
+            const SizedBox(height: 10),
+            PrimaryButton(
+              label: '${t(context, 'cancel')} · ${phone.progress}%',
+              solid: false,
+              onTap: phone.cancelDownload,
+            ),
+          ],
+        ),
+        PhoneAiStatus.ready || PhoneAiStatus.crashed => PrimaryButton(
+          label: t(context, 'aiRemove'),
+          solid: false,
+          onTap: phone.remove,
+        ),
+      },
+    );
+  }
+}
+
+class _Option extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String message;
+  final bool active;
+  final Widget? action;
+
+  const _Option({
+    required this.icon,
+    required this.title,
+    required this.message,
+    required this.active,
+    required this.action,
+  });
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 22, color: AppColors.accentSoft),
+            const SizedBox(width: 12),
+            Expanded(child: Text(title, style: AppText.cardTitle)),
+            if (active)
+              Text(
+                t(context, 'aiReady'),
+                style: AppText.label.copyWith(color: AppColors.success),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(message, style: AppText.body),
+        if (action != null) ...[const SizedBox(height: 14), action!],
+      ],
     ),
   );
 }

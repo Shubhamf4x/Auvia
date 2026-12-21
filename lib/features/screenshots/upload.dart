@@ -8,7 +8,7 @@ import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/scope.dart';
-import '../../services/ai_service.dart';
+import '../../services/ai/assistant.dart';
 import '../../widgets/common.dart';
 
 class UploadScreen extends StatefulWidget {
@@ -45,19 +45,7 @@ class _UploadScreenState extends State<UploadScreen> {
       _stage = 1;
       _imagePath = persisted;
     });
-    await Future<void>.delayed(const Duration(milliseconds: 1100));
-    if (!mounted) return;
-    final analysis =
-        await AiService.instance.analyzeImageSmart(
-          x.path,
-          x.name,
-          'gallery upload',
-          AppScope.of(context),
-        ) ??
-        await AiService.instance.provider.analyzeImage(
-          x.name,
-          hint: 'gallery upload',
-        );
+    final analysis = await Assistant(AppScope.of(context)).scan(persisted!);
     if (!mounted) return;
     setState(() {
       _analysis = analysis;
@@ -120,7 +108,7 @@ class _UploadScreenState extends State<UploadScreen> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Import a screenshot, receipt or document. AI will analyze it and file it into your library.',
+                  t(context, 'chooseImageHint'),
                   style: AppText.caption,
                   textAlign: TextAlign.center,
                 ),
@@ -165,7 +153,7 @@ class _UploadScreenState extends State<UploadScreen> {
         Text(t(context, 'importToLibrary'), style: AppText.pageTitle),
         const SizedBox(height: 8),
         Text(
-          'Bring in images from your gallery.\nAI reads, titles and categorizes them.',
+          t(context, 'signInMsg'),
           textAlign: TextAlign.center,
           style: AppText.body,
         ),
@@ -196,7 +184,7 @@ class _UploadScreenState extends State<UploadScreen> {
         ),
         const SizedBox(height: 24),
         Text(
-          'Analyzing with ${AiService.instance.providerName}...',
+          t(context, 'readingDoc'),
           style: AppText.bodyStrong.copyWith(color: AppColors.accentSoft),
         ),
       ],
@@ -236,14 +224,19 @@ class _UploadScreenState extends State<UploadScreen> {
           const SizedBox(height: 14),
           Text(a.title, style: AppText.pageTitle.copyWith(fontSize: 20)),
           const SizedBox(height: 4),
-          Text('Category: ${a.category}', style: AppText.caption),
+          Text(a.category, style: AppText.caption),
           const Divider(height: 28),
           Text(t(context, 'extractedText'), style: AppText.label),
           const SizedBox(height: 6),
-          Text(a.extractedText, style: AppText.body),
-          const SizedBox(height: 12),
-          Text(t(context, 'importantInfo'), style: AppText.label),
-          const SizedBox(height: 6),
+          Text(
+            a.extractedText.isEmpty ? t(context, 'noText') : a.extractedText,
+            style: AppText.body,
+          ),
+          if (a.keyInfo.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(t(context, 'importantInfo'), style: AppText.label),
+            const SizedBox(height: 6),
+          ],
           ...a.keyInfo.map(
             (k) => Padding(
               padding: const EdgeInsets.only(bottom: 5),

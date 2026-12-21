@@ -3,7 +3,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
-import '../../data/scope.dart';
 import '../../widgets/common.dart';
 import 'auth_frame.dart';
 
@@ -84,11 +83,6 @@ class WelcomeScreen extends StatelessWidget {
                                 Navigator.pushNamed(context, '/sign-up'),
                           ),
                           const SizedBox(height: 14),
-                          if (!canPop)
-                            TextButton(
-                              onPressed: AppScope.of(context).skipSignIn,
-                              child: Text(t(context, 'skipSignIn')),
-                            ),
                           TextButton(
                             onPressed: () => launchUrl(
                               _privacyPolicy,

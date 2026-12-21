@@ -1,11 +1,8 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
-import '../../data/app_state.dart';
 import '../../data/scope.dart';
 import '../../widgets/common.dart';
 import '../library/item_detail.dart';
@@ -41,7 +38,12 @@ class HomeScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        _Avatar(state: state),
+                        CircleButton(
+                          icon: Symbols.menu_rounded,
+                          tooltip: MaterialLocalizations.of(context)
+                              .openAppDrawerTooltip,
+                          onTap: () => Scaffold.of(context).openDrawer(),
+                        ),
                         const Spacer(),
                         CircleButton(
                           icon: Symbols.search_rounded,
@@ -117,6 +119,42 @@ class HomeScreen extends StatelessWidget {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 10),
+                    AppCard(
+                      onTap: () => Navigator.pushNamed(context, '/convert'),
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        children: [
+                          const IconDisc(
+                            icon: Symbols.swap_horiz_rounded,
+                            size: 48,
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  t(context, 'convertT'),
+                                  style: AppText.cardTitle,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  t(context, 'convertHint'),
+                                  style: AppText.caption,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            Symbols.chevron_right_rounded,
+                            color: AppColors.textFaint,
+                          ),
+                        ],
+                      ),
+                    ),
                     SectionHeader(
                       t(context, 'recentActivity'),
                       action: t(context, 'seeAll'),
@@ -169,40 +207,6 @@ class HomeScreen extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Avatar extends StatelessWidget {
-  final AppState state;
-  const _Avatar({required this.state});
-
-  @override
-  Widget build(BuildContext context) {
-    final menuLabel = MaterialLocalizations.of(context).openAppDrawerTooltip;
-    if (state.avatarPath == null) {
-      return CircleButton(
-        icon: Symbols.menu_rounded,
-        tooltip: menuLabel,
-        onTap: () => Scaffold.of(context).openDrawer(),
-      );
-    }
-    return Tooltip(
-      message: menuLabel,
-      child: GestureDetector(
-        onTap: () => Scaffold.of(context).openDrawer(),
-        child: ClipOval(
-          child: Image.file(
-            File(state.avatarPath!),
-            width: CircleButton.defaultSize,
-            height: CircleButton.defaultSize,
-            cacheWidth: 160,
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) =>
-                const IconDisc(icon: Symbols.menu_rounded, size: 48),
-          ),
         ),
       ),
     );

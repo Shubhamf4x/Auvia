@@ -9,11 +9,11 @@ import 'core/theme.dart';
 import 'data/app_state.dart';
 import 'data/scope.dart';
 import 'features/ai/ai_chat.dart';
+import 'features/convert/convert.dart';
 import 'features/home/recent.dart';
 import 'features/library/item_detail.dart';
 import 'features/library/library.dart';
 import 'features/notes/notes.dart';
-import 'features/profile/profile.dart';
 import 'features/reminders/reminder_new.dart';
 import 'features/reminders/reminders_page.dart';
 import 'features/screenshots/scan.dart';
@@ -144,7 +144,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
               '/upload': (_) => const UploadScreen(),
               '/task-new': (_) => const TaskNewScreen(),
               '/search': (_) => const SearchScreen(),
-              '/profile': (_) => const ProfileScreen(),
+              '/convert': (_) => const ConvertScreen(),
               '/recent': (_) => const RecentScreen(),
               '/document': (ctx) {
                 final id = ModalRoute.of(ctx)?.settings.arguments as String;

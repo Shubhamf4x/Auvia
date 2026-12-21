@@ -20,7 +20,7 @@ class RecentScreen extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
               children: [
-                TopBar(title: t(context, 'recentActivity'), showProfile: false),
+                TopBar(title: t(context, 'recentActivity')),
                 const SizedBox(height: 10),
                 if (items.isEmpty)
                   EmptyState(

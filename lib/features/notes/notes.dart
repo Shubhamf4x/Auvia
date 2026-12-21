@@ -103,10 +103,7 @@ class _NotesScreenState extends State<NotesScreen> {
                               ),
                             ],
                           )
-                        : TopBar(
-                            title: t(context, 'notesL'),
-                            showProfile: false,
-                          ),
+                        : TopBar(title: t(context, 'notesL')),
                     const SizedBox(height: 10),
                     if (!_selectMode)
                       GlassRow(

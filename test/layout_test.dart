@@ -78,7 +78,7 @@ void main() {
       tester,
     ) async {
       await start(tester, theme: theme, textScale: scale);
-      for (final tab in ['Library', 'AI', 'Tasks', 'Home']) {
+      for (final tab in ['Library', 'AI', 'Tasks', 'Profile', 'Home']) {
         await tester.tap(find.byTooltip(tab).last);
         await tester.pumpAndSettle();
       }
@@ -101,7 +101,7 @@ void main() {
       ('/scan', null),
       ('/upload', null),
       ('/search', null),
-      ('/profile', null),
+      ('/convert', null),
       ('/recent', null),
       ('/library-page', null),
       ('/tasks-page', null),
@@ -126,5 +126,17 @@ void main() {
     await tester.tap(find.byTooltip('Delete').first);
     await tester.pumpAndSettle();
     expect(state.tasks.length, 2);
+  });
+
+  testWidgets('back returns to Home before leaving the app', (tester) async {
+    await start(tester);
+    await tester.tap(find.byTooltip('Profile').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Appearance'), findsOneWidget);
+
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.text('Appearance'), findsNothing);
+    expect(find.text('Quick Actions'), findsOneWidget);
   });
 }

@@ -8,7 +8,7 @@ import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/scope.dart';
-import '../../services/ai_service.dart';
+import '../../services/ai/assistant.dart';
 import '../../widgets/common.dart';
 
 class ScanScreen extends StatefulWidget {
@@ -22,13 +22,6 @@ class _ScanScreenState extends State<ScanScreen> {
   int _stage = 0;
   String? _imagePath;
   ScanAnalysis? _analysis;
-  static const _stageTexts = [
-    'Reading image...',
-    'Extracting text (OCR)...',
-    'Understanding content...',
-    'Categorizing...',
-  ];
-  int _stageText = 0;
 
   Future<void> _startScan(ImageSource source) async {
     if (_stage == 1) return;
@@ -40,46 +33,20 @@ class _ScanScreenState extends State<ScanScreen> {
       picked = null;
     }
     if (!mounted) return;
-    if (picked == null && source == ImageSource.gallery) return;
-    final file = picked ?? XFile('demo');
-    final persisted = file.path == 'demo'
-        ? null
-        : await AppScope.of(context).persistImage(file.path);
+    if (picked == null) return;
+    final state = AppScope.of(context);
+    final path = await state.persistImage(picked.path);
     if (!mounted) return;
     setState(() {
       _stage = 1;
-      _imagePath = persisted;
-      _stageText = 0;
+      _imagePath = path;
     });
-    _tick();
-    await Future<void>.delayed(const Duration(milliseconds: 1400));
-    if (!mounted) return;
-    final analysis =
-        await AiService.instance.analyzeImageSmart(
-          _imagePath,
-          file.name,
-          'camera scan',
-          AppScope.of(context),
-        ) ??
-        await AiService.instance.provider.analyzeImage(
-          file.name,
-          hint: 'camera scan',
-        );
+    final analysis = await Assistant(state).scan(path!);
     if (!mounted) return;
     setState(() {
       _analysis = analysis;
       _stage = 2;
     });
-  }
-
-  void _tick() async {
-    while (mounted && _stage == 1) {
-      await Future<void>.delayed(const Duration(milliseconds: 350));
-      if (!mounted) return;
-      setState(() {
-        _stageText = (_stageText + 1) % _stageTexts.length;
-      });
-    }
   }
 
   void _saveResult() {
@@ -185,10 +152,14 @@ class _ScanScreenState extends State<ScanScreen> {
       children: [
         const HeroOrb(icon: Symbols.document_scanner_rounded, size: 148),
         const SizedBox(height: 26),
-        Text('Screenshot Organizer', style: AppText.pageTitle),
+        Text(
+          t(context, 'scanPhotoDoc'),
+          style: AppText.pageTitle,
+          textAlign: TextAlign.center,
+        ),
         const SizedBox(height: 8),
         Text(
-          'Point at a ticket, receipt or document.\nAI turns it into searchable information.',
+          t(context, 'signInMsg'),
           textAlign: TextAlign.center,
           style: AppText.body,
         ),
@@ -218,13 +189,9 @@ class _ScanScreenState extends State<ScanScreen> {
           ],
         ),
         const SizedBox(height: 24),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 280),
-          child: Text(
-            _stageTexts[_stageText],
-            key: ValueKey(_stageText),
-            style: AppText.bodyStrong.copyWith(color: AppColors.accentSoft),
-          ),
+        Text(
+          t(context, 'readingDoc'),
+          style: AppText.bodyStrong.copyWith(color: AppColors.accentSoft),
         ),
       ],
     );
@@ -263,14 +230,19 @@ class _ScanScreenState extends State<ScanScreen> {
           const SizedBox(height: 14),
           Text(a.title, style: AppText.pageTitle.copyWith(fontSize: 20)),
           const SizedBox(height: 4),
-          Text('Category: ${a.category}', style: AppText.caption),
+          Text(a.category, style: AppText.caption),
           const Divider(height: 28),
           Text(t(context, 'extractedText'), style: AppText.label),
           const SizedBox(height: 6),
-          Text(a.extractedText, style: AppText.body),
-          const SizedBox(height: 12),
-          Text(t(context, 'importantInfo'), style: AppText.label),
-          const SizedBox(height: 6),
+          Text(
+            a.extractedText.isEmpty ? t(context, 'noText') : a.extractedText,
+            style: AppText.body,
+          ),
+          if (a.keyInfo.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(t(context, 'importantInfo'), style: AppText.label),
+            const SizedBox(height: 6),
+          ],
           ...a.keyInfo.map(
             (k) => Padding(
               padding: const EdgeInsets.only(bottom: 5),
@@ -283,8 +255,6 @@ class _ScanScreenState extends State<ScanScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 4),
-          Text('Date: ${DateTime.now().day} · Today', style: AppText.caption),
         ],
       ),
     );

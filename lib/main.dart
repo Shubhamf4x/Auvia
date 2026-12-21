@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'app.dart';
 import 'data/app_state.dart';
+import 'services/ai/phone_ai.dart';
 import 'services/auth_service.dart';
 
 Future<void> main() async {
@@ -21,7 +22,12 @@ Future<void> main() async {
     return true;
   };
 
-  final state = AppState(auth: await FirebaseAuthService.start());
+  final phoneAi = LocalModelAi();
+  final state = AppState(
+    auth: await FirebaseAuthService.start(),
+    phoneAi: phoneAi,
+  );
   await state.loadTheme();
   runApp(AppRoot(state: state));
+  await phoneAi.start();
 }

@@ -7,7 +7,8 @@
   "observability": { "enabled": false },
   "vars": {
     "FIREBASE_PROJECT": "auvia-b8fbe",
-    "DAILY_LIMIT": "50"
+    "DAILY_LIMIT": "50",
+    "RETRY_DELAY": "2000"
   },
   "durable_objects": {
     "bindings": [{ "name": "USAGE", "class_name": "Usage" }]

@@ -10,7 +10,7 @@ typedef ProveSignIn = Future<String?> Function({bool fresh});
 
 class DahlAi implements AiEngine {
   static final _server = Uri.https('auvia-ai.maxxo-cart.workers.dev', '/chat');
-  static const _patience = Duration(seconds: 90);
+  static const _patience = Duration(seconds: 60);
 
   final ProveSignIn _signIn;
   final http.Client Function() _connect;
@@ -28,33 +28,9 @@ class DahlAi implements AiEngine {
   }) async {
     final client = _connect();
     try {
-      var response = await _send(client, request);
-      if (response.statusCode == 401 || response.statusCode == 403) {
-        response = await _send(client, request, fresh: true);
-      }
-      final failure = switch (response.statusCode) {
-        200 => null,
-        403 => AiFailure.unconfirmed,
-        429 => AiFailure.busy,
-        _ => AiFailure.failed,
-      };
-      if (failure != null) throw AiException(failure);
-
-      final raw = StringBuffer();
-      final lines = response.stream
-          .timeout(_patience)
-          .transform(utf8.decoder)
-          .transform(const LineSplitter());
-      await for (final line in lines) {
-        final text = _textOf(line);
-        if (text.isEmpty) continue;
-        raw.write(text);
-        final shown = withoutThinking(raw.toString());
-        if (shown.isNotEmpty) onText?.call(shown);
-      }
-      final answer = withoutThinking(raw.toString());
-      if (answer.isEmpty) throw const AiException(AiFailure.failed);
-      return answer;
+      return await _ask(client, request, onText) ??
+          await _ask(client, request, onText) ??
+          (throw const AiException(AiFailure.failed));
     } on SocketException {
       throw const AiException(AiFailure.noInternet);
     } on http.ClientException {
@@ -66,6 +42,46 @@ class DahlAi implements AiEngine {
     } finally {
       client.close();
     }
+  }
+
+  Future<String?> _ask(
+    http.Client client,
+    AiRequest request,
+    void Function(String text)? onText,
+  ) async {
+    var response = await _send(client, request);
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      response = await _send(client, request, fresh: true);
+    }
+    final failure = switch (response.statusCode) {
+      200 => null,
+      403 => AiFailure.unconfirmed,
+      429 => AiFailure.busy,
+      _ => AiFailure.failed,
+    };
+    if (failure != null) throw AiException(failure);
+
+    final raw = StringBuffer();
+    var complete = false;
+    final lines = response.stream
+        .timeout(_patience)
+        .transform(utf8.decoder)
+        .transform(const LineSplitter());
+    await for (final line in lines) {
+      if (!line.startsWith('data:')) continue;
+      final data = line.substring(5).trim();
+      if (data == '[DONE]') {
+        complete = true;
+        break;
+      }
+      final text = _textOf(data);
+      if (text.isEmpty) continue;
+      raw.write(text);
+      final shown = _plain(raw.toString());
+      if (shown.isNotEmpty) onText?.call(shown);
+    }
+    final answer = _plain(raw.toString());
+    return complete && answer.isNotEmpty ? answer : null;
   }
 
   Future<http.StreamedResponse> _send(
@@ -91,13 +107,13 @@ class DahlAi implements AiEngine {
     return client.send(message).timeout(_patience);
   }
 
-  static String _textOf(String line) {
-    if (!line.startsWith('data:')) return '';
-    final data = line.substring(5).trim();
-    if (data.isEmpty || data == '[DONE]') return '';
-    return switch (jsonDecode(data)) {
-      {'choices': [{'delta': {'content': final String text}}, ...]} => text,
-      _ => '',
-    };
-  }
+  static String _plain(String raw) =>
+      withoutThinking(raw)
+          .replaceAll('**', '')
+          .replaceAll(RegExp(r'^#+ +', multiLine: true), '');
+
+  static String _textOf(String data) => switch (jsonDecode(data)) {
+    {'choices': [{'delta': {'content': final String text}}, ...]} => text,
+    _ => '',
+  };
 }

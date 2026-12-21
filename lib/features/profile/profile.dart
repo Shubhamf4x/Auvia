@@ -8,8 +8,10 @@ import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/app_state.dart';
 import '../../data/scope.dart';
+import '../../services/update_service.dart';
 import '../../widgets/ai_settings.dart';
 import '../../widgets/common.dart';
+import 'update_tile.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -89,6 +91,7 @@ class ProfileScreen extends StatelessWidget {
                     () => _language(context)),
                 _row(context, Icons.key_rounded, t(context, 'aiConnectionL'),
                     () => showAiSettingsSheet(context)),
+                if (UpdateService.isSupported) const UpdateTile(),
 
                 _section(context, 'security'),
                 _toggleRow(context, Icons.lock_outline_rounded,
@@ -104,11 +107,7 @@ class ProfileScreen extends StatelessWidget {
                     (v) => _toggleBiometrics(context, state, v)),
 
                 const SizedBox(height: 24),
-                Center(
-                  child: Text('Auvia · v1.2.0',
-                      style: AppText.caption
-                          .copyWith(color: AppColors.textFaint)),
-                ),
+                const Center(child: AppVersionLabel()),
               ],
             ),
           ),

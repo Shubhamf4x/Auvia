@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import worker, { Usage } from '../src/index.js';
+import worker, { Usage, Vault } from '../src/index.js';
+import { storage } from './storage.js';
 
 const algorithm = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
 const pair = await crypto.subtle.generateKey(
@@ -51,6 +52,19 @@ beforeEach(() => {
     DAILY_LIMIT: '2',
     RETRY_DELAY: '0',
     DAHL_KEY: 'secret',
+    VAULT: {
+      idFromName: (name) => name,
+      get(id) {
+        const name = `vault ${id}`;
+        if (!objects.has(name)) {
+          objects.set(
+            name,
+            new Vault({ storage: storage() }, { VAULT_LIMIT: '1000' }),
+          );
+        }
+        return objects.get(name);
+      },
+    },
     USAGE: {
       idFromName: (name) => name,
       get(id) {
@@ -164,4 +178,22 @@ test('refuses requests that are too large or malformed', async () => {
     assert.equal((await chat(await token(), body)).status, 400);
   }
   assert.equal(sent.length, 0);
+});
+
+test('gives every signed-in user a separate vault', async () => {
+  const vault = async (user, method = 'GET', path = '', body) =>
+    worker.fetch(
+      new Request(`https://auvia/vault${path}`, {
+        method,
+        headers: user ? { Authorization: `Bearer ${user}` } : {},
+        body,
+      }),
+      env,
+    );
+  assert.equal((await vault(null)).status, 401);
+  const key = JSON.stringify({ id: 'k1' });
+  assert.equal((await vault(await token(), 'PUT', '/key', key)).status, 200);
+  assert.equal((await (await vault(await token())).json()).key.id, 'k1');
+  const other = await vault(await token({ sub: 'other' }));
+  assert.equal((await other.json()).key, null);
 });

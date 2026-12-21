@@ -4,13 +4,13 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
-import 'package:pdfrx/pdfrx.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../services/convert/converter.dart';
 import '../../widgets/common.dart';
+import '../../widgets/file_viewer.dart';
 import 'convert.dart';
 
 Future<void> showConvertedSheet(BuildContext context, ConvertedItem item) {
@@ -102,7 +102,7 @@ class _ConvertedSheetState extends State<_ConvertedSheet> {
   void _view() {
     Navigator.push(
       context,
-      MaterialPageRoute<void>(builder: (_) => _ViewerScreen(file: _first)),
+      MaterialPageRoute<void>(builder: (_) => FileViewer(file: _first)),
     );
   }
 
@@ -195,41 +195,6 @@ class _ConvertedSheetState extends State<_ConvertedSheet> {
         ),
         _ => placeholder,
       },
-    );
-  }
-}
-
-class _ViewerScreen extends StatelessWidget {
-  final File file;
-  const _ViewerScreen({required this.file});
-
-  @override
-  Widget build(BuildContext context) {
-    return GlowScaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-              child: TopBar(title: file.path.split(RegExp(r'[\\/]')).last),
-            ),
-            Expanded(
-              child: kindOf(file.path) == FileKind.pdf
-                  ? PdfViewer.file(
-                      file.path,
-                      params: const PdfViewerParams(
-                        backgroundColor: Colors.transparent,
-                      ),
-                    )
-                  : InteractiveViewer(
-                      maxScale: 6,
-                      child: Center(child: Image.file(file)),
-                    ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

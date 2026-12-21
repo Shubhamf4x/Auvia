@@ -2,18 +2,19 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../core/fmt.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
-import '../../data/app_state.dart';
 import '../../data/scope.dart';
 import '../../services/ai/ai_engine.dart';
 import '../../services/ai/assistant.dart';
 import '../../widgets/ai_info.dart';
 import '../../widgets/common.dart';
+import '../../widgets/file_viewer.dart';
+import '../screenshots/add_document.dart';
+import 'facts.dart';
 
 void openItem(BuildContext context, LifeItem item) {
   if (item.type == ItemType.note) {
@@ -154,11 +155,27 @@ class _DetailBodyState extends State<_DetailBody> {
                         File(item.imagePath!),
                         cacheWidth: 720,
                         fit: BoxFit.cover,
+                        alignment: Alignment.topCenter,
                         errorBuilder: (_, _, _) => _previewIcon(item, c),
                       ),
                     )
                   : _previewIcon(item, c),
             ),
+            if (item.filePath case final path?) ...[
+              const SizedBox(height: 12),
+              PrimaryButton(
+                label: t(context, 'openPdf'),
+                icon: Symbols.picture_as_pdf_rounded,
+                solid: false,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        FileViewer(file: File(path), title: item.title),
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 18),
             Text(item.title, style: AppText.pageTitle),
             const SizedBox(height: 4),
@@ -216,6 +233,8 @@ class _DetailBodyState extends State<_DetailBody> {
                 ],
               ),
             ),
+            const SizedBox(height: 14),
+            DocumentFactsCard(item: item),
             const SizedBox(height: 14),
 
             SectionHeader(t(context, 'categories')),
@@ -554,6 +573,17 @@ class CategoryScreen extends StatelessWidget {
   final dynamic filter;
   const CategoryScreen({super.key, required this.filter});
 
+  void _add(BuildContext context, bool isCustom, String customName) {
+    if (filter == ItemType.note) {
+      Navigator.pushNamed(context, '/note-new');
+      return;
+    }
+    final AddTarget target = isCustom
+        ? (type: null, category: customName)
+        : (type: filter, category: (filter as ItemType).label);
+    Navigator.pushNamed(context, '/upload', arguments: target);
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool isCustom =
@@ -579,12 +609,7 @@ class CategoryScreen extends StatelessWidget {
                       title: title,
                       trailing: CircleButton(
                         icon: Symbols.add_rounded,
-                        onTap: () => _addMediaSheet(
-                          context,
-                          state,
-                          type: isCustom ? ItemType.document : filter,
-                          categoryName: isCustom ? customName : null,
-                        ),
+                        onTap: () => _add(context, isCustom, customName),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -612,76 +637,5 @@ class CategoryScreen extends StatelessWidget {
         );
       },
     );
-  }
-
-  Future<void> _addMediaSheet(
-    BuildContext context,
-    AppState state, {
-    required ItemType type,
-    String? categoryName,
-  }) async {
-    final source = await showModalBottomSheet<ImageSource>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 14),
-            Text(t(context, 'uploadT'), style: AppText.sectionHeading),
-            const SizedBox(height: 8),
-            ListTile(
-              leading: Icon(
-                Symbols.camera_alt_rounded,
-                color: AppColors.accentSoft,
-              ),
-              title: Text(t(context, 'scanTitle'), style: AppText.bodyStrong),
-              onTap: () => Navigator.pop(ctx, ImageSource.camera),
-            ),
-            ListTile(
-              leading: Icon(
-                Symbols.photo_library_rounded,
-                color: AppColors.accentSoft,
-              ),
-              title: Text(
-                t(context, 'chooseFromGallery'),
-                style: AppText.bodyStrong,
-              ),
-              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
-            ),
-            const SizedBox(height: 10),
-          ],
-        ),
-      ),
-    );
-    if (source == null || !context.mounted) return;
-
-    final picker = ImagePicker();
-    XFile? x;
-    try {
-      x = await picker.pickImage(source: source);
-    } catch (_) {
-      x = null;
-    }
-    if (x == null || !context.mounted) return;
-
-    final persisted = await state.persistImage(x.path);
-
-    final defaultCategory = categoryName ?? type.label;
-    final analysis = await Assistant(state).scan(persisted!);
-
-    final item = LifeItem(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
-      type: type,
-      title: analysis.title,
-      category: analysis.category,
-      content: analysis.extractedText,
-      keyPoints: analysis.keyInfo,
-      imagePath: persisted,
-      createdAt: DateTime.now(),
-    );
-    item.category = defaultCategory;
-    state.addItem(item);
-    if (!context.mounted) return;
-    Navigator.pushNamed(context, '/document', arguments: item.id);
   }
 }

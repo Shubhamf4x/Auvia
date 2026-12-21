@@ -40,5 +40,19 @@ class Fmt {
     return monthDay(d);
   }
 
+  static String money(double amount, String? currency) {
+    final [whole, cents] = amount.toStringAsFixed(2).split('.');
+    final grouped = whole.replaceAllMapped(
+      currency == '₹'
+          ? RegExp(r'(\d)(?=(\d\d)*\d{3}$)')
+          : RegExp(r'(\d)(?=(\d{3})+$)'),
+      (match) => '${match[1]},',
+    );
+    final value = cents == '00' ? grouped : '$grouped.$cents';
+    return currency == null
+        ? value
+        : '$currency${currency.length > 1 ? ' ' : ''}$value';
+  }
+
   static String weekdayName(DateTime d) => fullDays[d.weekday - 1];
 }

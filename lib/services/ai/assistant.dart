@@ -2,19 +2,20 @@ import '../../core/fmt.dart';
 import '../../data/app_state.dart';
 import '../../data/models.dart';
 import 'ai_engine.dart';
-import 'text_reader.dart';
 
 class ScanAnalysis {
   final String title;
   final String category;
   final String extractedText;
   final List<String> keyInfo;
+  final DateTime? due;
 
   const ScanAnalysis({
     required this.title,
     required this.category,
     required this.extractedText,
     required this.keyInfo,
+    this.due,
   });
 }
 
@@ -30,9 +31,8 @@ enum DocumentAction { summarize, explain, extract }
 
 class Assistant {
   final AppState state;
-  final TextReader readText;
 
-  const Assistant(this.state, {this.readText = readTextOnPhone});
+  const Assistant(this.state);
 
   static const _categories = [
     'Travel',
@@ -133,8 +133,7 @@ class Assistant {
     );
   }
 
-  Future<ScanAnalysis> scan(String path) async {
-    final text = await readText(path, state.langCode);
+  Future<ScanAnalysis> analyze(String text) async {
     if (text.isEmpty) {
       return const ScanAnalysis(
         title: 'Photo',
@@ -174,13 +173,15 @@ class Assistant {
       'AquaFlow Water Company\nCustomer: J. Doe\nMeter 118\n'
       'Amount payable: 640.00\nPay by: 9 May 2025';
   static const _exampleReply =
-      'Title: AquaFlow water bill\nCategory: Bills\n'
+      'Title: AquaFlow water bill\nCategory: Bills\nDue: 2025-05-09\n'
       'Fact: Amount payable 640.00\nFact: Pay by 9 May 2025\n'
       'Fact: Customer J. Doe';
 
   static String _scanPrompt(String text) =>
       'Give this document a short title, one category '
-      '(${_categories.join(', ')}) and its three most important facts.\n\n'
+      '(${_categories.join(', ')}) and its three most important facts. If '
+      'something must be paid, renewed or done by a date, add that date as '
+      '"Due: YYYY-MM-DD".\n\n'
       'Document:\n$text';
 
   AiEngine get _engine =>
@@ -377,7 +378,7 @@ class Assistant {
   }
 
   static final _field = RegExp(
-    r'^[\s*-]*(title|category|fact)[\s*]*:[\s*]*(.+?)[\s*]*$',
+    r'^[\s*-]*(title|category|fact|due)[\s*]*:[\s*]*(.+?)[\s*]*$',
     caseSensitive: false,
     multiLine: true,
   );
@@ -403,7 +404,18 @@ class Assistant {
           .where((fact) => _isInText(fact, text))
           .take(4)
           .toList(),
+      due: _dueDate(values('due').firstOrNull, text),
     );
+  }
+
+  static DateTime? _dueDate(String? value, String text) {
+    final date = DateTime.tryParse(value ?? '');
+    if (date == null || date.isBefore(DateTime.now())) return null;
+    final known = _isInText('${date.day}', text);
+    final year =
+        _isInText('${date.year}', text) ||
+        _isInText('${date.year % 100}', text);
+    return known && year ? DateTime(date.year, date.month, date.day) : null;
   }
 
   static bool _isInText(String fact, String text) {

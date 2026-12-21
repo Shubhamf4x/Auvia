@@ -8,7 +8,6 @@ import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/scope.dart';
 import '../../services/update_service.dart';
-import '../../widgets/ai_info.dart';
 import '../../widgets/common.dart';
 import '../../widgets/theme_picker.dart';
 import '../../widgets/user_avatar.dart';
@@ -73,12 +72,13 @@ class ProfileScreen extends StatelessWidget {
                 t(context, 'language'),
                 () => _language(context),
               ),
-              _row(
-                context,
-                Symbols.shield_rounded,
-                t(context, 'aiPrivacyL'),
-                () => showAiInfoSheet(context),
-              ),
+              if (state.sync != null)
+                _row(
+                  context,
+                  Symbols.cloud_upload_rounded,
+                  t(context, 'backupT'),
+                  () => Navigator.pushNamed(context, '/backup'),
+                ),
               if (UpdateService.isSupported) const UpdateTile(),
 
               if (state.auth != null) const AccountSection(),

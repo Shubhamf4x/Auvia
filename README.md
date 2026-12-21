@@ -23,8 +23,8 @@ library. The phone reads the text of every document you add, and the AI titles i
 files it and pulls out the important details.
 
 Everything you save is stored **locally on your device**. An account is needed to use
-the app, and your documents are not linked to it. The text the AI needs is sent to an
-online AI service.
+the app. If you turn on backup, an end-to-end encrypted copy is kept online under that
+account. The text the AI needs is sent to an online AI service.
 
 ## Features
 
@@ -43,10 +43,17 @@ online AI service.
 - Every document has a summary, key facts and full-text search
 
 ### Screenshot & Document Scanning
-- Point the camera or pick from your gallery
+- Scan up to 20 pages into one PDF, with edges cropped automatically
+- Add a PDF or pick a picture from your gallery
 - The phone reads the text itself, including Hindi, Chinese, Japanese and Korean
 - AI adds a title, category and key details. Without AI, they come from the text
-- Imported images are copied into secure app-owned storage so they persist
+- Due dates and totals are found in the text, and one tap sets a reminder for the day
+  before
+- Imported files are copied into app-owned storage so they persist
+
+### Spending
+- Adds up receipts and bills per month and currency, with a six-month chart
+- Totals by category, and any amount can be corrected
 
 ### File Converter
 - Works on the device: files are never uploaded
@@ -67,7 +74,14 @@ are simplified, and older `.doc`, `.xls` and `.ppt` files are not supported.
 ### Tasks & Reminders
 - Today / Upcoming / Completed sections with priorities and due times
 - Mini week calendar with task indicators and per-day filtering
-- Reminders with date, time and repeat options
+- Reminders with date, time and repeat options, and a notification when they are due
+- Home screen widget with today's tasks and buttons to scan or add a task
+
+### Backup & Sync
+- Off until you turn it on and choose a backup password
+- Library, files, tasks, reminders and categories are encrypted on the phone first
+- Restores on any phone after signing in and entering the backup password
+- Up to 100 MB per account. Chats are not included
 
 ### Global Search
 - One search across screenshots, documents, notes, tasks, reminders and metadata
@@ -84,8 +98,11 @@ are simplified, and older `.doc`, `.xls` and `.ppt` files are not supported.
 - Password reset, sign-out and account deletion in the app
 
 ### Security
-- **Backups disabled** — notes, documents and AI history never leave the device
+- **Android backups disabled** — notes, documents and AI history never leave the device
   through Android backup or device transfer
+- **Encrypted sync** — AES-256-GCM with a random key, locked by the backup password
+  through PBKDF2-SHA256. The server cannot read the contents, and a lost password
+  cannot be reset
 - **HTTPS enforced** via Android Network Security Configuration; cleartext traffic
   and user-installed CA interception are rejected
 - R8 code shrinking and Dart obfuscation in release builds
@@ -123,8 +140,7 @@ Firebase sign-in, limits each user per day and tries the next model when one fai
 It does not store or log messages. Without AI, scans are still read and filed from their own text.
 
 **Security model.** Accounts use Firebase Authentication, so the app never stores
-a password. Notes and files are not linked to the account. The Android manifest
-disables all backups, network security config forbids plaintext traffic, and
+a password. The Android manifest disables Android's own backups, network security config forbids plaintext traffic, and
 the app contains no AI key.
 
 ## Tech Stack
@@ -135,7 +151,8 @@ the app contains no AI key.
 | State | `ChangeNotifier` + InheritedWidget |
 | Persistence | `shared_preferences`, `path_provider` |
 | AI | Dahl through a Cloudflare Worker, ML Kit text recognition |
-| Media | `image_picker` (camera / gallery), app-owned file storage |
+| Media | `image_picker`, ML Kit document scanner, `pdfrx`, app-owned file storage |
+| Backup | `cryptography`, Cloudflare Durable Objects |
 | Accounts | Firebase Authentication, `google_sign_in` |
 | Localization | 20 locales via `flutter_localizations` |
 | Android | R8, resource shrinking, Dart obfuscation, Network Security Config |
@@ -157,7 +174,11 @@ lib/
 ├── services/
 │   ├── convert/               # File conversion: readers, writers, formats
 │   ├── ai/                    # Assistant, online AI, text reading
+│   ├── sync/                  # Encrypted backup and sync
 │   ├── auth_service.dart      # Accounts: Google and email sign-in
+│   ├── document_facts.dart    # Due dates, totals and currencies in text
+│   ├── document_import.dart   # Photos, scanned pages and PDFs
+│   ├── phone_link.dart        # Notifications, widget and scanner on Android
 │   └── update_service.dart    # GitHub release check
 ├── features/
 │   ├── account/               # Welcome, log in, sign up, account settings
@@ -169,9 +190,10 @@ lib/
 │   ├── notes/                 # Notes list + editor with multi-select
 │   ├── tasks/                 # Tasks + mini calendar + creation
 │   ├── reminders/             # Reminder list + creation
-│   ├── screenshots/           # Scan + upload flows
+│   ├── screenshots/           # Scan + upload flow
+│   ├── spending/              # Monthly totals
 │   ├── search/                # Global search
-│   └── profile/               # Profile, themes, languages
+│   └── profile/               # Profile, themes, languages, backup
 └── widgets/                   # Reusable cards, bars, buttons, sheets
 ```
 
@@ -212,7 +234,7 @@ it on:
 An app published on Google Play is signed by Google, so also add the fingerprints
 from **Play Console → App integrity**.
 
-### AI server
+### Server
 
 The key for [Dahl](https://inference.dahl.global) is a secret of the Worker and is never
 in the app or in this repository. New Dahl keys start with 0 tokens, so assign some to
@@ -225,7 +247,8 @@ npx wrangler deploy
 npx wrangler secret put DAHL_KEY
 ```
 
-`DAILY_LIMIT` in `server/wrangler.jsonc` sets the questions per user per day.
+In `server/wrangler.jsonc`, `DAILY_LIMIT` sets the questions per user per day and
+`VAULT_LIMIT` the bytes of encrypted backup per user.
 
 ### Publish an update
 
@@ -254,26 +277,24 @@ the update check, because Play does not allow apps to update themselves.
 Firebase Authentication (Google) stores your email address, name and
 sign-in times. You can delete the account under **Profile → Delete account**.
 Your documents, notes, conversations and images are stored on the device, and text in
-photos is read there too.
+photos is read there too. If you turn on backup, encrypted copies of your library,
+files, tasks and reminders are stored on Cloudflare. The server sees only record ids,
+sizes and times, not the contents. You can delete the copy under **Profile → Backup &
+sync**, and deleting the account deletes it too.
 
 When you ask the AI something, or scan or add a document, your questions, recent chat,
 tasks, reminders and the text of scans and related documents go through Auvia's server to
-Dahl. The same information is in the app under **Profile → AI & privacy**. The server
+Dahl. The same information is in the app in the AI chat under the info button. The server
 checks your sign-in and keeps only a daily count of your questions. Dahl runs AI models
 on computers operated by independent companies, which may be able to see the text, and
 its own [privacy policy](https://inference.dahl.global/privacy/) applies. Images are not
 sent. ML Kit may send Google usage statistics, but never your images or text. Checking for
-updates asks GitHub for the latest release and sends no personal data. Android
-backups and device transfers are fully disabled so private data can never be
-restored elsewhere.
+updates asks GitHub for the latest release and sends no personal data. Android's
+own backups and device transfers are disabled.
 
 ## Roadmap
 
-- [ ] Scheduled system notifications for reminders
-- [ ] Optional cloud sync with end-to-end encryption
-- [ ] PDF import and full-text extraction
 - [ ] iOS support
-- [ ] Widgets
 
 ## License
 

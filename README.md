@@ -141,6 +141,7 @@ lib/
 │   ├── models.dart            # LifeItem, Task, Reminder, ChatMessage
 │   └── scope.dart             # InheritedWidget state access
 ├── services/
+│   ├── update_service.dart    # GitHub release check
 │   ├── ai_service.dart        # Provider abstraction, fallback chain, vision
 │   └── cloud_gateway.dart     # Backend contract for future accounts/sync
 ├── features/
@@ -189,7 +190,8 @@ on your machine, excluded via `.gitignore` — never commit it):
 { "AUVIA_AI_KEY": "sk-or-v1-your-key" }
 ```
 
-then build with:
+then build an APK **for yourself only** with (the key can be extracted from any APK
+built this way, so never publish one):
 
 ```bash
 flutter build apk --release --dart-define-from-file=config/auvia.local.json
@@ -203,10 +205,33 @@ flutter build apk --release --dart-define-from-file=config/auvia.local.json
 You can also change the AI quality profile in-app under **Profile → AI Connection**
 (Best quality / Fastest / Balanced / Lightweight — all free tiers).
 
+### Publish an update
+
+**Profile → Check for updates** compares the installed version with the latest
+GitHub release and offers its universal APK. The check runs only when tapped.
+
+1. Raise both parts of `version` in `pubspec.yaml`, for example `1.2.0+5001`.
+   The number after `+` must grow with every release.
+2. Commit and push.
+3. Run the script. It builds without any private AI key, then creates the
+   `v1.2.0` release with the APKs attached:
+
+```powershell
+./tool/release.ps1 -Notes "What changed"
+```
+
+Releases are signed with the key described by `~/.auvia-signing/key.properties`
+(`storeFile`, `storePassword`, `keyAlias`, `keyPassword`). Android only installs an
+update signed with the same key as the installed app, so back that folder up.
+
+For Google Play, `./tool/release.ps1 -Play` builds an app bundle instead. It hides
+the update check, because Play does not allow apps to update themselves.
+
 ## Privacy
 
 Auvia collects nothing. Notes, documents, AI conversations and images stay on the
-device. AI requests contain only the content you choose to ask about. Android
+device. AI requests contain only the content you choose to ask about. Checking for
+updates asks GitHub for the latest release and sends no personal data. Android
 backups and device transfers are fully disabled so private data can never be
 restored elsewhere.
 

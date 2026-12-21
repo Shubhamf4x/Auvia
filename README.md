@@ -217,14 +217,14 @@ GitHub release and offers its universal APK. The check runs only when tapped.
    `v1.2.0` release with the APKs attached:
 
 ```powershell
-./tool/release.ps1 -Notes "What changed"
+powershell -ExecutionPolicy Bypass -File tool/release.ps1 -Notes "What changed"
 ```
 
 Releases are signed with the key described by `~/.auvia-signing/key.properties`
 (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`). Android only installs an
 update signed with the same key as the installed app, so back that folder up.
 
-For Google Play, `./tool/release.ps1 -Play` builds an app bundle instead. It hides
+For Google Play, run it with `-Play` to build an app bundle instead. It hides
 the update check, because Play does not allow apps to update themselves.
 
 ## Privacy

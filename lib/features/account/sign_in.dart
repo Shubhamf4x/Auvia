@@ -6,259 +6,290 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
-import '../../data/scope.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/common.dart';
+import 'auth_frame.dart';
 
-class SignInScreen extends StatefulWidget {
-  const SignInScreen({super.key});
+class LogInScreen extends StatefulWidget {
+  const LogInScreen({super.key});
 
   @override
-  State<SignInScreen> createState() => _SignInScreenState();
+  State<LogInScreen> createState() => _LogInScreenState();
 }
 
-class _SignInScreenState extends State<SignInScreen> {
-  static final _emailPattern = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
-  static const _minPassword = 8;
-
-  final _name = TextEditingController();
+class _LogInScreenState extends State<LogInScreen> with AuthActions {
   final _email = TextEditingController();
   final _password = TextEditingController();
-  bool _creating = false;
-  bool _hidden = true;
-  bool _busy = false;
-  AuthFailure? _failure;
 
   @override
   void dispose() {
-    _name.dispose();
     _email.dispose();
     _password.dispose();
     super.dispose();
   }
 
-  Future<void> _run(Future<bool> Function(AuthService auth) action) async {
-    if (_busy) return;
-    final auth = AppScope.of(context).auth!;
-    FocusScope.of(context).unfocus();
-    setState(() {
-      _busy = true;
-      _failure = null;
-    });
-    AuthFailure? failure;
-    var signedIn = false;
-    try {
-      signedIn = await action(auth);
-    } on AuthException catch (error) {
-      failure = error.failure;
-    }
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _failure = failure;
-    });
-    if (signedIn) Navigator.maybePop(context);
-  }
-
-  String _validEmail() {
-    final email = _email.text.trim();
-    if (_emailPattern.hasMatch(email)) return email;
-    throw const AuthException(AuthFailure.email);
-  }
-
-  void _submit() => _run((auth) async {
-    final email = _validEmail();
-    final password = _password.text;
-    if (_creating) {
-      if (password.length < _minPassword) {
-        throw const AuthException(AuthFailure.password);
-      }
-      await auth.signUp(_name.text.trim(), email, password);
-    } else {
-      if (password.isEmpty) {
+  Future<void> _submit() async {
+    final signedIn = await attempt((auth) async {
+      final email = validEmail(_email);
+      if (_password.text.isEmpty) {
         throw const AuthException(AuthFailure.credentials);
       }
-      await auth.signIn(email, password);
-    }
-    TextInput.finishAutofillContext();
-    return true;
-  });
+      await auth.signIn(email, _password.text);
+      TextInput.finishAutofillContext();
+      return true;
+    });
+    if (signedIn && mounted) leave();
+  }
 
-  void _reset() => _run((auth) async {
-    await auth.resetPassword(_validEmail());
-    if (mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(t(context, 'linkSent'))));
-    }
-    return false;
-  });
-
-  void _switchMode() => setState(() {
-    _creating = !_creating;
-    _failure = null;
-  });
+  Future<void> _reset() async {
+    final sent = await attempt((auth) async {
+      await auth.resetPassword(validEmail(_email));
+      return true;
+    });
+    if (!sent || !mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(t(context, 'linkSent'))));
+  }
 
   @override
   Widget build(BuildContext context) {
-    final canPop = Navigator.canPop(context);
-    const gap = SizedBox(height: 12);
-
-    return GlowScaffold(
-      placement: GlowPlacement.top,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: AutofillGroup(
-                child: Column(
-                  children: [
-                    if (canPop) const TopBar(),
-                    const HeroOrb(icon: Symbols.auto_awesome_rounded, size: 92),
-                    const SizedBox(height: 20),
-                    Text('Auvia', style: AppText.display),
-                    const SizedBox(height: 6),
-                    Text(
-                      t(context, 'signInMsg'),
-                      style: AppText.body,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 26),
-                    PrimaryButton(
-                      label: t(context, 'googleSignIn'),
-                      leading: const SizedBox.square(
-                        dimension: 20,
-                        child: CustomPaint(painter: _GoogleMark()),
-                      ),
-                      solid: false,
-                      onTap: _busy
-                          ? null
-                          : () => _run((auth) => auth.signInWithGoogle()),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      child: Row(
-                        children: [
-                          const Expanded(child: Divider()),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: Text(
-                              t(context, 'orL'),
-                              style: AppText.caption,
-                            ),
-                          ),
-                          const Expanded(child: Divider()),
-                        ],
-                      ),
-                    ),
-                    if (_creating) ...[
-                      TextField(
-                        controller: _name,
-                        style: AppText.bodyStrong,
-                        textCapitalization: TextCapitalization.words,
-                        textInputAction: TextInputAction.next,
-                        autofillHints: const [AutofillHints.name],
-                        decoration: InputDecoration(
-                          hintText: t(context, 'nameL'),
-                        ),
-                      ),
-                      gap,
-                    ],
-                    TextField(
-                      controller: _email,
-                      style: AppText.bodyStrong,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      autocorrect: false,
-                      autofillHints: const [AutofillHints.email],
-                      decoration: InputDecoration(
-                        hintText: t(context, 'emailL'),
-                      ),
-                    ),
-                    gap,
-                    TextField(
-                      controller: _password,
-                      style: AppText.bodyStrong,
-                      obscureText: _hidden,
-                      textInputAction: TextInputAction.done,
-                      autofillHints: [
-                        _creating
-                            ? AutofillHints.newPassword
-                            : AutofillHints.password,
-                      ],
-                      onSubmitted: (_) => _submit(),
-                      decoration: InputDecoration(
-                        hintText: t(context, 'passwordL'),
-                        suffixIcon: IconButton(
-                          onPressed: () => setState(() => _hidden = !_hidden),
-                          icon: Icon(
-                            _hidden
-                                ? Symbols.visibility_rounded
-                                : Symbols.visibility_off_rounded,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (_failure != null) ...[
-                      gap,
-                      Text(
-                        t(context, _failure!.messageKey),
-                        style: AppText.label.copyWith(color: AppColors.danger),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                    const SizedBox(height: 16),
-                    if (_busy)
-                      const SizedBox(
-                        height: 56,
-                        child: Center(child: CircularProgressIndicator()),
-                      )
-                    else
-                      PrimaryButton(
-                        label: t(
-                          context,
-                          _creating ? 'createAccount' : 'signIn',
-                        ),
-                        onTap: _submit,
-                      ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      children: [
-                        TextButton(
-                          onPressed: _busy ? null : _switchMode,
-                          child: Text(
-                            t(context, _creating ? 'signIn' : 'createAccount'),
-                          ),
-                        ),
-                        if (!_creating)
-                          TextButton(
-                            onPressed: _busy ? null : _reset,
-                            child: Text(t(context, 'forgotPassword')),
-                          ),
-                      ],
-                    ),
-                    if (!canPop)
-                      TextButton(
-                        onPressed: _busy
-                            ? null
-                            : AppScope.of(context).skipSignIn,
-                        child: Text(
-                          t(context, 'skipSignIn'),
-                          style: AppText.label,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
+    return AuthPage(
+      title: t(context, 'signIn'),
+      heading: t(context, 'welcomeBack'),
+      children: [
+        _EmailField(_email),
+        _PasswordField(
+          controller: _password,
+          hint: AutofillHints.password,
+          onDone: _submit,
+        ),
+        errorText(),
+        submitButton(t(context, 'signIn'), _submit),
+        const SizedBox(height: 6),
+        Center(
+          child: TextButton(
+            onPressed: busy ? null : _reset,
+            child: Text(t(context, 'forgotPassword')),
           ),
         ),
-      ),
+        const _Or(),
+        _googleButton(this),
+        _SwitchLink(label: 'createAccount', route: busy ? null : '/sign-up'),
+      ],
     );
   }
+}
+
+class SignUpScreen extends StatefulWidget {
+  const SignUpScreen({super.key});
+
+  @override
+  State<SignUpScreen> createState() => _SignUpScreenState();
+}
+
+class _SignUpScreenState extends State<SignUpScreen> with AuthActions {
+  static const _minPassword = 8;
+
+  final _email = TextEditingController();
+  final _name = TextEditingController();
+  final _password = TextEditingController();
+  bool _emailDone = false;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _name.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  void _continue() => setState(() {
+    try {
+      validEmail(_email);
+      failure = null;
+      _emailDone = true;
+    } on AuthException catch (error) {
+      failure = error.failure;
+    }
+  });
+
+  void _editEmail() => setState(() {
+    failure = null;
+    _emailDone = false;
+  });
+
+  Future<void> _submit() async {
+    final navigator = Navigator.of(context);
+    final created = await attempt((auth) async {
+      if (_password.text.length < _minPassword) {
+        throw const AuthException(AuthFailure.password);
+      }
+      await auth.signUp(_name.text.trim(), validEmail(_email), _password.text);
+      TextInput.finishAutofillContext();
+      return true;
+    });
+    if (created && mounted) navigator.pushReplacementNamed('/confirm-email');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_emailDone && !busy,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && !busy) _editEmail();
+      },
+      child: _emailDone ? _details() : _start(),
+    );
+  }
+
+  Widget _start() => AuthPage(
+    key: const ValueKey('email'),
+    title: t(context, 'signUpT'),
+    heading: t(context, 'createAccount'),
+    children: [
+      _EmailField(_email, onDone: _continue),
+      errorText(),
+      submitButton(t(context, 'continueL'), _continue),
+      const _Or(),
+      _googleButton(this),
+      _SwitchLink(label: 'signIn', route: busy ? null : '/log-in'),
+    ],
+  );
+
+  Widget _details() => AuthPage(
+    key: const ValueKey('details'),
+    title: t(context, 'signUpT'),
+    heading: t(context, 'choosePassword'),
+    children: [
+      Text(_email.text.trim(), style: AppText.body),
+      const SizedBox(height: 18),
+      AuthField(
+        label: t(context, 'nameL'),
+        controller: _name,
+        autofillHints: const [AutofillHints.name],
+        capitalization: TextCapitalization.words,
+      ),
+      _PasswordField(
+        controller: _password,
+        hint: AutofillHints.newPassword,
+        helper: failure == AuthFailure.password
+            ? null
+            : t(context, 'errPassword'),
+        onDone: _submit,
+      ),
+      errorText(),
+      submitButton(t(context, 'createAccount'), _submit),
+    ],
+  );
+}
+
+Widget _googleButton(AuthActions actions) => PrimaryButton(
+  label: t(actions.context, 'googleSignIn'),
+  leading: const SizedBox.square(
+    dimension: 20,
+    child: CustomPaint(painter: _GoogleMark()),
+  ),
+  solid: false,
+  onTap: actions.busy
+      ? null
+      : () async {
+          final signedIn = await actions.attempt(
+            (auth) => auth.signInWithGoogle(),
+          );
+          if (signedIn && actions.mounted) actions.leave();
+        },
+);
+
+class _EmailField extends StatelessWidget {
+  final TextEditingController controller;
+  final VoidCallback? onDone;
+  const _EmailField(this.controller, {this.onDone});
+
+  @override
+  Widget build(BuildContext context) => AuthField(
+    label: t(context, 'emailL'),
+    controller: controller,
+    hint: 'name@example.com',
+    keyboardType: TextInputType.emailAddress,
+    autofillHints: const [AutofillHints.email],
+    onDone: onDone,
+  );
+}
+
+class _PasswordField extends StatefulWidget {
+  final TextEditingController controller;
+  final String hint;
+  final String? helper;
+  final VoidCallback onDone;
+
+  const _PasswordField({
+    required this.controller,
+    required this.hint,
+    required this.onDone,
+    this.helper,
+  });
+
+  @override
+  State<_PasswordField> createState() => _PasswordFieldState();
+}
+
+class _PasswordFieldState extends State<_PasswordField> {
+  bool _hidden = true;
+
+  @override
+  Widget build(BuildContext context) => AuthField(
+    label: t(context, 'passwordL'),
+    controller: widget.controller,
+    helper: widget.helper,
+    autofillHints: [widget.hint],
+    obscure: _hidden,
+    onDone: widget.onDone,
+    suffix: IconButton(
+      onPressed: () => setState(() => _hidden = !_hidden),
+      icon: Icon(
+        _hidden ? Symbols.visibility_rounded : Symbols.visibility_off_rounded,
+        color: AppColors.textSecondary,
+      ),
+    ),
+  );
+}
+
+class _SwitchLink extends StatelessWidget {
+  final String label;
+  final String? route;
+  const _SwitchLink({required this.label, required this.route});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Center(
+      child: TextButton(
+        onPressed: route == null
+            ? null
+            : () => Navigator.pushReplacementNamed(context, route!),
+        child: Text(t(context, label)),
+      ),
+    ),
+  );
+}
+
+class _Or extends StatelessWidget {
+  const _Or();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 16),
+    child: Row(
+      children: [
+        const Expanded(child: Divider()),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text(t(context, 'orL'), style: AppText.caption),
+        ),
+        const Expanded(child: Divider()),
+      ],
+    ),
+  );
 }
 
 class _GoogleMark extends CustomPainter {

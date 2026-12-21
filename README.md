@@ -80,7 +80,8 @@ are simplified, and older `.doc`, `.xls` and `.ppt` files are not supported.
 
 ### Account
 - Sign in with Google, or with an email address and password
-- Email confirmation, password reset, sign-out and account deletion in the app
+- Guided sign-up: email, then password, then a confirmation link
+- Password reset, sign-out and account deletion in the app
 - Optional: "Continue without an account" keeps every feature
 
 ### Security
@@ -162,7 +163,7 @@ lib/
 │   ├── update_service.dart    # GitHub release check
 │   └── ai_service.dart        # Provider abstraction, fallback chain, vision
 ├── features/
-│   ├── account/               # Sign-in screen, account settings
+│   ├── account/               # Welcome, log in, sign up, account settings
 │   ├── shell/                 # Bottom nav, drawer
 │   ├── home/                  # Dashboard, recent activity
 │   ├── ai/                    # AI chat

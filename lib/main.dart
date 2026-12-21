@@ -6,7 +6,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
 import 'data/app_state.dart';
-import 'services/ai/gemini_ai.dart';
+import 'services/ai/dahl_ai.dart';
 import 'services/auth_service.dart';
 
 Future<void> main() async {
@@ -26,7 +26,10 @@ Future<void> main() async {
   };
 
   final auth = await FirebaseAuthService.start();
-  final state = AppState(auth: auth, ai: auth == null ? null : GeminiAi());
+  final state = AppState(
+    auth: auth,
+    ai: auth == null ? null : DahlAi(auth.idToken),
+  );
   await state.loadTheme();
   runApp(AppRoot(state: state));
   await _removeOldModel();

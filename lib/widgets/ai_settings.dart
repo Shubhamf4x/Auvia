@@ -10,6 +10,7 @@ String aiErrorText(BuildContext context, AiFailure reason) =>
     t(context, switch (reason) {
       AiFailure.notReady => 'aiSetupMsg',
       AiFailure.noInternet => 'errNetwork',
+      AiFailure.unconfirmed => 'openLink',
       AiFailure.busy => 'aiBusy',
       AiFailure.failed => 'aiFailed',
     });

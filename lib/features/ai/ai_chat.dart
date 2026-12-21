@@ -10,7 +10,7 @@ import '../../data/models.dart';
 import '../../data/scope.dart';
 import '../../services/ai/ai_engine.dart';
 import '../../services/ai/assistant.dart';
-import '../../widgets/ai_settings.dart';
+import '../../widgets/ai_info.dart';
 import '../../widgets/common.dart';
 
 class AiChatScreen extends StatefulWidget {
@@ -127,7 +127,6 @@ class _AiChatScreenState extends State<AiChatScreen> {
   Widget build(BuildContext context) {
     return StateRefresher(
       builder: (context, state) {
-        final connected = state.aiEngine != null;
         final header = Column(
           children: [
             const SizedBox(height: 10),
@@ -136,53 +135,6 @@ class _AiChatScreenState extends State<AiChatScreen> {
             Text(t(context, 'aiAssistant'), style: AppText.display),
             const SizedBox(height: 4),
             Text(t(context, 'askAnything'), style: AppText.body),
-            const SizedBox(height: 10),
-            GestureDetector(
-              onTap: () => _openAiSettings(context),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: connected
-                      ? AppColors.success.withValues(alpha: 0.12)
-                      : AppColors.surfaceAlt,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: connected
-                        ? AppColors.success.withValues(alpha: 0.4)
-                        : AppColors.border,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      connected
-                          ? Symbols.check_circle_rounded
-                          : Symbols.auto_awesome_rounded,
-                      size: 14,
-                      color: connected
-                          ? AppColors.success
-                          : AppColors.textFaint,
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        t(context, connected ? 'aiReady' : 'aiTurnOn'),
-                        style: AppText.caption.copyWith(
-                          fontSize: 11.5,
-                          color: connected
-                              ? AppColors.success
-                              : AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
             const SizedBox(height: 16),
             Wrap(
               spacing: 8,
@@ -225,9 +177,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
                             ),
                           const SizedBox(width: 10),
                           CircleButton(
-                            icon: Symbols.tune_rounded,
-                            tooltip: t(context, 'aiConnectionL'),
-                            onTap: () => _openAiSettings(context),
+                            icon: Symbols.info_rounded,
+                            tooltip: t(context, 'aiPrivacyL'),
+                            onTap: () => showAiInfoSheet(context),
                           ),
                         ],
                       ),
@@ -336,16 +288,11 @@ class _AiChatScreenState extends State<AiChatScreen> {
     );
   }
 
-  void _openAiSettings(BuildContext context) {
-    showAiSettingsSheet(context);
-  }
-
   Widget _failure(
     BuildContext context,
     AppState state,
     ({String question, AiFailure reason}) failed,
   ) {
-    final setUp = failed.reason == AiFailure.notReady;
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: AppCard(
@@ -355,14 +302,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
             Text(aiErrorText(context, failed.reason), style: AppText.body),
             const SizedBox(height: 12),
             PrimaryButton(
-              label: t(context, setUp ? 'aiTurnOn' : 'tryAgain'),
-              onTap: () async {
-                if (setUp) {
-                  await showAiSettingsSheet(context);
-                  if (!mounted || state.aiEngine == null) return;
-                }
-                await _answer(failed.question, state);
-              },
+              label: t(context, 'tryAgain'),
+              onTap: () => _answer(failed.question, state),
             ),
           ],
         ),

@@ -6,10 +6,13 @@ import '../../core/theme.dart';
 import '../../data/app_state.dart';
 import '../../data/scope.dart';
 import '../../widgets/common.dart';
+import '../../widgets/user_avatar.dart';
 import '../library/item_detail.dart';
+import 'menu_sheet.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  final VoidCallback onProfile;
+  const HomeScreen({super.key, required this.onProfile});
 
   String _greetingKey() {
     final hour = DateTime.now().hour;
@@ -40,11 +43,17 @@ class HomeScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        CircleButton(
-                          icon: Symbols.menu_rounded,
-                          tooltip: MaterialLocalizations.of(context)
-                              .openAppDrawerTooltip,
-                          onTap: () => Scaffold.of(context).openDrawer(),
+                        Tooltip(
+                          message: MaterialLocalizations.of(context)
+                              .showMenuTooltip,
+                          child: Semantics(
+                            button: true,
+                            child: GestureDetector(
+                              onTap: () =>
+                                  showMenuSheet(context, onProfile: onProfile),
+                              child: const UserAvatar(size: 48),
+                            ),
+                          ),
                         ),
                         const Spacer(),
                         CircleButton(
@@ -100,17 +109,10 @@ class HomeScreen extends StatelessWidget {
                       children: [
                         _quickAction(
                           context,
-                          Symbols.document_scanner_rounded,
-                          'scan',
-                          '/scan',
-                          solid: true,
-                        ),
-                        const SizedBox(width: 10),
-                        _quickAction(
-                          context,
                           Symbols.edit_note_rounded,
                           'note',
                           '/note-new',
+                          solid: true,
                         ),
                         const SizedBox(width: 10),
                         _quickAction(
@@ -118,6 +120,13 @@ class HomeScreen extends StatelessWidget {
                           Symbols.upload_file_rounded,
                           'upload',
                           '/upload',
+                        ),
+                        const SizedBox(width: 10),
+                        _quickAction(
+                          context,
+                          Symbols.alarm_add_rounded,
+                          'remindMe',
+                          '/reminder-new',
                         ),
                       ],
                     ),

@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:ai_life_utility/app.dart';
+import 'package:ai_life_utility/core/theme.dart';
 import 'package:ai_life_utility/data/app_state.dart';
 import 'package:ai_life_utility/data/models.dart';
 import 'package:flutter/foundation.dart';
@@ -57,17 +59,18 @@ void main() {
     }))!;
   }
 
-  testWidgets('Light is the default, also after a removed theme', (
-    tester,
-  ) async {
+  testWidgets('Light is the default and saved themes are kept', (tester) async {
     expect((await start(tester)).themeKey, 'light');
-    await tester.pumpWidget(const SizedBox());
-    expect((await start(tester, {'alu_theme': 'aurora'})).themeKey, 'light');
-    await tester.pumpWidget(const SizedBox());
-    expect((await start(tester, {'alu_theme': 'dark'})).themeKey, 'dark');
+    for (final (saved, expected) in [
+      ('gone', 'light'),
+      for (final theme in palettes.keys) (theme, theme),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      expect((await start(tester, {'alu_theme': saved})).themeKey, expected);
+    }
   });
 
-  testWidgets('Appearance offers Light and Dark and switches at once', (
+  testWidgets('Appearance offers every theme and switches at once', (
     tester,
   ) async {
     final state = await start(tester);
@@ -75,29 +78,61 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Appearance'));
     await tester.pumpAndSettle();
-    expect(find.text('Light'), findsOneWidget);
-    await tester.tap(find.text('Dark'));
-    await tester.pumpAndSettle();
-    expect(state.themeKey, 'dark');
-    expect(
-      Theme.of(tester.element(find.text('Dark'))).brightness,
-      Brightness.dark,
-    );
+    for (final (name, theme) in [
+      ('Dark', 'dark'),
+      ('Aurora', 'aurora'),
+      ('Midnight', 'midnight'),
+      ('Neon Purple', 'neon'),
+      ('Emerald', 'emerald'),
+      ('Electric Blue', 'electric'),
+      ('Light', 'light'),
+    ]) {
+      await tester.ensureVisible(find.text(name));
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+      expect(state.themeKey, theme);
+      final shown = Theme.of(tester.element(find.text(name)));
+      expect(shown.scaffoldBackgroundColor, palettes[theme]!.bg);
+      expect(shown.brightness == Brightness.light, theme == 'light');
+    }
+  });
+
+  test('text can be read in every theme', () {
+    double contrast(Color a, Color b) {
+      final (x, y) = (a.computeLuminance(), b.computeLuminance());
+      return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05);
+    }
+
+    for (final MapEntry(:key, value: p) in palettes.entries) {
+      for (final back in [p.bg, p.surface, p.surfaceAlt]) {
+        expect(contrast(p.textPrimary, back), greaterThan(7), reason: key);
+        expect(contrast(p.textSecondary, back), greaterThan(4.5), reason: key);
+        expect(contrast(p.textFaint, back), greaterThan(3.7), reason: key);
+        expect(contrast(p.accentSoft, back), greaterThan(4.5), reason: key);
+      }
+      for (final color in p.aiGrad) {
+        expect(contrast(Colors.white, color), greaterThan(2.5), reason: key);
+      }
+    }
   });
 
   for (final tab in ['Home', 'Library', 'AI', 'Tasks', 'Profile']) {
-    testWidgets('$tab tab repaints fully on a theme change', (tester) async {
+    testWidgets('$tab tab repaints fully in every theme', (tester) async {
       final state = await start(tester);
       await tester.tap(find.byTooltip(tab).last);
-      final light = await pixels(tester);
-      await state.setTheme('dark');
-      final dark = await pixels(tester);
-      await tester.pumpWidget(const SizedBox());
-      await start(tester, {'alu_theme': 'dark'});
-      await tester.tap(find.byTooltip(tab).last);
-      final fresh = await pixels(tester);
-      expect(listEquals(light, dark), isFalse);
-      expect(listEquals(dark, fresh), isTrue);
+      final seen = [await pixels(tester)];
+      for (final theme in palettes.keys.skip(1)) {
+        await state.setTheme(theme);
+        final switched = await pixels(tester);
+        expect(seen.any((old) => listEquals(old, switched)), isFalse);
+        seen.add(switched);
+      }
+      for (final (index, theme) in palettes.keys.indexed.skip(1)) {
+        await tester.pumpWidget(const SizedBox());
+        await start(tester, {'alu_theme': theme});
+        await tester.tap(find.byTooltip(tab).last);
+        expect(listEquals(await pixels(tester), seen[index]), isTrue);
+      }
     });
   }
 

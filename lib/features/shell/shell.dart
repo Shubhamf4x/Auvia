@@ -34,15 +34,14 @@ class _MainShellState extends State<MainShell> {
           },
           child: GlowScaffold(
             placement: _index == 0 ? GlowPlacement.top : GlowPlacement.side,
-            drawer: _buildDrawer(context),
             body: IndexedStack(
               index: _index,
-              children: const [
-                HomeScreen(),
-                LibraryScreen(embedded: true),
-                AiChatScreen(embedded: true),
-                TasksScreen(embedded: true),
-                ProfileScreen(),
+              children: [
+                HomeScreen(onProfile: () => setState(() => _index = 4)),
+                const LibraryScreen(embedded: true),
+                const AiChatScreen(embedded: true),
+                const TasksScreen(embedded: true),
+                const ProfileScreen(),
               ],
             ),
             bottomNavigationBar: _navBar(context),
@@ -134,59 +133,6 @@ class _MainShellState extends State<MainShell> {
               color: active ? AppColors.textPrimary : AppColors.textSecondary,
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDrawer(BuildContext context) {
-    final state = AppScope.of(context);
-    Widget item(IconData icon, String key, String route) => Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: GlassRow(
-        disc: true,
-        icon: icon,
-        label: t(context, key),
-        onTap: () {
-          Navigator.pop(context);
-          Navigator.pushNamed(context, route);
-        },
-      ),
-    );
-
-    return Drawer(
-      backgroundColor: AppColors.surface,
-      surfaceTintColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadiusDirectional.horizontal(
-          end: Radius.circular(36),
-        ),
-      ),
-      child: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(18),
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 10, 4, 24),
-              child: Row(
-                children: [
-                  const HeroOrb(icon: Symbols.auto_awesome_rounded, size: 52),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      state.userName,
-                      style: AppText.pageTitle.copyWith(fontSize: 22),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            item(Symbols.sticky_note_2_rounded, 'notesL', '/notes-page'),
-            item(Symbols.upload_file_rounded, 'upload', '/upload'),
-            item(Symbols.swap_horiz_rounded, 'convertT', '/convert'),
-            item(Symbols.alarm_rounded, 'remindersT', '/reminders-page'),
-          ],
         ),
       ),
     );

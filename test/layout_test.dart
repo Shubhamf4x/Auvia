@@ -24,7 +24,7 @@ void main() {
 
   Future<AppState> start(
     WidgetTester tester, {
-    String theme = 'aurora',
+    String theme = 'light',
     double textScale = 1,
   }) async {
     final now = DateTime.now();
@@ -70,9 +70,9 @@ void main() {
   }
 
   for (final (theme, scale) in [
-    ('aurora', 1.0),
+    ('dark', 1.0),
     ('light', 1.0),
-    ('aurora', 1.5),
+    ('light', 1.5),
   ]) {
     testWidgets('tabs fit a small phone ($theme, text x$scale)', (
       tester,

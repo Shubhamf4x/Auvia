@@ -19,7 +19,7 @@ class Palette {
   final Color warning;
   final Color danger;
   final List<Color> aiGrad;
-  final List<Color>? glow;
+  final List<Color> glow;
 
   const Palette({
     required this.isLight,
@@ -40,32 +40,11 @@ class Palette {
     required this.warning,
     required this.danger,
     required this.aiGrad,
-    this.glow,
+    required this.glow,
   });
 }
 
 const Map<String, Palette> palettes = {
-  'aurora': Palette(
-    isLight: false,
-    bg: Color(0xFF131215),
-    surface: Color(0xFF1F1B22),
-    surfaceAlt: Color(0xFF2A252E),
-    surfaceHigh: Color(0xFF38313D),
-    border: Color(0x38FFFFFF),
-    borderSoft: Color(0x1FFFFFFF),
-    accent: Color(0xFFC76BB6),
-    accentDeep: Color(0xFF7A3D92),
-    accentSoft: Color(0xFFF1B0DE),
-    accentDim: Color(0x33C76BB6),
-    textPrimary: Color(0xFFFAF7FA),
-    textSecondary: Color(0xFFB4AEB8),
-    textFaint: Color(0xFF8D8791),
-    success: Color(0xFF8FE0B0),
-    warning: Color(0xFFF3B06B),
-    danger: Color(0xFFFF8D8D),
-    aiGrad: [Color(0xFF47235A), Color(0xFF84407F), Color(0xFFAA5788)],
-    glow: [Color(0xFFDC93B7), Color(0xFF9A4591), Color(0xFFC8753F)],
-  ),
   'light': Palette(
     isLight: true,
     bg: Color(0xFFF6F7FB),
@@ -80,11 +59,12 @@ const Map<String, Palette> palettes = {
     accentDim: Color(0x1A7C5CFC),
     textPrimary: Color(0xFF171B26),
     textSecondary: Color(0xFF5A6478),
-    textFaint: Color(0xFF9AA3B8),
+    textFaint: Color(0xFF727B92),
     success: Color(0xFF16A34A),
     warning: Color(0xFFD97706),
     danger: Color(0xFFDC2626),
     aiGrad: [Color(0xFF8B5CF6), Color(0xFF6236E8)],
+    glow: [Color(0xFF6D4DF2), Color(0xFF7C5CFC), Color(0xFF5B34E8)],
   ),
   'dark': Palette(
     isLight: false,
@@ -100,115 +80,23 @@ const Map<String, Palette> palettes = {
     accentDim: Color(0x337C5CFC),
     textPrimary: Color(0xFFF5F5F5),
     textSecondary: Color(0xFFA0A0A8),
-    textFaint: Color(0xFF5F5F66),
+    textFaint: Color(0xFF85858D),
     success: Color(0xFF34D399),
     warning: Color(0xFFFBBF24),
     danger: Color(0xFFF87171),
     aiGrad: [Color(0xFF6D3BF5), Color(0xFF4C2BC4)],
+    glow: [Color(0xFF9F7BFF), Color(0xFF7C5CFC), Color(0xFF5B34E8)],
   ),
-  'midnight': Palette(
-    isLight: false,
-    bg: Color(0xFF04060C),
-    surface: Color(0xFF0B0F1A),
-    surfaceAlt: Color(0xFF121724),
-    surfaceHigh: Color(0xFF19202F),
-    border: Color(0xFF1C2434),
-    borderSoft: Color(0xFF141A28),
-    accent: Color(0xFF8B5CF6),
-    accentDeep: Color(0xFF6D3BF5),
-    accentSoft: Color(0xFFA78BFA),
-    accentDim: Color(0x2E8B5CF6),
-    textPrimary: Color(0xFFE9EBF2),
-    textSecondary: Color(0xFF8A93A8),
-    textFaint: Color(0xFF4C5568),
-    success: Color(0xFF34D399),
-    warning: Color(0xFFFBBF24),
-    danger: Color(0xFFF87171),
-    aiGrad: [Color(0xFF7C3AED), Color(0xFF4C1D95)],
-  ),
-  'neon': Palette(
-    isLight: false,
-    bg: Color(0xFF0D0716),
-    surface: Color(0xFF180F2B),
-    surfaceAlt: Color(0xFF221543),
-    surfaceHigh: Color(0xFF2E1C5C),
-    border: Color(0xFF43286F),
-    borderSoft: Color(0xFF271845),
-    accent: Color(0xFFD946EF),
-    accentDeep: Color(0xFFA21CAF),
-    accentSoft: Color(0xFFE879F9),
-    accentDim: Color(0x38D946EF),
-    textPrimary: Color(0xFFF9F2FF),
-    textSecondary: Color(0xFFC0A6E0),
-    textFaint: Color(0xFF6E5596),
-    success: Color(0xFF4ADE80),
-    warning: Color(0xFFFDE047),
-    danger: Color(0xFFFB7185),
-    aiGrad: [Color(0xFFD946EF), Color(0xFF7C3AED)],
-  ),
-  'emerald': Palette(
-    isLight: false,
-    bg: Color(0xFF06110C),
-    surface: Color(0xFF0C1D14),
-    surfaceAlt: Color(0xFF12291D),
-    surfaceHigh: Color(0xFF1A3A2A),
-    border: Color(0xFF1F4A34),
-    borderSoft: Color(0xFF14301F),
-    accent: Color(0xFF10B981),
-    accentDeep: Color(0xFF047857),
-    accentSoft: Color(0xFF34D399),
-    accentDim: Color(0x3310B981),
-    textPrimary: Color(0xFFE9F7EF),
-    textSecondary: Color(0xFF93BBAA),
-    textFaint: Color(0xFF4E7A64),
-    success: Color(0xFF4ADE80),
-    warning: Color(0xFFFBBF24),
-    danger: Color(0xFFF87171),
-    aiGrad: [Color(0xFF10B981), Color(0xFF065F46)],
-  ),
-  'electric': Palette(
-    isLight: false,
-    bg: Color(0xFF050A16),
-    surface: Color(0xFF0C1526),
-    surfaceAlt: Color(0xFF12213A),
-    surfaceHigh: Color(0xFF1A2E50),
-    border: Color(0xFF22395F),
-    borderSoft: Color(0xFF152540),
-    accent: Color(0xFF3B82F6),
-    accentDeep: Color(0xFF1D4ED8),
-    accentSoft: Color(0xFF60A5FA),
-    accentDim: Color(0x333B82F6),
-    textPrimary: Color(0xFFEDF3FF),
-    textSecondary: Color(0xFF93A6C8),
-    textFaint: Color(0xFF54688C),
-    success: Color(0xFF34D399),
-    warning: Color(0xFFFBBF24),
-    danger: Color(0xFFF87171),
-    aiGrad: [Color(0xFF3B82F6), Color(0xFF1E40AF)],
-  ),
-};
-
-const Map<String, String> themeNames = {
-  'aurora': 'Aurora',
-  'light': 'Light',
-  'dark': 'Dark',
-  'midnight': 'Midnight',
-  'neon': 'Neon Purple',
-  'emerald': 'Emerald',
-  'electric': 'Electric Blue',
 };
 
 class AppColors {
-  static String _key = 'aurora';
-  static Palette _p = palettes['aurora']!;
+  static const defaultTheme = 'light';
+  static Palette _p = palettes[defaultTheme]!;
 
-  static String get key => _key;
   static bool get isLight => _p.isLight;
 
-  static void apply(String newKey) {
-    _key = palettes.containsKey(newKey) ? newKey : 'aurora';
-    _p = palettes[_key]!;
-  }
+  static void apply(String theme) =>
+      _p = palettes[theme] ?? palettes[defaultTheme]!;
 
   static Color get bg => _p.bg;
   static Color get surface => _p.surface;
@@ -238,8 +126,7 @@ class AppColors {
 
   static Color get highlight => isLight ? _p.accent : const Color(0xFFEFF274);
 
-  static List<Color> get glow =>
-      _p.glow ?? [_p.accentSoft, _p.accent, _p.accentDeep];
+  static List<Color> get glow => _p.glow;
 
   static Color get aiGradStart => _p.aiGrad.first;
 
@@ -386,6 +273,14 @@ class AppTheme {
           foregroundColor: AppColors.onPill,
           textStyle: AppText.button.copyWith(fontSize: 14.5),
           shape: const StadiumBorder(),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: AppColors.surface,
+        modalBackgroundColor: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
         ),
       ),
       dialogTheme: DialogThemeData(

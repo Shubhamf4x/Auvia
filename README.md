@@ -49,6 +49,18 @@ no cloud, no tracking.
 - AI reads the image and files it with a title, category and key details
 - Imported images are copied into secure app-owned storage so they persist
 
+### File Converter
+- Works on the device: files are never uploaded
+- **Images** (JPG, PNG, WebP, HEIC, GIF, BMP, TIFF) to PDF, JPG, PNG, WebP or Word
+- **PDF** to Word, JPG, PNG or text, plus splitting into pages
+- **Word, PowerPoint, text, Markdown and HTML** to PDF and other document formats
+- **Excel and CSV** to PDF or HTML, and to each other
+- Combine photos, PDFs and documents into one PDF, in the order you choose
+- Zip any files, then save them to the phone or share them
+
+Documents keep their text, headings, lists, tables and pictures. Complex layouts
+are simplified, and older `.doc`, `.xls` and `.ppt` files are not supported.
+
 ### Notes
 - Fast, minimal note editor
 - Long-press to enter multi-select mode and delete in bulk
@@ -141,6 +153,7 @@ lib/
 │   ├── models.dart            # LifeItem, Task, Reminder, ChatMessage
 │   └── scope.dart             # InheritedWidget state access
 ├── services/
+│   ├── convert/               # File conversion: readers, writers, formats
 │   ├── update_service.dart    # GitHub release check
 │   └── ai_service.dart        # Provider abstraction, fallback chain, vision
 ├── features/
@@ -148,6 +161,7 @@ lib/
 │   ├── home/                  # Dashboard, recent activity
 │   ├── ai/                    # AI chat
 │   ├── library/               # Categories, item/document detail
+│   ├── convert/               # File converter, results, preview
 │   ├── notes/                 # Notes list + editor with multi-select
 │   ├── tasks/                 # Tasks + mini calendar + creation
 │   ├── reminders/             # Reminder list + creation

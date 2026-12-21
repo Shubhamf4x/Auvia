@@ -23,6 +23,10 @@ if (-not (Test-Path 'android/key.properties') -and
     throw 'No release signing key. See "Publish an update" in README.md.'
 }
 
+if (-not (Test-Path 'android/app/google-services.json')) {
+    throw 'Sign-in is not set up. See "Sign-in" in README.md.'
+}
+
 $common = @('--release', '--obfuscate', '--split-debug-info=build/symbols')
 
 if ($Play) {

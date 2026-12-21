@@ -146,6 +146,7 @@ class FirebaseAuthService extends AuthService {
     if (user == null || user.emailVerified) return;
     try {
       await user.reload();
+      notifyListeners();
     } on FirebaseException catch (error) {
       debugPrint('Account refresh failed: ${error.code}');
     }

@@ -280,10 +280,12 @@ class _AiCardState extends State<_AiCard> {
                           color: Color(0xFF17141A),
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          t(context, 'aiAssistant'),
-                          style: AppText.label.copyWith(
-                            color: const Color(0xFF17141A),
+                        Flexible(
+                          child: Text(
+                            t(context, 'aiAssistant'),
+                            style: AppText.label.copyWith(
+                              color: const Color(0xFF17141A),
+                            ),
                           ),
                         ),
                       ],

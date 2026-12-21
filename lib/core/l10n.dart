@@ -68,6 +68,18 @@ String itemTypePlural(BuildContext context, dynamic type) {
 }
 
 const Map<String, String> _en = {
+  'welcomeTitle': 'Your life, organized',
+  'welcomeBack': 'Welcome back',
+  'signUpT': 'Sign up',
+  'continueL': 'Continue',
+  'choosePassword': 'Choose a password',
+  'checkInbox': 'Check your inbox',
+  'openLink': 'Open the link we sent to confirm your email. It may be in spam.',
+  'iConfirmed': "I've confirmed",
+  'sendAgain': 'Send again',
+  'notConfirmed': 'Not confirmed yet. Open the link in your email first.',
+  'doLater': 'Do this later',
+  'privacyPolicy': 'Privacy Policy',
   'signIn': 'Sign in',
   'createAccount': 'Create account',
   'emailL': 'Email',
@@ -255,6 +267,18 @@ const Map<String, String> _en = {
 };
 
 const Map<String, String> _es = {
+  'welcomeTitle': 'Tu vida, organizada',
+  'welcomeBack': 'Hola de nuevo',
+  'signUpT': 'Registro',
+  'continueL': 'Continuar',
+  'choosePassword': 'Elige una contraseña',
+  'checkInbox': 'Revisa tu correo',
+  'openLink': 'Abre el enlace que te enviamos para confirmar tu correo. Puede estar en spam.',
+  'iConfirmed': 'Ya lo confirmé',
+  'sendAgain': 'Enviar de nuevo',
+  'notConfirmed': 'Aún no está confirmado. Abre primero el enlace del correo.',
+  'doLater': 'Hacerlo más tarde',
+  'privacyPolicy': 'Política de privacidad',
   'signIn': 'Iniciar sesión',
   'createAccount': 'Crear cuenta',
   'emailL': 'Correo',
@@ -373,6 +397,18 @@ const Map<String, String> _es = {
 };
 
 const Map<String, String> _fr = {
+  'welcomeTitle': 'Votre vie, organisée',
+  'welcomeBack': 'Bon retour',
+  'signUpT': 'Inscription',
+  'continueL': 'Continuer',
+  'choosePassword': 'Choisissez un mot de passe',
+  'checkInbox': 'Consultez vos e-mails',
+  'openLink': 'Ouvrez le lien envoyé pour confirmer votre e-mail. Il est peut-être dans les spams.',
+  'iConfirmed': 'C’est confirmé',
+  'sendAgain': 'Renvoyer',
+  'notConfirmed': 'Pas encore confirmé. Ouvrez d’abord le lien reçu par e-mail.',
+  'doLater': 'Plus tard',
+  'privacyPolicy': 'Politique de confidentialité',
   'signIn': 'Se connecter',
   'createAccount': 'Créer un compte',
   'emailL': 'E-mail',
@@ -490,6 +526,18 @@ const Map<String, String> _fr = {
 };
 
 const Map<String, String> _de = {
+  'welcomeTitle': 'Dein Leben, organisiert',
+  'welcomeBack': 'Willkommen zurück',
+  'signUpT': 'Registrieren',
+  'continueL': 'Weiter',
+  'choosePassword': 'Wähle ein Passwort',
+  'checkInbox': 'Sieh in dein Postfach',
+  'openLink': 'Öffne den Link, den wir dir geschickt haben, um deine E-Mail zu bestätigen. Er kann im Spam sein.',
+  'iConfirmed': 'Ich habe bestätigt',
+  'sendAgain': 'Erneut senden',
+  'notConfirmed': 'Noch nicht bestätigt. Öffne zuerst den Link in der E-Mail.',
+  'doLater': 'Später erledigen',
+  'privacyPolicy': 'Datenschutzerklärung',
   'signIn': 'Anmelden',
   'createAccount': 'Konto erstellen',
   'emailL': 'E-Mail',
@@ -609,6 +657,18 @@ const Map<String, String> _de = {
 };
 
 const Map<String, String> _pt = {
+  'welcomeTitle': 'Sua vida, organizada',
+  'welcomeBack': 'Que bom ver você',
+  'signUpT': 'Cadastro',
+  'continueL': 'Continuar',
+  'choosePassword': 'Escolha uma senha',
+  'checkInbox': 'Confira seu e-mail',
+  'openLink': 'Abra o link que enviamos para confirmar seu e-mail. Ele pode estar no spam.',
+  'iConfirmed': 'Já confirmei',
+  'sendAgain': 'Enviar de novo',
+  'notConfirmed': 'Ainda não confirmado. Abra primeiro o link no e-mail.',
+  'doLater': 'Fazer depois',
+  'privacyPolicy': 'Política de Privacidade',
   'signIn': 'Entrar',
   'createAccount': 'Criar conta',
   'emailL': 'E-mail',
@@ -726,6 +786,18 @@ const Map<String, String> _pt = {
 };
 
 const Map<String, String> _it = {
+  'welcomeTitle': 'La tua vita, organizzata',
+  'welcomeBack': 'Bentornato',
+  'signUpT': 'Registrazione',
+  'continueL': 'Continua',
+  'choosePassword': 'Scegli una password',
+  'checkInbox': 'Controlla la posta',
+  'openLink': 'Apri il link che ti abbiamo inviato per confermare l’email. Potrebbe essere nello spam.',
+  'iConfirmed': 'Ho confermato',
+  'sendAgain': 'Invia di nuovo',
+  'notConfirmed': 'Non ancora confermata. Apri prima il link nell’email.',
+  'doLater': 'Più tardi',
+  'privacyPolicy': 'Informativa sulla privacy',
   'signIn': 'Accedi',
   'createAccount': 'Crea account',
   'emailL': 'Email',
@@ -844,6 +916,18 @@ const Map<String, String> _it = {
 };
 
 const Map<String, String> _nl = {
+  'welcomeTitle': 'Je leven, georganiseerd',
+  'welcomeBack': 'Welkom terug',
+  'signUpT': 'Registreren',
+  'continueL': 'Doorgaan',
+  'choosePassword': 'Kies een wachtwoord',
+  'checkInbox': 'Bekijk je inbox',
+  'openLink': 'Open de link die we stuurden om je e-mail te bevestigen. Kijk ook in je spam.',
+  'iConfirmed': 'Ik heb bevestigd',
+  'sendAgain': 'Opnieuw sturen',
+  'notConfirmed': 'Nog niet bevestigd. Open eerst de link in je e-mail.',
+  'doLater': 'Later doen',
+  'privacyPolicy': 'Privacybeleid',
   'signIn': 'Inloggen',
   'createAccount': 'Account maken',
   'emailL': 'E-mail',
@@ -964,6 +1048,18 @@ const Map<String, String> _nl = {
 };
 
 const Map<String, String> _ru = {
+  'welcomeTitle': 'Ваша жизнь в порядке',
+  'welcomeBack': 'С возвращением',
+  'signUpT': 'Регистрация',
+  'continueL': 'Продолжить',
+  'choosePassword': 'Придумайте пароль',
+  'checkInbox': 'Проверьте почту',
+  'openLink': 'Откройте ссылку из письма, чтобы подтвердить почту. Письмо может быть в спаме.',
+  'iConfirmed': 'Подтверждено',
+  'sendAgain': 'Отправить ещё раз',
+  'notConfirmed': 'Пока не подтверждено. Сначала откройте ссылку из письма.',
+  'doLater': 'Сделать позже',
+  'privacyPolicy': 'Политика конфиденциальности',
   'signIn': 'Войти',
   'createAccount': 'Создать аккаунт',
   'emailL': 'Эл. почта',
@@ -1084,6 +1180,18 @@ const Map<String, String> _ru = {
 };
 
 const Map<String, String> _tr = {
+  'welcomeTitle': 'Hayatın, düzenli',
+  'welcomeBack': 'Tekrar hoş geldin',
+  'signUpT': 'Kayıt ol',
+  'continueL': 'Devam',
+  'choosePassword': 'Bir şifre seç',
+  'checkInbox': 'Gelen kutunu kontrol et',
+  'openLink': 'E-postanı doğrulamak için gönderdiğimiz bağlantıyı aç. Spam klasöründe olabilir.',
+  'iConfirmed': 'Doğruladım',
+  'sendAgain': 'Tekrar gönder',
+  'notConfirmed': 'Henüz doğrulanmadı. Önce e-postadaki bağlantıyı aç.',
+  'doLater': 'Sonra yap',
+  'privacyPolicy': 'Gizlilik Politikası',
   'signIn': 'Giriş yap',
   'createAccount': 'Hesap oluştur',
   'emailL': 'E-posta',
@@ -1200,6 +1308,18 @@ const Map<String, String> _tr = {
 };
 
 const Map<String, String> _ar = {
+  'welcomeTitle': 'حياتك منظَّمة',
+  'welcomeBack': 'مرحبًا بعودتك',
+  'signUpT': 'التسجيل',
+  'continueL': 'متابعة',
+  'choosePassword': 'اختر كلمة مرور',
+  'checkInbox': 'تحقق من بريدك الوارد',
+  'openLink': 'افتح الرابط الذي أرسلناه لتأكيد بريدك. قد يكون في البريد المزعج.',
+  'iConfirmed': 'لقد أكدت',
+  'sendAgain': 'إعادة الإرسال',
+  'notConfirmed': 'لم يُؤكَّد بعد. افتح الرابط في بريدك أولًا.',
+  'doLater': 'لاحقًا',
+  'privacyPolicy': 'سياسة الخصوصية',
   'signIn': 'تسجيل الدخول',
   'createAccount': 'إنشاء حساب',
   'emailL': 'البريد الإلكتروني',
@@ -1316,6 +1436,18 @@ const Map<String, String> _ar = {
 };
 
 const Map<String, String> _ur = {
+  'welcomeTitle': 'آپ کی زندگی، منظم',
+  'welcomeBack': 'دوبارہ خوش آمدید',
+  'signUpT': 'سائن اپ',
+  'continueL': 'جاری رکھیں',
+  'choosePassword': 'پاس ورڈ منتخب کریں',
+  'checkInbox': 'اپنا ان باکس دیکھیں',
+  'openLink': 'ای میل کی تصدیق کے لیے بھیجا گیا لنک کھولیں۔ یہ اسپام میں ہو سکتا ہے۔',
+  'iConfirmed': 'تصدیق کر لی',
+  'sendAgain': 'دوبارہ بھیجیں',
+  'notConfirmed': 'ابھی تصدیق نہیں ہوئی۔ پہلے ای میل کا لنک کھولیں۔',
+  'doLater': 'بعد میں کریں',
+  'privacyPolicy': 'رازداری کی پالیسی',
   'signIn': 'سائن ان',
   'createAccount': 'اکاؤنٹ بنائیں',
   'emailL': 'ای میل',
@@ -1431,6 +1563,18 @@ const Map<String, String> _ur = {
 };
 
 const Map<String, String> _hi = {
+  'welcomeTitle': 'आपकी ज़िंदगी, व्यवस्थित',
+  'welcomeBack': 'फिर से स्वागत है',
+  'signUpT': 'साइन अप',
+  'continueL': 'जारी रखें',
+  'choosePassword': 'पासवर्ड चुनें',
+  'checkInbox': 'अपना इनबॉक्स देखें',
+  'openLink': 'ईमेल पक्का करने के लिए भेजा गया लिंक खोलें। यह स्पैम में हो सकता है।',
+  'iConfirmed': 'पक्का कर दिया',
+  'sendAgain': 'फिर से भेजें',
+  'notConfirmed': 'अभी पक्का नहीं हुआ। पहले ईमेल का लिंक खोलें।',
+  'doLater': 'बाद में करें',
+  'privacyPolicy': 'गोपनीयता नीति',
   'signIn': 'साइन इन करें',
   'createAccount': 'खाता बनाएँ',
   'emailL': 'ईमेल',
@@ -1545,6 +1689,18 @@ const Map<String, String> _hi = {
 };
 
 const Map<String, String> _bn = {
+  'welcomeTitle': 'আপনার জীবন, গোছানো',
+  'welcomeBack': 'আবার স্বাগতম',
+  'signUpT': 'সাইন আপ',
+  'continueL': 'চালিয়ে যান',
+  'choosePassword': 'একটি পাসওয়ার্ড বেছে নিন',
+  'checkInbox': 'ইনবক্স দেখুন',
+  'openLink': 'ইমেল নিশ্চিত করতে পাঠানো লিঙ্কটি খুলুন। এটি স্প্যামে থাকতে পারে।',
+  'iConfirmed': 'নিশ্চিত করেছি',
+  'sendAgain': 'আবার পাঠান',
+  'notConfirmed': 'এখনও নিশ্চিত হয়নি। আগে ইমেলের লিঙ্কটি খুলুন।',
+  'doLater': 'পরে করব',
+  'privacyPolicy': 'গোপনীয়তা নীতি',
   'signIn': 'সাইন ইন করুন',
   'createAccount': 'অ্যাকাউন্ট খুলুন',
   'emailL': 'ইমেল',
@@ -1658,6 +1814,18 @@ const Map<String, String> _bn = {
 };
 
 const Map<String, String> _ta = {
+  'welcomeTitle': 'உங்கள் வாழ்க்கை, ஒழுங்காக',
+  'welcomeBack': 'மீண்டும் வருக',
+  'signUpT': 'பதிவு செய்க',
+  'continueL': 'தொடர்க',
+  'choosePassword': 'கடவுச்சொல்லைத் தேர்வுசெய்க',
+  'checkInbox': 'இன்பாக்ஸைப் பாருங்கள்',
+  'openLink': 'மின்னஞ்சலை உறுதிசெய்ய நாங்கள் அனுப்பிய இணைப்பைத் திறக்கவும். அது ஸ்பேமில் இருக்கலாம்.',
+  'iConfirmed': 'உறுதிசெய்தேன்',
+  'sendAgain': 'மீண்டும் அனுப்பு',
+  'notConfirmed': 'இன்னும் உறுதியாகவில்லை. முதலில் மின்னஞ்சல் இணைப்பைத் திறக்கவும்.',
+  'doLater': 'பிறகு செய்கிறேன்',
+  'privacyPolicy': 'தனியுரிமைக் கொள்கை',
   'signIn': 'உள்நுழைக',
   'createAccount': 'கணக்கை உருவாக்கு',
   'emailL': 'மின்னஞ்சல்',
@@ -1775,6 +1943,18 @@ const Map<String, String> _ta = {
 };
 
 const Map<String, String> _zh = {
+  'welcomeTitle': '让生活井井有条',
+  'welcomeBack': '欢迎回来',
+  'signUpT': '注册',
+  'continueL': '继续',
+  'choosePassword': '设置密码',
+  'checkInbox': '查看收件箱',
+  'openLink': '请打开我们发送的链接来验证邮箱，邮件可能在垃圾箱里。',
+  'iConfirmed': '我已验证',
+  'sendAgain': '重新发送',
+  'notConfirmed': '尚未验证，请先打开邮件中的链接。',
+  'doLater': '稍后再说',
+  'privacyPolicy': '隐私政策',
   'signIn': '登录',
   'createAccount': '创建账号',
   'emailL': '邮箱',
@@ -1885,6 +2065,18 @@ const Map<String, String> _zh = {
 };
 
 const Map<String, String> _ja = {
+  'welcomeTitle': '暮らしを、すっきり整理',
+  'welcomeBack': 'おかえりなさい',
+  'signUpT': '新規登録',
+  'continueL': '続ける',
+  'choosePassword': 'パスワードを設定',
+  'checkInbox': '受信トレイを確認',
+  'openLink': '届いたリンクを開いてメールアドレスを確認してください。迷惑メールもご確認ください。',
+  'iConfirmed': '確認しました',
+  'sendAgain': 'もう一度送る',
+  'notConfirmed': 'まだ確認されていません。先にメールのリンクを開いてください。',
+  'doLater': '後で行う',
+  'privacyPolicy': 'プライバシーポリシー',
   'signIn': 'ログイン',
   'createAccount': 'アカウントを作成',
   'emailL': 'メール',
@@ -1999,6 +2191,18 @@ const Map<String, String> _ja = {
 };
 
 const Map<String, String> _ko = {
+  'welcomeTitle': '내 삶을 깔끔하게',
+  'welcomeBack': '다시 오셨네요',
+  'signUpT': '가입',
+  'continueL': '계속',
+  'choosePassword': '비밀번호 설정',
+  'checkInbox': '받은편지함을 확인하세요',
+  'openLink': '보내드린 링크를 열어 이메일을 확인하세요. 스팸함에 있을 수 있습니다.',
+  'iConfirmed': '확인했어요',
+  'sendAgain': '다시 보내기',
+  'notConfirmed': '아직 확인되지 않았습니다. 먼저 이메일의 링크를 여세요.',
+  'doLater': '나중에 하기',
+  'privacyPolicy': '개인정보처리방침',
   'signIn': '로그인',
   'createAccount': '계정 만들기',
   'emailL': '이메일',
@@ -2109,6 +2313,18 @@ const Map<String, String> _ko = {
 };
 
 const Map<String, String> _vi = {
+  'welcomeTitle': 'Cuộc sống ngăn nắp',
+  'welcomeBack': 'Chào mừng trở lại',
+  'signUpT': 'Đăng ký',
+  'continueL': 'Tiếp tục',
+  'choosePassword': 'Chọn mật khẩu',
+  'checkInbox': 'Kiểm tra hộp thư',
+  'openLink': 'Mở liên kết chúng tôi đã gửi để xác nhận email. Thư có thể nằm trong mục spam.',
+  'iConfirmed': 'Tôi đã xác nhận',
+  'sendAgain': 'Gửi lại',
+  'notConfirmed': 'Chưa xác nhận. Hãy mở liên kết trong email trước.',
+  'doLater': 'Để sau',
+  'privacyPolicy': 'Chính sách quyền riêng tư',
   'signIn': 'Đăng nhập',
   'createAccount': 'Tạo tài khoản',
   'emailL': 'Email',
@@ -2225,6 +2441,18 @@ const Map<String, String> _vi = {
 };
 
 const Map<String, String> _th = {
+  'welcomeTitle': 'ชีวิตของคุณ เป็นระเบียบ',
+  'welcomeBack': 'ยินดีต้อนรับกลับ',
+  'signUpT': 'สมัคร',
+  'continueL': 'ดำเนินการต่อ',
+  'choosePassword': 'ตั้งรหัสผ่าน',
+  'checkInbox': 'ตรวจดูกล่องจดหมาย',
+  'openLink': 'เปิดลิงก์ที่เราส่งไปเพื่อยืนยันอีเมล อาจอยู่ในสแปม',
+  'iConfirmed': 'ยืนยันแล้ว',
+  'sendAgain': 'ส่งอีกครั้ง',
+  'notConfirmed': 'ยังไม่ได้ยืนยัน เปิดลิงก์ในอีเมลก่อน',
+  'doLater': 'ไว้ทีหลัง',
+  'privacyPolicy': 'นโยบายความเป็นส่วนตัว',
   'signIn': 'เข้าสู่ระบบ',
   'createAccount': 'สร้างบัญชี',
   'emailL': 'อีเมล',
@@ -2340,6 +2568,18 @@ const Map<String, String> _th = {
 };
 
 const Map<String, String> _id = {
+  'welcomeTitle': 'Hidup Anda, tertata',
+  'welcomeBack': 'Selamat datang kembali',
+  'signUpT': 'Daftar',
+  'continueL': 'Lanjutkan',
+  'choosePassword': 'Pilih kata sandi',
+  'checkInbox': 'Periksa kotak masuk',
+  'openLink': 'Buka tautan yang kami kirim untuk mengonfirmasi email. Mungkin ada di spam.',
+  'iConfirmed': 'Sudah saya konfirmasi',
+  'sendAgain': 'Kirim lagi',
+  'notConfirmed': 'Belum dikonfirmasi. Buka dulu tautan di email Anda.',
+  'doLater': 'Nanti saja',
+  'privacyPolicy': 'Kebijakan Privasi',
   'signIn': 'Masuk',
   'createAccount': 'Buat akun',
   'emailL': 'Email',

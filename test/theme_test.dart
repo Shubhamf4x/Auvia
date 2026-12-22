@@ -153,7 +153,6 @@ void main() {
     ('/sign-in', null),
     ('/log-in', null),
     ('/sign-up', null),
-    ('/confirm-email', null),
     ('/recent', null),
     ('/document', 'note'),
     ('/category', ItemType.note),

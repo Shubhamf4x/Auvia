@@ -29,7 +29,6 @@ import 'features/spending/spending.dart';
 import 'features/tasks/task_new.dart';
 import 'features/tasks/tasks.dart';
 import 'services/phone_link.dart';
-import 'services/plans/plan.dart';
 import 'widgets/brand_star.dart';
 import 'widgets/common.dart';
 
@@ -51,8 +50,9 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   static const _appearance = MethodChannel('auvia/appearance');
 
   final _navigator = GlobalKey<NavigatorState>();
-  late final _watch = _HomeWatch(_welcomeToPlans);
+  late final _changes = Listenable.merge([widget.state, widget.state.plans]);
   bool _ready = false;
+  bool _wasInside = false;
   String? _theme;
   String? _language;
 
@@ -61,7 +61,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     widget.state.addListener(_onChange);
-    widget.state.plans?.addListener(_welcomeToPlans);
+    widget.state.plans?.addListener(_onPlans);
     _syncAppearance();
     _bootstrap();
   }
@@ -86,12 +86,13 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
 
   Future<void> _bootstrap() async {
     await widget.state.load();
+    await widget.state.plans?.load();
     _syncAppearance();
     if (!mounted) return;
     setState(() => _ready = true);
     _tellPhone();
     unawaited(widget.state.sync?.start());
-    unawaited(widget.state.plans?.start());
+    unawaited(widget.state.plans?.refresh());
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final route = await PhoneLink.firstRoute(_open);
       if (route != null) _open(route);
@@ -100,33 +101,36 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   }
 
   void _open(String route) {
-    if (!widget.state.isOpen || !_openable.contains(route)) return;
+    if (!_isInside || !_openable.contains(route)) return;
     _navigator.currentState?.pushNamed(route);
   }
 
   void _onChange() {
     _syncAppearance();
     if (_ready) _tellPhone();
-    _welcomeToPlans();
   }
 
-  Plan? get _planToShow {
-    if (!_ready || !widget.state.isOpen) return null;
-    final plan = widget.state.plans?.status?.plan;
-    return plan == Plan.trial || plan == Plan.none ? plan : null;
+  void _onPlans() {
+    final allowed = _isInside;
+    if (allowed && !_wasInside) unawaited(widget.state.sync?.sync());
+    _wasInside = allowed;
   }
 
-  void _welcomeToPlans() {
-    if (_planToShow == null) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final navigator = _navigator.currentState;
-      final plan = _planToShow;
-      if (!mounted || plan == null || navigator == null) return;
-      if (navigator.canPop()) return;
-      if (!await widget.state.firstLookAtPlans(plan) || !mounted) return;
-      unawaited(navigator.pushNamed('/plans', arguments: true));
-    });
-    WidgetsBinding.instance.ensureVisualUpdate();
+  bool get _isInside {
+    final AppState(:isOpen, :account, :plans) = widget.state;
+    return _ready &&
+        isOpen &&
+        (account?.verified ?? true) &&
+        (plans?.isAllowed ?? true);
+  }
+
+  Widget get _home {
+    final AppState(:isOpen, :needsSignIn, :account, :plans) = widget.state;
+    if (_ready && needsSignIn) return const WelcomeScreen();
+    if (!_ready || !isOpen) return _splash();
+    if (!(account?.verified ?? true)) return const ConfirmEmailScreen();
+    if (_isInside) return const MainShell();
+    return plans!.status == null ? _splash() : const PlansScreen(isGate: true);
   }
 
   void _tellPhone() {
@@ -183,12 +187,11 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
     return AppScope(
       state: widget.state,
       child: AnimatedBuilder(
-        animation: widget.state,
+        animation: _changes,
         builder: (context, _) {
           return MaterialApp(
             title: 'Auvia',
             navigatorKey: _navigator,
-            navigatorObservers: [_watch],
             debugShowCheckedModeBanner: false,
             theme: AppTheme.current,
             themeAnimationDuration: Duration.zero,
@@ -196,8 +199,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
               value: _systemBars,
               child: child!,
             ),
-            onUnknownRoute: (_) =>
-                MaterialPageRoute(builder: (_) => const MainShell()),
+            onUnknownRoute: (_) => MaterialPageRoute(builder: (_) => _home),
             locale: Locale(widget.state.langCode),
             supportedLocales: supportedLocales,
             localizationsDelegates: const [
@@ -205,17 +207,11 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            home: _ready && widget.state.needsSignIn
-                ? const WelcomeScreen()
-                : _ready && widget.state.isOpen
-                ? const MainShell()
-                : _splash(),
+            home: _home,
             routes: {
-              '/shell': (_) => const MainShell(),
               '/sign-in': (_) => const WelcomeScreen(),
               '/log-in': (_) => const LogInScreen(),
               '/sign-up': (_) => const SignUpScreen(),
-              '/confirm-email': (_) => const ConfirmEmailScreen(),
               '/ai': (_) => const AiChatScreen(),
               '/ai-focus': (ctx) {
                 final arg = ModalRoute.of(ctx)?.settings.arguments;
@@ -267,10 +263,12 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   }
 
   Widget _splash() {
+    final AppState(:openFailed, :plans) = widget.state;
+    final unreachable = plans?.unreachable ?? false;
     return GlowScaffold(
       placement: GlowPlacement.top,
       body: Center(
-        child: !widget.state.openFailed
+        child: !openFailed && !unreachable
             ? const BrandStar(size: 112)
             : Builder(
                 builder: (context) => Padding(
@@ -279,31 +277,30 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        t(context, 'errAuth'),
+                        t(context, openFailed ? 'errAuth' : 'errNetwork'),
                         style: AppText.cardTitle,
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 20),
                       PrimaryButton(
                         label: t(context, 'tryAgain'),
-                        onTap: () => unawaited(widget.state.openSpace()),
+                        onTap: () => unawaited(
+                          openFailed
+                              ? widget.state.openSpace()
+                              : plans!.refresh(),
+                        ),
                       ),
+                      if (!openFailed)
+                        TextButton(
+                          onPressed: () => unawaited(widget.state.signOut()),
+                          child: Text(t(context, 'signOut')),
+                        ),
                     ],
                   ),
                 ),
               ),
       ),
     );
-  }
-}
-
-class _HomeWatch extends NavigatorObserver {
-  final VoidCallback onHome;
-  _HomeWatch(this.onHome);
-
-  @override
-  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    if (previousRoute?.isFirst ?? false) onHome();
   }
 }
 

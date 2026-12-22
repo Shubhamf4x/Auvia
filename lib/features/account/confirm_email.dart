@@ -3,8 +3,8 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
-import '../../data/app_state.dart';
 import '../../data/scope.dart';
+import '../../services/auth_service.dart';
 import '../../widgets/common.dart';
 import 'auth_frame.dart';
 
@@ -17,27 +17,6 @@ class ConfirmEmailScreen extends StatefulWidget {
 
 class _ConfirmEmailScreenState extends State<ConfirmEmailScreen>
     with AuthActions {
-  AppState? _state;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final state = AppScope.of(context);
-    if (state == _state) return;
-    _state?.removeListener(_leaveWhenConfirmed);
-    _state = state..addListener(_leaveWhenConfirmed);
-  }
-
-  @override
-  void dispose() {
-    _state?.removeListener(_leaveWhenConfirmed);
-    super.dispose();
-  }
-
-  void _leaveWhenConfirmed() {
-    if (mounted && (_state!.account?.verified ?? false)) leave();
-  }
-
   void _say(String key) =>
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(t(context, key))));
@@ -47,7 +26,14 @@ class _ConfirmEmailScreenState extends State<ConfirmEmailScreen>
       await auth.refresh();
       return true;
     });
-    if (mounted && !(_state!.account?.verified ?? false)) _say('notConfirmed');
+    if (!mounted || failure != null) return;
+    final account = AppScope.of(context).account;
+    if (!(account?.verified ?? true)) _say('notConfirmed');
+  }
+
+  Future<bool> _signOut(AuthService auth) async {
+    await auth.signOut();
+    return true;
   }
 
   Future<void> _sendAgain() async {
@@ -81,7 +67,7 @@ class _ConfirmEmailScreenState extends State<ConfirmEmailScreen>
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  _state?.account?.email ?? '',
+                  AppScope.of(context).account?.email ?? '',
                   style: AppText.bodyStrong,
                 ),
               ),
@@ -100,8 +86,8 @@ class _ConfirmEmailScreenState extends State<ConfirmEmailScreen>
         const SizedBox(height: 8),
         Center(
           child: TextButton(
-            onPressed: busy ? null : leave,
-            child: Text(t(context, 'doLater')),
+            onPressed: busy ? null : () => attempt(_signOut),
+            child: Text(t(context, 'signOut')),
           ),
         ),
       ],

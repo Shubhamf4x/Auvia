@@ -133,7 +133,7 @@ class AuthPage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        TopBar(title: title),
+                        if (Navigator.canPop(context)) TopBar(title: title),
                         const SizedBox(height: 18),
                         Text(
                           heading,

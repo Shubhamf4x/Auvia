@@ -4,7 +4,7 @@ import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
 import 'plan.dart';
 
-typedef Offer = ({Plan plan, String price, double amount});
+typedef Offer = ({Plan plan, String price, double amount, int freeDays});
 
 enum PurchaseResult { bought, pending, canceled, failed }
 
@@ -13,11 +13,13 @@ class Purchase {
   final String token;
   final String? owner;
   final PurchaseResult result;
+  final String? problem;
   const Purchase({
     this.plan,
     this.token = '',
     this.owner,
     this.result = PurchaseResult.bought,
+    this.problem,
   });
 }
 
@@ -25,12 +27,18 @@ abstract class Shop {
   Stream<Purchase> get purchases;
   Future<List<Offer>> offers();
   Future<List<Purchase>> owned();
-  Future<bool> buy(Plan plan, {required String owner, Purchase? replacing});
+  Future<bool> buy(
+    Plan plan, {
+    required String owner,
+    Purchase? replacing,
+    bool chargeNow,
+  });
 }
 
 class PlayShop implements Shop {
   final _store = InAppPurchase.instance;
   final _products = <Plan, ProductDetails>{};
+  final _trials = <Plan, ProductDetails>{};
   final _owned = <String, GooglePlayPurchaseDetails>{};
 
   @override
@@ -50,6 +58,7 @@ class PlayShop implements Shop {
       PurchaseStatus.canceled => PurchaseResult.canceled,
       PurchaseStatus.error => PurchaseResult.failed,
     },
+    problem: details.error?.message.split('.').last,
   );
 
   @override
@@ -59,21 +68,46 @@ class PlayShop implements Shop {
       for (final plan in Plan.forSale) plan.product,
     });
     _products.clear();
+    _trials.clear();
     for (final details in found.productDetails) {
       final plan = Plan.ofProduct(details.id);
-      if (plan != null && _isBasePrice(details)) _products[plan] = details;
+      if (plan == null) continue;
+      if (_isBasePrice(details)) _products[plan] = details;
+      if (_freeDays(details) > 0) _trials[plan] = details;
     }
     return [
       for (final MapEntry(key: plan, value: details) in _products.entries)
-        (plan: plan, price: details.price, amount: details.rawPrice),
+        (
+          plan: plan,
+          price: details.price,
+          amount: details.rawPrice,
+          freeDays: _freeDays(_trials[plan]),
+        ),
     ];
   }
 
-  static bool _isBasePrice(ProductDetails details) {
-    if (details is! GooglePlayProductDetails) return true;
+  static SubscriptionOfferDetailsWrapper? _offerOf(ProductDetails? details) {
+    if (details is! GooglePlayProductDetails) return null;
     final index = details.subscriptionIndex;
-    return index == null ||
-        details.productDetails.subscriptionOfferDetails?[index].offerId == null;
+    return index == null
+        ? null
+        : details.productDetails.subscriptionOfferDetails?[index];
+  }
+
+  static bool _isBasePrice(ProductDetails details) =>
+      _offerOf(details)?.offerId == null;
+
+  static int _freeDays(ProductDetails? details) {
+    final first = _offerOf(details)?.pricingPhases.firstOrNull;
+    if (first == null || first.priceAmountMicros > 0) return 0;
+    return daysOf(first.billingPeriod);
+  }
+
+  static int daysOf(String period) {
+    final parts = RegExp(r'^P(\d+)([DWM])$').firstMatch(period);
+    if (parts == null) return 0;
+    const lengths = {'D': 1, 'W': 7, 'M': 30};
+    return int.parse(parts[1]!) * lengths[parts[2]]!;
   }
 
   @override
@@ -94,10 +128,11 @@ class PlayShop implements Shop {
     Plan plan, {
     required String owner,
     Purchase? replacing,
+    bool chargeNow = false,
   }) async {
-    final product = _products[plan];
-    if (product == null) return false;
     final old = _owned[replacing?.token];
+    final product = (old == null ? _trials[plan] : null) ?? _products[plan];
+    if (product == null) return false;
     return _store.buyNonConsumable(
       purchaseParam: GooglePlayPurchaseParam(
         productDetails: product,
@@ -106,7 +141,9 @@ class PlayShop implements Shop {
             ? null
             : ChangeSubscriptionParam(
                 oldPurchaseDetails: old,
-                replacementMode: ReplacementMode.withTimeProration,
+                replacementMode: chargeNow
+                    ? ReplacementMode.chargeFullPrice
+                    : ReplacementMode.withoutProration,
               ),
       ),
     );

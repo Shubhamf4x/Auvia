@@ -86,11 +86,12 @@ are simplified, and older `.doc`, `.xls` and `.ppt` files are not supported.
 - Up to 100 MB per account. Chats are not included
 
 ### Plans
-- Built for Google Play: monthly, yearly or lifetime, after 7 free days
-- Plans cover the AI and online backup. Documents, notes, tasks and the converter stay
-  free, and a backup can still be restored or deleted without a plan
+- Monthly, yearly or lifetime, sold through Google Play. Monthly and yearly start with a
+  7-day free trial for new subscribers
+- The plans page comes right after signing in, and Auvia opens once a trial or plan has
+  started. A known plan also works offline
 - The server confirms every purchase with Google Play, so the app cannot unlock itself
-- Switched off until the app is on Google Play. See [docs/google-play.md](docs/google-play.md)
+- Setup is described in [docs/google-play.md](docs/google-play.md)
 
 ### Global Search
 - One search across screenshots, documents, notes, tasks, reminders and metadata
@@ -301,11 +302,10 @@ files, tasks and reminders are stored on Cloudflare. The server sees only record
 sizes and times, not the contents. You can delete the copy under **Profile → Backup &
 sync**, and deleting the account deletes it too.
 
-Once plans are switched on, Google Play handles payments and Auvia never sees card
-details. The server keeps the plan, the purchase token, its end date and a fingerprint
-of your email address, so each address gets one free trial. Deleting the account removes
-the plan from it; the purchase token and the fingerprint stay to prevent reuse. A
-subscription must be canceled in Google Play.
+Google Play handles payments and free trials, and Auvia never sees card details. The
+server keeps the plan, the purchase token and its end date. Deleting the account removes
+the plan from it; the purchase token stays to prevent reuse. A subscription must be
+canceled in Google Play.
 
 When you ask the AI something, or scan or add a document, your questions, recent chat,
 tasks, reminders and the text of scans and related documents go through Auvia's server to

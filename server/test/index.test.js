@@ -371,18 +371,10 @@ test('everything is open until plans are switched on', async () => {
   assert.equal((await chat(await token())).status, 200);
 });
 
-test('gives each address one trial of seven days', async (t) => {
+test('opens nothing without a plan', async () => {
   env.PLANS = 'on';
-  env.DAILY_LIMIT = '50';
-  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
-  assert.equal((await plan()).plan, 'trial');
-  assert.equal((await chat(await token())).status, 200);
-  t.mock.timers.tick(7 * DAY + 1);
   assert.equal((await plan()).plan, 'none');
   assert.equal((await chat(await token())).status, 402);
-  const again = { sub: 'new', email: 'sam@MAIL.com' };
-  assert.equal((await plan(again)).plan, 'none');
-  assert.equal((await plan({ sub: 'kim', email: 'kim@mail.com' })).plan, 'trial');
 
   const vault = async (method, path, body) =>
     (
@@ -436,6 +428,36 @@ test('a subscription follows Google Play', async (t) => {
   assert.equal((await plan()).plan, 'monthly');
 });
 
+test('a free trial comes from Google Play and becomes a paid plan', async (t) => {
+  env.PLANS = 'on';
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const during = (days, offerPhase) => {
+    const found = subscription(days);
+    found.lineItems[0].offerPhase = offerPhase;
+    return found;
+  };
+  play = () => Response.json(during(7, { freeTrial: {} }));
+  const started = await plan({}, 'POST', monthly);
+  assert.deepEqual([started.plan, started.trial], ['monthly', true]);
+  assert.equal((await chat(await token())).status, 200);
+
+  play = () => Response.json(during(30, { basePrice: {} }));
+  t.mock.timers.tick(7 * DAY + 1);
+  const paid = await plan();
+  assert.deepEqual([paid.plan, paid.trial], ['monthly', false]);
+});
+
+test('a canceled free trial ends when its days are over', async (t) => {
+  env.PLANS = 'on';
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  play = () => Response.json(subscription(7));
+  await plan({}, 'POST', monthly);
+  play = () =>
+    Response.json(subscription(-1, { subscriptionState: 'SUBSCRIPTION_STATE_EXPIRED' }));
+  t.mock.timers.tick(7 * DAY + 1);
+  assert.equal((await plan()).plan, 'none');
+});
+
 test('checks a renewal the moment the old period ends', async (t) => {
   env.PLANS = 'on';
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
@@ -468,9 +490,9 @@ test('one purchase serves one account at a time', async () => {
   const kim = { sub: 'kim', email: 'kim@mail.com' };
   assert.equal((await plan({}, 'POST', monthly)).plan, 'monthly');
   assert.equal((await plan(kim, 'POST', monthly)).plan, 'monthly');
-  assert.equal((await plan()).plan, 'trial');
+  assert.equal((await plan()).plan, 'none');
   assert.equal((await plan(kim, 'DELETE')).status, 200);
-  assert.equal((await plan(kim)).plan, 'trial');
+  assert.equal((await plan(kim)).plan, 'none');
 });
 
 test('refuses made-up purchases', async () => {
@@ -496,5 +518,5 @@ test('refuses made-up purchases', async () => {
   assert.equal((await plan({}, 'POST', pending)).status, 404);
   play = () => new Response('', { status: 500 });
   assert.equal((await plan({}, 'POST', monthly)).status, 503);
-  assert.equal((await plan()).plan, 'trial');
+  assert.equal((await plan()).plan, 'none');
 });

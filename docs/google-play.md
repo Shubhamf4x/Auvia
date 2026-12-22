@@ -35,8 +35,14 @@ Prices need a payments profile in Play Console. The product IDs must match exact
 | `auvia_yearly` | Subscription, one auto-renewing yearly base plan | ₹499 |
 | `auvia_lifetime` | One-time product, not consumable | ₹999 |
 
-Activate each one. Do not add a free trial offer: the server already gives every email
-address 7 free days.
+Activate each one. Then add an offer to the monthly and the yearly base plan:
+
+- Offer ID `free-trial`
+- Eligibility: new customer acquisition, never had any subscription in this app
+- One phase: free trial, 7 days
+
+Activate both offers. Google Play then gives each new subscriber one trial, and the app
+shows the trial only to people who can still get it.
 
 ## 3. Let the server check purchases
 
@@ -58,8 +64,8 @@ address 7 free days.
 1. In Play Console, add your Google account under **License testing**, so your own
    purchases are free.
 2. Set `"PLANS": "on"` in `server/wrangler.jsonc` and run `npx wrangler deploy` in
-   `server/`. This applies to every user at once, and each trial starts the next time
-   that user opens the app. The plans page then opens by itself once, right after login.
+   `server/`. This applies to every user at once: without a trial or plan, the app stays
+   on the plans page after login.
 3. Install Auvia from the internal test, buy each plan, and check that **Profile → Auvia
    Pro** shows it. Then cancel it in Google Play and check that it shows an end date.
 

@@ -9,7 +9,6 @@ import '../../widgets/common.dart';
 
 String planName(BuildContext context, Plan plan) => t(context, switch (plan) {
   Plan.open => 'planOpen',
-  Plan.trial => 'planTrial',
   Plan.none => 'planSee',
   Plan.monthly => 'planMonthly',
   Plan.yearly => 'planYearly',
@@ -32,7 +31,9 @@ class PlanTile extends StatelessWidget {
         children: [
           if (plans.status case final status?)
             Text(
-              planName(context, status.plan),
+              status.trial
+                  ? t(context, 'planTrial')
+                  : planName(context, status.plan),
               style: AppText.caption.copyWith(color: AppColors.accentSoft),
             ),
           const SizedBox(width: 6),

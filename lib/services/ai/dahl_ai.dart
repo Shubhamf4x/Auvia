@@ -58,6 +58,7 @@ class DahlAi implements AiEngine {
       402 => AiFailure.plan,
       403 => AiFailure.unconfirmed,
       429 => AiFailure.busy,
+      503 => AiFailure.crowded,
       _ => AiFailure.failed,
     };
     if (failure != null) throw AiException(failure);

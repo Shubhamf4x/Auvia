@@ -55,6 +55,7 @@ class DahlAi implements AiEngine {
     }
     final failure = switch (response.statusCode) {
       200 => null,
+      402 => AiFailure.plan,
       403 => AiFailure.unconfirmed,
       429 => AiFailure.busy,
       _ => AiFailure.failed,

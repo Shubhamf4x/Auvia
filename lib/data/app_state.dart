@@ -10,6 +10,7 @@ import '../core/theme.dart';
 import '../services/ai/ai_engine.dart';
 import '../services/auth_service.dart';
 import '../services/document_facts.dart';
+import '../services/plans/plan_service.dart';
 import '../services/safe_store.dart';
 import '../services/sync/sync_service.dart';
 import 'models.dart';
@@ -64,6 +65,7 @@ class AppState extends ChangeNotifier {
 
   final Directory? mediaFolder;
   SyncService? sync;
+  PlanService? plans;
   Set<String> removed = {};
 
   AppState({this.auth, this.ai, this.mediaFolder});
@@ -624,7 +626,10 @@ class AppState extends ChangeNotifier {
     final space = _space;
     final token = await auth!.idToken();
     await auth!.deleteAccount();
-    if (token != null) await sync?.eraseWith(token);
+    if (token != null) {
+      await sync?.eraseWith(token);
+      await plans?.forget(token);
+    }
     if (space == null) return;
     await _store.write('$syncSettings$space', null);
     if (await _store.read(_kItems) == null) await _move(space, '');

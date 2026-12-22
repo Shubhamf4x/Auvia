@@ -12,6 +12,7 @@ import '../../widgets/common.dart';
 import '../../widgets/theme_picker.dart';
 import '../../widgets/user_avatar.dart';
 import '../account/account_section.dart';
+import '../plans/plan_tile.dart';
 import 'update_tile.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -59,6 +60,10 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
 
+              if (state.plans case final plans?) ...[
+                const SizedBox(height: 22),
+                PlanTile(plans: plans),
+              ],
               _section(context, 'preferences'),
               _row(
                 context,

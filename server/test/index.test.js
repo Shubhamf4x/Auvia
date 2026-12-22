@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import worker, { Usage, Vault } from '../src/index.js';
+import worker, { Plan, Usage, Vault } from '../src/index.js';
 import { storage } from './storage.js';
 
 const algorithm = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
@@ -24,6 +24,7 @@ async function token(changes = {}, head = { alg: 'RS256', kid: 'k1' }) {
     sub: 'user',
     iat: now,
     exp: now + 3600,
+    email: 'Sam@mail.com',
     email_verified: true,
     ...changes,
   };
@@ -36,7 +37,14 @@ async function token(changes = {}, head = { alg: 'RS256', kid: 'k1' }) {
   return `${data}.${encode(new Uint8Array(signature))}`;
 }
 
-let env, sent, answer, asked, busy;
+let env, sent, answer, asked, busy, play, playCalls;
+
+const playKey = JSON.stringify({
+  client_email: 'play@auvia',
+  private_key: `-----BEGIN PRIVATE KEY-----\n${Buffer.from(
+    await crypto.subtle.exportKey('pkcs8', pair.privateKey),
+  ).toString('base64')}\n-----END PRIVATE KEY-----\n`,
+});
 
 const rate = (name) => ({
   limit: async ({ key }) => {
@@ -56,10 +64,19 @@ beforeEach(() => {
   const objects = new Map();
   sent = [];
   asked = [];
+  playCalls = [];
+  play = () => new Response('', { status: 404 });
   busy = null;
   answer = () => new Response('data: [DONE]\n\n');
   globalThis.fetch = async (url, options) => {
     if (String(url).includes('securetoken')) return Response.json({ keys: [jwk] });
+    if (String(url).includes('oauth2')) {
+      return Response.json({ access_token: 'play', expires_in: 3600 });
+    }
+    if (String(url).includes('androidpublisher')) {
+      playCalls.push(`${options.method} ${String(url).split('/purchases/')[1]}`);
+      return play(String(url), options);
+    }
     sent.push({ ...JSON.parse(options.body), key: options.headers.Authorization });
     return answer(sent.length);
   };
@@ -68,6 +85,28 @@ beforeEach(() => {
     DAILY_LIMIT: '2',
     RETRY_DELAY: '0',
     DAHL_KEY: 'secret',
+    PLAY_KEY: playKey,
+    PLAN: {
+      idFromName: (name) => name,
+      get(id) {
+        if (!objects.has(id)) {
+          const values = new Map();
+          objects.set(
+            id,
+            new Plan({
+              storage: {
+                get: async (key) => values.get(key),
+                put: async (key, value) => values.set(key, value),
+                delete: async (key) => values.delete(key),
+              },
+            }),
+          );
+        }
+        return {
+          fetch: (url, options) => objects.get(id).fetch(new Request(url, options)),
+        };
+      },
+    },
     ADDRESS_RATE: rate('address'),
     CHAT_RATE: rate('chat'),
     VAULT_RATE: rate('vault'),
@@ -260,4 +299,171 @@ test('refuses plain HTTP and protects every response', async () => {
     assert.match(response.headers.get('Strict-Transport-Security'), /max-age/);
     assert.equal(response.headers.get('Access-Control-Allow-Origin'), null);
   }
+});
+
+const DAY = 24 * 60 * 60 * 1000;
+const purchaseToken = 'a'.repeat(40);
+
+async function plan(user = {}, method = 'GET', body) {
+  const response = await worker.fetch(
+    new Request('https://auvia/plan', {
+      method,
+      headers: { Authorization: `Bearer ${await token(user)}` },
+      body: body && JSON.stringify(body),
+    }),
+    env,
+  );
+  return { status: response.status, ...(await response.json()) };
+}
+
+const subscription = (days, changes = {}) => ({
+  subscriptionState: 'SUBSCRIPTION_STATE_ACTIVE',
+  acknowledgementState: 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED',
+  lineItems: [
+    {
+      productId: 'auvia_monthly',
+      expiryTime: new Date(Date.now() + days * DAY).toISOString(),
+      autoRenewingPlan: { autoRenewEnabled: true },
+    },
+  ],
+  ...changes,
+});
+const lifetime = (state = 'PURCHASED') => ({
+  purchaseStateContext: { purchaseState: state },
+  acknowledgementState: 'ACKNOWLEDGEMENT_STATE_PENDING',
+  productLineItem: [{ productId: 'auvia_lifetime' }],
+});
+const monthly = { product: 'auvia_monthly', token: purchaseToken };
+
+test('everything is open until plans are switched on', async () => {
+  assert.equal((await plan()).plan, 'open');
+  assert.equal((await chat(await token())).status, 200);
+});
+
+test('gives each address one trial of seven days', async (t) => {
+  env.PLANS = 'on';
+  env.DAILY_LIMIT = '50';
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  assert.equal((await plan()).plan, 'trial');
+  assert.equal((await chat(await token())).status, 200);
+  t.mock.timers.tick(7 * DAY + 1);
+  assert.equal((await plan()).plan, 'none');
+  assert.equal((await chat(await token())).status, 402);
+  const again = { sub: 'new', email: 'sam@MAIL.com' };
+  assert.equal((await plan(again)).plan, 'none');
+  assert.equal((await plan({ sub: 'kim', email: 'kim@mail.com' })).plan, 'trial');
+
+  const vault = async (method, path, body) =>
+    (
+      await worker.fetch(
+        new Request(`https://auvia/vault${path}`, {
+          method,
+          headers: { Authorization: `Bearer ${await token()}` },
+          body,
+        }),
+        env,
+      )
+    ).status;
+  assert.equal(await vault('GET', ''), 200);
+  assert.equal(await vault('PUT', '/key', JSON.stringify(backupKey)), 402);
+  assert.equal(await vault('DELETE', ''), 200);
+});
+
+test('a subscription follows Google Play', async (t) => {
+  env.PLANS = 'on';
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  play = (url, { method }) =>
+    Response.json(
+      method === 'POST'
+        ? {}
+        : subscription(30, { acknowledgementState: 'ACKNOWLEDGEMENT_STATE_PENDING' }),
+    );
+  const bought = await plan({}, 'POST', monthly);
+  assert.deepEqual([bought.status, bought.plan, bought.renews], [200, 'monthly', true]);
+  assert.deepEqual(playCalls, [
+    `GET subscriptionsv2/tokens/${purchaseToken}`,
+    `POST subscriptions/auvia_monthly/tokens/${purchaseToken}:acknowledge`,
+  ]);
+  await plan();
+  assert.equal(playCalls.length, 2);
+
+  play = () => Response.json(subscription(30));
+  t.mock.timers.tick(31 * DAY);
+  assert.equal((await plan()).plan, 'monthly');
+
+  play = () => new Response('', { status: 500 });
+  t.mock.timers.tick(31 * DAY);
+  assert.equal((await plan()).plan, 'monthly');
+  t.mock.timers.tick(3 * DAY);
+  assert.equal((await plan()).plan, 'none');
+
+  play = () =>
+    Response.json(subscription(5, { subscriptionState: 'SUBSCRIPTION_STATE_ON_HOLD' }));
+  assert.equal((await plan()).plan, 'none');
+  play = () => Response.json(subscription(30));
+  t.mock.timers.tick(DAY);
+  assert.equal((await plan()).plan, 'monthly');
+});
+
+test('checks a renewal the moment the old period ends', async (t) => {
+  env.PLANS = 'on';
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  play = () => Response.json(subscription(0.01));
+  await plan({}, 'POST', monthly);
+  play = () => Response.json(subscription(30));
+  t.mock.timers.tick(0.02 * DAY);
+  assert.equal((await plan()).plan, 'monthly');
+});
+
+test('a lifetime purchase stays unless it is refunded', async (t) => {
+  env.PLANS = 'on';
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  play = () => Response.json(lifetime());
+  const body = { product: 'auvia_lifetime', token: 'b'.repeat(40) };
+  assert.equal((await plan({}, 'POST', body)).plan, 'lifetime');
+  play = () => Response.json(subscription(30));
+  assert.equal((await plan({}, 'POST', monthly)).plan, 'lifetime');
+  play = () => Response.json(lifetime());
+  t.mock.timers.tick(900 * DAY);
+  assert.equal((await plan()).plan, 'lifetime');
+  play = () => Response.json(lifetime('CANCELLED'));
+  t.mock.timers.tick(DAY);
+  assert.equal((await plan()).plan, 'none');
+});
+
+test('one purchase serves one account at a time', async () => {
+  env.PLANS = 'on';
+  play = () => Response.json(subscription(30));
+  const kim = { sub: 'kim', email: 'kim@mail.com' };
+  assert.equal((await plan({}, 'POST', monthly)).plan, 'monthly');
+  assert.equal((await plan(kim, 'POST', monthly)).plan, 'monthly');
+  assert.equal((await plan()).plan, 'trial');
+  assert.equal((await plan(kim, 'DELETE')).status, 200);
+  assert.equal((await plan(kim)).plan, 'trial');
+});
+
+test('refuses made-up purchases', async () => {
+  env.PLANS = 'on';
+  for (const body of [
+    null,
+    {},
+    { product: 'constructor', token: purchaseToken },
+    { product: 'auvia_monthly', token: '../products/x' },
+    { product: 'auvia_monthly', token: 5 },
+  ]) {
+    assert.equal((await plan({}, 'POST', body)).status, 400);
+  }
+  assert.equal(playCalls.length, 0);
+  assert.equal((await plan({}, 'POST', monthly)).status, 404);
+  play = () => Response.json(subscription(-1));
+  assert.equal((await plan({}, 'POST', monthly)).status, 404);
+  play = () => Response.json(subscription(30));
+  const other = { product: 'auvia_yearly', token: purchaseToken };
+  assert.equal((await plan({}, 'POST', other)).status, 404);
+  play = () => Response.json(lifetime('PENDING'));
+  const pending = { product: 'auvia_lifetime', token: purchaseToken };
+  assert.equal((await plan({}, 'POST', pending)).status, 404);
+  play = () => new Response('', { status: 500 });
+  assert.equal((await plan({}, 'POST', monthly)).status, 503);
+  assert.equal((await plan()).plan, 'trial');
 });

@@ -83,6 +83,13 @@ are simplified, and older `.doc`, `.xls` and `.ppt` files are not supported.
 - Restores on any phone after signing in and entering the backup password
 - Up to 100 MB per account. Chats are not included
 
+### Plans
+- Built for Google Play: monthly, yearly or lifetime, after 7 free days
+- Plans cover the AI and online backup. Documents, notes, tasks and the converter stay
+  free, and a backup can still be restored or deleted without a plan
+- The server confirms every purchase with Google Play, so the app cannot unlock itself
+- Switched off until the app is on Google Play. See [docs/google-play.md](docs/google-play.md)
+
 ### Global Search
 - One search across screenshots, documents, notes, tasks, reminders and metadata
 
@@ -160,6 +167,7 @@ the app contains no AI key.
 | Media | `image_picker`, ML Kit document scanner, `pdfrx`, app-owned file storage |
 | Backup | `cryptography`, Cloudflare Durable Objects |
 | Accounts | Firebase Authentication, `google_sign_in` |
+| Plans | Google Play Billing through `in_app_purchase` |
 | Localization | 20 locales via `flutter_localizations` |
 | Android | R8, resource shrinking, Dart obfuscation, Network Security Config |
 
@@ -181,6 +189,7 @@ lib/
 │   ├── convert/               # File conversion: readers, writers, formats
 │   ├── ai/                    # Assistant, online AI, text reading
 │   ├── sync/                  # Encrypted backup and sync
+│   ├── plans/                 # Plans and Google Play purchases
 │   ├── auth_service.dart      # Accounts: Google and email sign-in
 │   ├── document_facts.dart    # Due dates, totals and currencies in text
 │   ├── document_import.dart   # Photos, scanned pages and PDFs
@@ -198,6 +207,7 @@ lib/
 │   ├── reminders/             # Reminder list + creation
 │   ├── screenshots/           # Scan + upload flow
 │   ├── spending/              # Monthly totals
+│   ├── plans/                 # Auvia Pro page
 │   ├── search/                # Global search
 │   └── profile/               # Profile, themes, languages, backup
 └── widgets/                   # Reusable cards, bars, buttons, sheets
@@ -255,7 +265,7 @@ npx wrangler secret put DAHL_KEY
 
 In `server/wrangler.jsonc`, `DAILY_LIMIT` sets the questions per user per day and
 `VAULT_LIMIT` the bytes of encrypted backup per user. `ratelimits` sets the requests per
-minute for each address and user.
+minute for each address and user. `PLANS` switches paid plans on.
 
 ### Publish an update
 
@@ -288,6 +298,12 @@ photos is read there too. If you turn on backup, encrypted copies of your librar
 files, tasks and reminders are stored on Cloudflare. The server sees only record ids,
 sizes and times, not the contents. You can delete the copy under **Profile → Backup &
 sync**, and deleting the account deletes it too.
+
+Once plans are switched on, Google Play handles payments and Auvia never sees card
+details. The server keeps the plan, the purchase token, its end date and a fingerprint
+of your email address, so each address gets one free trial. Deleting the account removes
+the plan from it; the purchase token and the fingerprint stay to prevent reuse. A
+subscription must be canceled in Google Play.
 
 When you ask the AI something, or scan or add a document, your questions, recent chat,
 tasks, reminders and the text of scans and related documents go through Auvia's server to

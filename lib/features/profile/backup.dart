@@ -109,6 +109,13 @@ class _BackupScreenState extends State<BackupScreen> {
                     textAlign: TextAlign.center,
                     style: AppText.bodyStrong.copyWith(color: AppColors.danger),
                   ),
+                  if (problem == VaultFailure.plan.messageKey) ...[
+                    const SizedBox(height: 14),
+                    PrimaryButton(
+                      label: t(context, 'planSee'),
+                      onTap: () => Navigator.pushNamed(context, '/plans'),
+                    ),
+                  ],
                 ],
               ],
             ),

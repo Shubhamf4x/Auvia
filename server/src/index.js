@@ -1,5 +1,7 @@
 import { signedInUser } from './auth.js';
 import { failure, readJson, secured } from './http.js';
+import { claimPurchase, forgetPlan, planOf } from './plan.js';
+export { Plan } from './plan.js';
 export { Usage } from './usage.js';
 export { Vault } from './vault.js';
 
@@ -10,10 +12,17 @@ const MODELS = [
   'zai-org/GLM-5.3-Flash',
   'MiniMaxAI/MiniMax-M2.7',
 ];
+const METHODS = {
+  chat: ['POST'],
+  plan: ['GET', 'POST', 'DELETE'],
+  vault: ['GET', 'POST', 'PUT', 'DELETE'],
+};
+const PAID_METHODS = ['POST', 'PUT'];
 const TURNS = ['user', 'assistant'];
 const MAX_MESSAGES = 12;
 const MAX_CHARACTERS = 80000;
 const MAX_BYTES = 400_000;
+const MAX_PURCHASE_BYTES = 2000;
 const MAX_REPLY_TOKENS = 4096;
 const PATIENCE = 12000;
 const LAST_PATIENCE = 30000;
@@ -97,16 +106,30 @@ async function chat(request, env, user) {
   return failure(503, 'unavailable');
 }
 
+async function plan(request, env, user) {
+  switch (request.method) {
+    case 'GET':
+      return Response.json(await planOf(env, user));
+    case 'DELETE':
+      return forgetPlan(env, user);
+    default:
+      return claimPurchase(
+        env,
+        user,
+        await readJson(request, MAX_PURCHASE_BYTES),
+      );
+  }
+}
+
 const allowed = async (limiter, key) => (await limiter.limit({ key })).success;
 
 async function answer(request, env) {
   const url = new URL(request.url);
   if (url.protocol !== 'https:') return failure(403, 'https');
   const [, area] = url.pathname.split('/');
-  if (area !== 'chat' && area !== 'vault') return failure(404, 'path');
-  if (area === 'chat' && request.method !== 'POST') {
-    return failure(405, 'method');
-  }
+  const methods = METHODS[area];
+  if (!methods) return failure(404, 'path');
+  if (!methods.includes(request.method)) return failure(405, 'method');
   const address = request.headers.get('CF-Connecting-IP') ?? '';
   if (!(await allowed(env.ADDRESS_RATE, address))) return failure(429, 'rate');
 
@@ -120,6 +143,13 @@ async function answer(request, env) {
 
   const rate = area === 'chat' ? env.CHAT_RATE : env.VAULT_RATE;
   if (!(await allowed(rate, user.id))) return failure(429, 'rate');
+  if (area === 'plan') return plan(request, env, user);
+  if (
+    PAID_METHODS.includes(request.method) &&
+    (await planOf(env, user)).plan === 'none'
+  ) {
+    return failure(402, 'plan');
+  }
   return area === 'chat'
     ? chat(request, env, user)
     : env.VAULT.get(env.VAULT.idFromName(user.id)).fetch(request);

@@ -19,6 +19,7 @@ import 'features/home/recent.dart';
 import 'features/library/item_detail.dart';
 import 'features/library/library.dart';
 import 'features/notes/notes.dart';
+import 'features/plans/plans.dart';
 import 'features/profile/backup.dart';
 import 'features/reminders/reminder_new.dart';
 import 'features/reminders/reminders_page.dart';
@@ -66,6 +67,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   void dispose() {
     widget.state.removeListener(_onChange);
     widget.state.sync?.dispose();
+    widget.state.plans?.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -74,6 +76,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(widget.state.auth?.refresh());
+      if (_ready) unawaited(widget.state.plans?.refresh());
       if (_ready) unawaited(widget.state.sync?.sync());
     }
   }
@@ -85,6 +88,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
     setState(() => _ready = true);
     _tellPhone();
     unawaited(widget.state.sync?.start());
+    unawaited(widget.state.plans?.start());
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final route = await PhoneLink.firstRoute(_open);
       if (route != null) _open(route);
@@ -213,6 +217,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
                 );
               },
               '/spending': (_) => const SpendingScreen(),
+              '/plans': (_) => const PlansScreen(),
               '/backup': (_) => const BackupScreen(),
               '/task-new': (_) => const TaskNewScreen(),
               '/search': (_) => const SearchScreen(),

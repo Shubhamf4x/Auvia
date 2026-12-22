@@ -301,8 +301,16 @@ class _AiChatScreenState extends State<AiChatScreen> {
           children: [
             Text(aiErrorText(context, failed.reason), style: AppText.body),
             const SizedBox(height: 12),
+            if (failed.reason == AiFailure.plan) ...[
+              PrimaryButton(
+                label: t(context, 'planSee'),
+                onTap: () => Navigator.pushNamed(context, '/plans'),
+              ),
+              const SizedBox(height: 10),
+            ],
             PrimaryButton(
               label: t(context, 'tryAgain'),
+              solid: failed.reason != AiFailure.plan,
               onTap: () => _answer(failed.question, state),
             ),
           ],

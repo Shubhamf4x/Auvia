@@ -100,9 +100,11 @@ class PlanService extends ChangeNotifier {
     if (_account == null) return;
     await _call('GET');
     final plan = status?.plan;
-    if (plan == null || plan == Plan.open || plan.isPaid) return;
+    if (plan == null || plan == Plan.open || plan == Plan.lifetime) return;
     for (final purchase in await _owned()) {
-      if (purchase.owner == _owner) await _claim(purchase);
+      if (purchase.owner == _owner && purchase.plan != plan) {
+        await _claim(purchase);
+      }
     }
   }
 

@@ -331,6 +331,7 @@ const Map<String, String> _en = {
 };
 
 const Map<String, String> _es = {
+  'save': 'Guardar',
   'addHint': 'Añade fotos, páginas escaneadas o un PDF. Auvia los lee y los ordena por ti.',
   'choosePdf': 'Elegir un PDF',
   'openPdf': 'Abrir PDF',
@@ -529,6 +530,7 @@ const Map<String, String> _es = {
 };
 
 const Map<String, String> _fr = {
+  'save': 'Enregistrer',
   'addHint': 'Ajoutez des photos, des pages scannées ou un PDF. Auvia les lit et les classe pour vous.',
   'choosePdf': 'Choisir un PDF',
   'openPdf': 'Ouvrir le PDF',
@@ -729,6 +731,7 @@ const Map<String, String> _fr = {
 };
 
 const Map<String, String> _de = {
+  'save': 'Speichern',
   'addHint': 'Füge Fotos, gescannte Seiten oder ein PDF hinzu. Auvia liest und ordnet sie für dich.',
   'choosePdf': 'PDF auswählen',
   'openPdf': 'PDF öffnen',
@@ -930,6 +933,7 @@ const Map<String, String> _de = {
 };
 
 const Map<String, String> _pt = {
+  'save': 'Salvar',
   'addHint': 'Adicione fotos, páginas digitalizadas ou um PDF. O Auvia lê e organiza tudo para você.',
   'choosePdf': 'Escolher um PDF',
   'openPdf': 'Abrir PDF',
@@ -1129,6 +1133,7 @@ const Map<String, String> _pt = {
 };
 
 const Map<String, String> _it = {
+  'save': 'Salva',
   'addHint': 'Aggiungi foto, pagine scansionate o un PDF. Auvia li legge e li ordina per te.',
   'choosePdf': 'Scegli un PDF',
   'openPdf': 'Apri PDF',
@@ -1330,6 +1335,7 @@ const Map<String, String> _it = {
 };
 
 const Map<String, String> _nl = {
+  'save': 'Opslaan',
   'addHint': 'Voeg foto\'s, gescande pagina\'s of een pdf toe. Auvia leest en ordent ze voor je.',
   'choosePdf': 'Kies een pdf',
   'openPdf': 'Pdf openen',
@@ -1530,6 +1536,7 @@ const Map<String, String> _nl = {
 };
 
 const Map<String, String> _ru = {
+  'save': 'Сохранить',
   'addHint': 'Добавьте фото, отсканированные страницы или PDF. Auvia прочитает и разложит их за вас.',
   'choosePdf': 'Выбрать PDF',
   'openPdf': 'Открыть PDF',
@@ -1729,6 +1736,7 @@ const Map<String, String> _ru = {
 };
 
 const Map<String, String> _tr = {
+  'save': 'Kaydet',
   'addHint': 'Fotoğraf, taranmış sayfa veya PDF ekle. Auvia okur ve senin için düzenler.',
   'choosePdf': 'PDF seç',
   'openPdf': 'PDF’yi aç',
@@ -1927,6 +1935,7 @@ const Map<String, String> _tr = {
 };
 
 const Map<String, String> _ar = {
+  'save': 'حفظ',
   'addHint': 'أضف صورًا أو صفحات ممسوحة أو ملف PDF. يقرؤها Auvia ويرتبها لك.',
   'choosePdf': 'اختر ملف PDF',
   'openPdf': 'فتح PDF',
@@ -2125,6 +2134,7 @@ const Map<String, String> _ar = {
 };
 
 const Map<String, String> _ur = {
+  'save': 'محفوظ کریں',
   'addHint': 'تصاویر، اسکین شدہ صفحات یا PDF شامل کریں۔ Auvia انہیں پڑھ کر ترتیب دے گا۔',
   'choosePdf': 'PDF منتخب کریں',
   'openPdf': 'PDF کھولیں',
@@ -2322,6 +2332,7 @@ const Map<String, String> _ur = {
 };
 
 const Map<String, String> _hi = {
+  'save': 'सहेजें',
   'addHint': 'फ़ोटो, स्कैन किए पन्ने या PDF जोड़ें। Auvia उन्हें पढ़कर आपके लिए सहेजेगा।',
   'choosePdf': 'PDF चुनें',
   'openPdf': 'PDF खोलें',
@@ -2518,6 +2529,7 @@ const Map<String, String> _hi = {
 };
 
 const Map<String, String> _bn = {
+  'save': 'সংরক্ষণ করুন',
   'addHint': 'ছবি, স্ক্যান করা পৃষ্ঠা বা PDF যোগ করুন। Auvia পড়ে আপনার জন্য গুছিয়ে রাখবে।',
   'choosePdf': 'PDF বেছে নিন',
   'openPdf': 'PDF খুলুন',
@@ -2713,6 +2725,7 @@ const Map<String, String> _bn = {
 };
 
 const Map<String, String> _ta = {
+  'save': 'சேமி',
   'addHint': 'படங்கள், ஸ்கேன் செய்த பக்கங்கள் அல்லது PDF சேர்க்கவும். Auvia படித்து ஒழுங்குபடுத்தும்.',
   'choosePdf': 'PDF தேர்வு செய்க',
   'openPdf': 'PDF திற',
@@ -2912,6 +2925,7 @@ const Map<String, String> _ta = {
 };
 
 const Map<String, String> _zh = {
+  'save': '保存',
   'addHint': '添加照片、扫描页面或 PDF，Auvia 会读取并为你整理。',
   'choosePdf': '选择 PDF',
   'openPdf': '打开 PDF',
@@ -3105,6 +3119,7 @@ const Map<String, String> _zh = {
 };
 
 const Map<String, String> _ja = {
+  'save': '保存',
   'addHint': '写真、スキャンしたページ、PDF を追加すると、Auvia が読み取って整理します。',
   'choosePdf': 'PDF を選ぶ',
   'openPdf': 'PDF を開く',
@@ -3301,6 +3316,7 @@ const Map<String, String> _ja = {
 };
 
 const Map<String, String> _ko = {
+  'save': '저장',
   'addHint': '사진, 스캔한 페이지 또는 PDF를 추가하면 Auvia가 읽고 정리해 드립니다.',
   'choosePdf': 'PDF 선택',
   'openPdf': 'PDF 열기',
@@ -3494,6 +3510,7 @@ const Map<String, String> _ko = {
 };
 
 const Map<String, String> _vi = {
+  'save': 'Lưu',
   'addHint': 'Thêm ảnh, trang đã quét hoặc PDF. Auvia đọc và sắp xếp giúp bạn.',
   'choosePdf': 'Chọn PDF',
   'openPdf': 'Mở PDF',
@@ -3693,6 +3710,7 @@ const Map<String, String> _vi = {
 };
 
 const Map<String, String> _th = {
+  'save': 'บันทึก',
   'addHint': 'เพิ่มรูป หน้าที่สแกน หรือ PDF แล้ว Auvia จะอ่านและจัดเก็บให้คุณ',
   'choosePdf': 'เลือก PDF',
   'openPdf': 'เปิด PDF',
@@ -3891,6 +3909,7 @@ const Map<String, String> _th = {
 };
 
 const Map<String, String> _id = {
+  'save': 'Simpan',
   'addHint': 'Tambahkan foto, halaman hasil pindai, atau PDF. Auvia membaca dan merapikannya untuk Anda.',
   'choosePdf': 'Pilih PDF',
   'openPdf': 'Buka PDF',

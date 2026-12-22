@@ -183,6 +183,27 @@ void main() {
     expect(plans.message, 'planNothing');
   });
 
+  test('a slow payment for another plan is finished later', () async {
+    status = {'plan': 'monthly', 'until': later, 'renews': true};
+    shop.kept = [Purchase(plan: Plan.monthly, token: 'old', owner: owner)];
+    final plans = service();
+    await plans.start();
+    expect(calls, ['GET ']);
+
+    shop.kept.add(Purchase(plan: Plan.lifetime, token: 'new', owner: owner));
+    await plans.refresh();
+    expect(plans.status!.plan, Plan.lifetime);
+    expect(calls.where((call) => call.startsWith('POST')), [
+      'POST {"product":"auvia_lifetime","token":"new"}',
+    ]);
+  });
+
+  test('every language has every text', () {
+    for (final MapEntry(key: language, value: texts) in l10n.entries) {
+      expect(texts.keys.toSet(), l10n['en']!.keys.toSet(), reason: language);
+    }
+  });
+
   group('page', () {
     Future<AppState> open(WidgetTester tester) async {
       SharedPreferences.setMockInitialValues({

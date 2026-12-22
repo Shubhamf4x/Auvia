@@ -126,7 +126,14 @@ class _PlansScreenState extends State<PlansScreen> {
                   _centered(_terms(context, chosen), AppText.caption),
                 const SizedBox(height: 20),
                 ..._features(context),
-                if (status != null && !open) _storeLink(context, plans, status),
+                if (plan?.isPaid ?? false)
+                  TextButton(
+                    onPressed: () => launchUrl(
+                      _subscriptions,
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    child: Text(t(context, 'planManage')),
+                  ),
                 if (widget.isGate) const AccountSection(compact: true),
               ],
             ),
@@ -205,21 +212,6 @@ class _PlansScreenState extends State<PlansScreen> {
       ),
     const SizedBox(height: 6),
   ];
-
-  Widget _storeLink(
-    BuildContext context,
-    PlanService plans,
-    PlanStatus status,
-  ) => status.plan.isPaid
-      ? TextButton(
-          onPressed: () =>
-              launchUrl(_subscriptions, mode: LaunchMode.externalApplication),
-          child: Text(t(context, 'planManage')),
-        )
-      : TextButton(
-          onPressed: plans.busy ? null : plans.restore,
-          child: Text(t(context, 'planRestore')),
-        );
 
   Widget _footer(
     BuildContext context,

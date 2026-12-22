@@ -255,10 +255,6 @@ void main() {
     await plans.load();
     await plans.refresh();
     expect(plans.status!.plan, Plan.lifetime);
-
-    shop.kept = [];
-    await plans.restore();
-    expect(plans.message, 'planNothing');
   });
 
   test('a plan bought by another account opens nothing here', () async {
@@ -270,10 +266,11 @@ void main() {
     await plans.refresh();
     expect(calls, ['GET ']);
 
-    await plans.restore();
-    expect((plans.isAllowed, plans.message), (false, 'planOther'));
     await plans.buy(Plan.monthly);
-    expect((plans.busy, plans.message), (false, 'planOther'));
+    expect(
+      (plans.isAllowed, plans.busy, plans.message),
+      (false, false, 'planOther'),
+    );
     expect(shop.bought, isEmpty);
     await plans.buy(Plan.yearly);
     expect(shop.bought.single.$2, isNull);
@@ -351,6 +348,7 @@ void main() {
       final navigator = tester.state<NavigatorState>(find.byType(Navigator));
       expect(navigator.canPop(), isFalse);
       expect(find.byTooltip('Back'), findsNothing);
+      expect(find.textContaining('Restore'), findsNothing);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(home, findsNothing);

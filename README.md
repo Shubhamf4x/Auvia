@@ -91,8 +91,8 @@ are simplified, and older `.doc`, `.xls` and `.ppt` files are not supported.
 - The plans page comes right after signing in, and Auvia opens once a trial or plan has
   started. A known plan also works offline
 - The server confirms every purchase with Google Play, so the app cannot unlock itself
-- A plan stays with the Auvia account that bought it. Another account on the same phone
-  cannot restore it
+- A plan stays with the Auvia account that bought it and returns after signing in on any
+  phone. Another account on the same phone cannot use it
 - Setup is described in [docs/google-play.md](docs/google-play.md)
 
 ### Global Search

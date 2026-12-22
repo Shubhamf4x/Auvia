@@ -69,4 +69,13 @@ shows the trial only to people who can still get it.
 3. Install Auvia from the internal test, buy each plan, and check that **Profile → Auvia
    Pro** shows it. Then cancel it in Google Play and check that it shows an end date.
 
+Google's reviewers cannot buy a plan, so they need a login that already has one. Create an
+account in the app, copy its User UID from the Firebase console and store it on the server:
+
+```powershell
+cd server; npx wrangler secret put REVIEWER
+```
+
+Then enter that login in Play Console under **App content → Sign in details**.
+
 To make everything free again, set it back to `off` and deploy.

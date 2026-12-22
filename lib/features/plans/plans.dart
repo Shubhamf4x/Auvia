@@ -34,6 +34,7 @@ class _PlansScreenState extends State<PlansScreen> {
   Plan _chosen = Plan.yearly;
 
   PlanService? get _plans => AppScope.of(context).plans;
+  bool get _isWelcome => ModalRoute.of(context)?.settings.arguments == true;
 
   @override
   void initState() {
@@ -79,10 +80,7 @@ class _PlansScreenState extends State<PlansScreen> {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),
-          PrimaryButton(
-            label: t(context, 'tryAgain'),
-            onTap: plans.loadOffers,
-          ),
+          PrimaryButton(label: t(context, 'tryAgain'), onTap: plans.loadOffers),
         ],
       ];
     }
@@ -174,12 +172,11 @@ class _PlansScreenState extends State<PlansScreen> {
         style: AppText.body,
         textAlign: TextAlign.center,
       ),
+    if (_isWelcome) _leaveButton(context, status.plan),
     if (status.plan.isPaid)
       TextButton(
-        onPressed: () => launchUrl(
-          _subscriptions,
-          mode: LaunchMode.externalApplication,
-        ),
+        onPressed: () =>
+            launchUrl(_subscriptions, mode: LaunchMode.externalApplication),
         child: Text(t(context, 'planManage')),
       )
     else
@@ -188,6 +185,18 @@ class _PlansScreenState extends State<PlansScreen> {
         child: Text(t(context, 'planRestore')),
       ),
   ];
+
+  Widget _leaveButton(BuildContext context, Plan plan) => TextButton(
+    onPressed: () => Navigator.pop(context),
+    child: Text(
+      t(context, switch (plan) {
+        Plan.trial => 'planStart',
+        Plan.none => 'planLater',
+        _ => 'continueL',
+      }),
+      style: AppText.bodyStrong.copyWith(color: AppColors.accentSoft),
+    ),
+  );
 
   Widget _statusCard(BuildContext context, PlanStatus status) {
     final PlanStatus(:plan, :until, :renews) = status;

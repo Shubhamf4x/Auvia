@@ -82,33 +82,27 @@ export async function findPurchase(secret, product, token) {
     ) {
       return null;
     }
-    if (isNew(found)) {
-      await call(
-        secret,
-        `products/${product}/tokens/${token}:acknowledge`,
-        'POST',
-      );
-    }
     return {
-      until: null,
-      renews: false,
+      terms: { until: null, renews: false },
       buyer: found.obfuscatedExternalAccountId,
+      isNew: isNew(found),
     };
   }
   const found = await call(secret, `subscriptionsv2/tokens/${token}`);
   const item = found?.lineItems?.find((line) => line.productId === product);
   if (!item || !ACTIVE.includes(found.subscriptionState)) return null;
-  if (isNew(found)) {
-    await call(
-      secret,
-      `subscriptions/${product}/tokens/${token}:acknowledge`,
-      'POST',
-    );
-  }
   return {
-    until: Date.parse(item.expiryTime),
-    renews: item.autoRenewingPlan?.autoRenewEnabled === true,
-    trial: item.offerPhase?.freeTrial !== undefined,
+    terms: {
+      until: Date.parse(item.expiryTime),
+      renews: item.autoRenewingPlan?.autoRenewEnabled === true,
+      trial: item.offerPhase?.freeTrial !== undefined,
+    },
     buyer: found.externalAccountIdentifiers?.obfuscatedExternalAccountId,
+    isNew: isNew(found),
   };
+}
+
+export async function acknowledge(secret, product, token) {
+  const kind = product === LIFETIME ? 'products' : 'subscriptions';
+  await call(secret, `${kind}/${product}/tokens/${token}:acknowledge`, 'POST');
 }

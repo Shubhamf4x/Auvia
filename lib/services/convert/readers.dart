@@ -11,6 +11,7 @@ import 'package:xml/xml.dart';
 import 'doc_model.dart';
 
 const _maxUnpackedBytes = 400 * 1024 * 1024;
+const _maxPixels = 100 * 1000 * 1000;
 
 List<Block> readDocument(String extension, Uint8List bytes) =>
     switch (extension) {
@@ -131,6 +132,7 @@ String _csvDelimiter(String text) {
 ImageBlock? imageBlock(Uint8List bytes, {double? width, double? height}) {
   final info = img.findDecoderForData(bytes)?.startDecode(bytes);
   if (info == null || info.width == 0 || info.height == 0) return null;
+  if (info.width * info.height > _maxPixels) return null;
   if (width != null && height != null && width > 0 && height > 0) {
     return ImageBlock(bytes, width, height);
   }

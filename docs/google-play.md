@@ -59,7 +59,7 @@ address 7 free days.
    purchases are free.
 2. Set `"PLANS": "on"` in `server/wrangler.jsonc` and run `npx wrangler deploy` in
    `server/`. This applies to every user at once, and each trial starts the next time
-   that user opens the app.
+   that user opens the app. The plans page then opens by itself once, right after login.
 3. Install Auvia from the internal test, buy each plan, and check that **Profile → Auvia
    Pro** shows it. Then cancel it in Google Play and check that it shows an end date.
 

@@ -13,6 +13,7 @@ import 'services/sync/vault_api.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (kReleaseMode) debugPrint = (message, {wrapWidth}) {};
 
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
@@ -38,6 +39,17 @@ Future<void> main() async {
   await state.loadTheme();
   runApp(AppRoot(state: state));
   await _removeOldModel();
+  await _removeCopies();
+}
+
+Future<void> _removeCopies() async {
+  const folders = {'scan', 'file_picker'};
+  await for (final entry in (await getTemporaryDirectory()).list()) {
+    final name = entry.uri.pathSegments.lastWhere((part) => part.isNotEmpty);
+    if (folders.contains(name)) {
+      await entry.delete(recursive: true);
+    }
+  }
 }
 
 Future<void> _removeOldModel() async {

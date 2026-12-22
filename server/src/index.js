@@ -1,4 +1,5 @@
 import { signedInUser } from './auth.js';
+import { failure, readJson, secured } from './http.js';
 export { Usage } from './usage.js';
 export { Vault } from './vault.js';
 
@@ -9,25 +10,25 @@ const MODELS = [
   'zai-org/GLM-5.3-Flash',
   'MiniMaxAI/MiniMax-M2.7',
 ];
-const ROLES = ['system', 'user', 'assistant'];
+const TURNS = ['user', 'assistant'];
 const MAX_MESSAGES = 12;
 const MAX_CHARACTERS = 80000;
+const MAX_BYTES = 400_000;
 const MAX_REPLY_TOKENS = 4096;
 const PATIENCE = 12000;
 const LAST_PATIENCE = 30000;
-
-const failure = (status, code) => Response.json({ error: code }, { status });
 
 function readMessages(body) {
   const messages = body?.messages;
   if (!Array.isArray(messages) || !messages.length) return null;
   if (messages.length > MAX_MESSAGES) return null;
   let characters = 0;
-  for (const message of messages) {
-    if (!ROLES.includes(message?.role)) return null;
+  for (const [index, message] of messages.entries()) {
+    if (!(index ? TURNS : ['system']).includes(message?.role)) return null;
     if (typeof message.content !== 'string') return null;
     characters += message.content.length;
   }
+  if (messages.at(-1).role !== 'user') return null;
   if (characters > MAX_CHARACTERS) return null;
   return messages.map(({ role, content }) => ({ role, content }));
 }
@@ -61,60 +62,73 @@ async function ask(model, messages, key, wait) {
   }
 }
 
+async function chat(request, env, user) {
+  const messages = readMessages(await readJson(request, MAX_BYTES));
+  if (!messages) return failure(400, 'request');
+
+  const usage = env.USAGE.get(env.USAGE.idFromName(user.id));
+  const count = async (change) => {
+    const response = await usage.fetch('https://usage/', {
+      method: 'POST',
+      body: JSON.stringify({ change, limit: Number(env.DAILY_LIMIT) }),
+    });
+    return (await response.json()).allowed;
+  };
+  if (!(await count(1))) return failure(429, 'limit');
+
+  for (const [index, model] of MODELS.entries()) {
+    const last = index === MODELS.length - 1;
+    if (last) {
+      await new Promise((done) => setTimeout(done, Number(env.RETRY_DELAY)));
+    }
+    const reply = await ask(
+      model,
+      messages,
+      env.DAHL_KEY,
+      last ? LAST_PATIENCE : PATIENCE,
+    );
+    if (reply) {
+      return new Response(reply.body, {
+        headers: { 'Content-Type': 'text/event-stream; charset=utf-8' },
+      });
+    }
+  }
+  await count(-1);
+  return failure(503, 'unavailable');
+}
+
+const allowed = async (limiter, key) => (await limiter.limit({ key })).success;
+
+async function answer(request, env) {
+  const url = new URL(request.url);
+  if (url.protocol !== 'https:') return failure(403, 'https');
+  const [, area] = url.pathname.split('/');
+  if (area !== 'chat' && area !== 'vault') return failure(404, 'path');
+  if (area === 'chat' && request.method !== 'POST') {
+    return failure(405, 'method');
+  }
+  const address = request.headers.get('CF-Connecting-IP') ?? '';
+  if (!(await allowed(env.ADDRESS_RATE, address))) return failure(429, 'rate');
+
+  const user = await signedInUser(
+    request.headers.get('Authorization'),
+    env.FIREBASE_PROJECT,
+  ).catch(() => undefined);
+  if (user === undefined) return failure(503, 'unavailable');
+  if (user === null) return failure(401, 'sign-in');
+  if (!user.verified) return failure(403, 'email');
+
+  const rate = area === 'chat' ? env.CHAT_RATE : env.VAULT_RATE;
+  if (!(await allowed(rate, user.id))) return failure(429, 'rate');
+  return area === 'chat'
+    ? chat(request, env, user)
+    : env.VAULT.get(env.VAULT.idFromName(user.id)).fetch(request);
+}
+
 export default {
   async fetch(request, env) {
-    const [, area] = new URL(request.url).pathname.split('/');
-    if (area !== 'chat' && area !== 'vault') return failure(404, 'path');
-    if (area === 'chat' && request.method !== 'POST') {
-      return failure(405, 'method');
-    }
-
-    const user = await signedInUser(
-      request.headers.get('Authorization'),
-      env.FIREBASE_PROJECT,
-    ).catch(() => undefined);
-    if (user === undefined) return failure(503, 'unavailable');
-    if (user === null) return failure(401, 'sign-in');
-    if (!user.verified) return failure(403, 'email');
-
-    if (area === 'vault') {
-      return env.VAULT.get(env.VAULT.idFromName(user.id)).fetch(request);
-    }
-
-    const messages = readMessages(await request.json().catch(() => null));
-    if (!messages) return failure(400, 'request');
-
-    const usage = env.USAGE.get(env.USAGE.idFromName(user.id));
-    const count = async (change) => {
-      const response = await usage.fetch('https://usage/', {
-        method: 'POST',
-        body: JSON.stringify({ change, limit: Number(env.DAILY_LIMIT) }),
-      });
-      return (await response.json()).allowed;
-    };
-    if (!(await count(1))) return failure(429, 'limit');
-
-    for (const [index, model] of MODELS.entries()) {
-      const last = index === MODELS.length - 1;
-      if (last) {
-        await new Promise((done) => setTimeout(done, Number(env.RETRY_DELAY)));
-      }
-      const reply = await ask(
-        model,
-        messages,
-        env.DAHL_KEY,
-        last ? LAST_PATIENCE : PATIENCE,
-      );
-      if (reply) {
-        return new Response(reply.body, {
-          headers: {
-            'Content-Type': 'text/event-stream; charset=utf-8',
-            'Cache-Control': 'no-store',
-          },
-        });
-      }
-    }
-    await count(-1);
-    return failure(503, 'unavailable');
+    return secured(
+      await answer(request, env).catch(() => failure(500, 'server')),
+    );
   },
 };

@@ -6,16 +6,16 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/app_state.dart';
 import 'vault_api.dart';
 import 'vault_crypto.dart';
 
-typedef VaultRecords = Map<String, Map<String, dynamic>>;
+class _Stopped implements Exception {
+  const _Stopped();
+}
 
 class SyncService extends ChangeNotifier {
-  static const _kSync = 'alu_sync';
   static const _partSize = 1000000;
   static const _batchBytes = 700000;
   static const _maxFileBytes = 40000000;
@@ -26,9 +26,8 @@ class SyncService extends ChangeNotifier {
 
   SyncService(this._state, this._api, {this.rounds});
 
-  late SharedPreferences _prefs;
   VaultKey? _key;
-  String _account = '';
+  String? _space;
   int _cursor = 0;
   Map<String, String> _seen = {};
   Set<String> _stored = {};
@@ -41,22 +40,45 @@ class SyncService extends ChangeNotifier {
   Future<void>? _running;
   bool _again = false;
 
-  bool get isOn => _key != null && _account == _state.account?.email;
+  bool get isOn => _key != null && _space == _state.space;
 
   Future<void> start() async {
-    _prefs = await SharedPreferences.getInstance();
-    final saved = _prefs.getString(_kSync);
-    if (saved != null) {
-      final json = jsonDecode(saved) as Map<String, dynamic>;
-      _key = VaultKey(json['id'], base64.decode(json['key']));
-      _account = json['account'];
-      _cursor = json['cursor'];
-      _seen = (json['seen'] as Map).cast();
-      _stored = (json['stored'] as List).cast<String>().toSet();
-      lastBackup = DateTime.fromMillisecondsSinceEpoch(json['last'] ?? 0);
-    }
     _state.addListener(_onChange);
-    unawaited(sync());
+    await _load();
+  }
+
+  void _reset() {
+    _cursor = 0;
+    _seen = {};
+    _stored = {};
+    lastBackup = null;
+  }
+
+  Future<void> _load() async {
+    final space = _space = _state.space;
+    _soon?.cancel();
+    _key = null;
+    info = null;
+    failure = null;
+    _reset();
+    notifyListeners();
+    final saved = await _state.readPersonal(AppState.syncSettings);
+    if (saved == null || _state.space != space || _space != space) return;
+    final json = jsonDecode(saved) as Map<String, dynamic>;
+    if ((json['account'] ?? _state.account?.email) != _state.account?.email) {
+      return;
+    }
+    _key = VaultKey(json['id'], base64.decode(json['key']));
+    _cursor = json['cursor'];
+    _seen = (json['seen'] as Map).cast();
+    _stored = (json['stored'] as List).cast<String>().toSet();
+    lastBackup = DateTime.fromMillisecondsSinceEpoch(json['last'] ?? 0);
+    notifyListeners();
+    if (_running == null) {
+      unawaited(sync());
+    } else {
+      _again = true;
+    }
   }
 
   @override
@@ -67,26 +89,34 @@ class SyncService extends ChangeNotifier {
   }
 
   Future<void> _save() async {
+    if (_space != _state.space) return;
     final key = _key;
-    if (key == null) {
-      await _prefs.remove(_kSync);
-      return;
-    }
-    await _prefs.setString(
-      _kSync,
-      jsonEncode({
-        'id': key.id,
-        'key': base64.encode(key.bytes),
-        'account': _account,
-        'cursor': _cursor,
-        'seen': _seen,
-        'stored': _stored.toList(),
-        'last': lastBackup?.millisecondsSinceEpoch,
-      }),
+    await _state.writePersonal(
+      AppState.syncSettings,
+      key == null
+          ? null
+          : jsonEncode({
+              'id': key.id,
+              'key': base64.encode(key.bytes),
+              'cursor': _cursor,
+              'seen': _seen,
+              'stored': _stored.toList(),
+              'last': lastBackup?.millisecondsSinceEpoch,
+            }),
     );
   }
 
+  Future<T> _while<T>(VaultKey key, Future<T> work) async {
+    final result = await work;
+    if (_key != key || _space != _state.space) throw const _Stopped();
+    return result;
+  }
+
   void _onChange() {
+    if (_state.space != _space) {
+      unawaited(_load());
+      return;
+    }
     if (!isOn || _running != null) {
       _again = isOn;
       return;
@@ -106,6 +136,7 @@ class SyncService extends ChangeNotifier {
   }
 
   Future<void> turnOn(String password) async {
+    final space = _space;
     var saved = (await _api.info()).key;
     final VaultKey key;
     if (saved == null) {
@@ -117,12 +148,11 @@ class SyncService extends ChangeNotifier {
     } else {
       key = await VaultKey.unlock(saved, password);
     }
+    if (space == null || space != _state.space) {
+      throw const VaultException(VaultFailure.failed);
+    }
     _key = key;
-    _account = _state.account?.email ?? '';
-    _cursor = 0;
-    _seen = {};
-    _stored = {};
-    lastBackup = null;
+    _reset();
     await _state.forgetRemoved();
     await _save();
     notifyListeners();
@@ -142,14 +172,14 @@ class SyncService extends ChangeNotifier {
     await loadInfo();
   }
 
-  Future<void> Function() eraser(String? token) => () async {
+  Future<void> eraseWith(String token) async {
+    _key = null;
     try {
-      if (token != null) await _api.erase(token: token);
+      await _api.erase(token: token);
     } on VaultException catch (error) {
       debugPrint('Backup was not deleted: ${error.reason}');
     }
-    await turnOff();
-  };
+  }
 
   Future<void> sync() => _running ??= _sync().whenComplete(() {
     _running = null;
@@ -172,23 +202,27 @@ class SyncService extends ChangeNotifier {
       await _pushRemoved(key);
       await _push(key);
       await _download(key);
-      info = await _api.info();
+      info = await _while(key, _api.info());
       lastBackup = DateTime.now();
-      if (_key == key) await _save();
+      await _save();
+    } on _Stopped {
+      failure = null;
     } on VaultException catch (error) {
-      if (error.reason == VaultFailure.replaced) await turnOff();
-      if (error.reason == VaultFailure.full) await loadInfo();
-      failure = error.reason;
+      if (_key == key) {
+        if (error.reason == VaultFailure.replaced) await turnOff();
+        if (error.reason == VaultFailure.full) await loadInfo();
+        failure = error.reason;
+      }
     } catch (error) {
-      debugPrint('Backup failed: $error');
-      failure = VaultFailure.failed;
+      debugPrint('Backup failed: ${error.runtimeType}');
+      if (_key == key) failure = VaultFailure.failed;
     }
     working = false;
     notifyListeners();
   }
 
   Future<void> _checkKey(VaultKey key) async {
-    info = await _api.info();
+    info = await _while(key, _api.info());
     if (info?.key?['id'] != key.id) {
       throw const VaultException(VaultFailure.replaced);
     }
@@ -207,15 +241,17 @@ class SyncService extends ChangeNotifier {
       _cursor = 0;
     }
     while (true) {
-      final page = await _api.changes(key.id, _cursor);
+      final page = await _while(key, _api.changes(key.id, _cursor));
       final arrived = <String, Map<String, dynamic>?>{};
       for (final (:id, :data) in page.records) {
         arrived[id] = data == null
             ? null
-            : jsonDecode(utf8.decode(await key.open(id, base64.decode(data))))
-                  as Map<String, dynamic>;
+            : jsonDecode(
+                utf8.decode(
+                  await _while(key, key.open(id, base64.decode(data))),
+                ),
+              ) as Map<String, dynamic>;
       }
-      if (_key != key) return;
       _merge(arrived);
       _cursor = page.rev;
       await _save();
@@ -267,13 +303,16 @@ class SyncService extends ChangeNotifier {
     final gone = removed.where((id) => !id.startsWith('file:')).toList();
     for (var i = 0; i < gone.length; i += 100) {
       final part = gone.sublist(i, math.min(i + 100, gone.length));
-      await _api.save(key.id, [for (final id in part) (id: id, data: null)]);
+      await _while(
+        key,
+        _api.save(key.id, [for (final id in part) (id: id, data: null)]),
+      );
       part.forEach(_seen.remove);
     }
     for (final id in removed.where((id) => id.startsWith('file:'))) {
       final name = id.substring(5);
-      await _api.removeFile(key.id, name);
-      await _api.removeFile(key.id, '$name.parts');
+      await _while(key, _api.removeFile(key.id, name));
+      await _while(key, _api.removeFile(key.id, '$name.parts'));
       _stored.remove(name);
     }
     if (removed.isNotEmpty) await _state.forgetRemoved(removed);
@@ -287,7 +326,7 @@ class SyncService extends ChangeNotifier {
         continue;
       }
       if (await file.length() > _maxFileBytes) continue;
-      await _upload(key, name, await file.readAsBytes());
+      await _while(key, _upload(key, name, await file.readAsBytes()));
       _stored.add(name);
       await _save();
     }
@@ -302,7 +341,7 @@ class SyncService extends ChangeNotifier {
     var size = 0;
     Future<void> flush() async {
       if (batch.isEmpty) return;
-      await _api.save(key.id, batch);
+      await _while(key, _api.save(key.id, batch));
       _seen.addAll(hashes);
       await _save();
       batch = [];
@@ -312,7 +351,7 @@ class SyncService extends ChangeNotifier {
 
     for (final MapEntry(key: id, value: (record, hash)) in changed.entries) {
       final data = base64.encode(
-        await key.seal(id, utf8.encode(jsonEncode(record))),
+        await _while(key, key.seal(id, utf8.encode(jsonEncode(record)))),
       );
       if (size + data.length > _batchBytes || batch.length == 100) {
         await flush();
@@ -353,14 +392,14 @@ class SyncService extends ChangeNotifier {
     for (final name in _state.mediaNames) {
       final file = _file(name);
       if (file == null || file.existsSync()) continue;
-      final count = await _api.readPart(key.id, '$name.parts', 0);
+      final count = await _while(key, _api.readPart(key.id, '$name.parts', 0));
       if (count == null) continue;
       final parts = int.parse(
         utf8.decode(await key.open('$name.parts', count)),
       );
       final bytes = BytesBuilder(copy: false);
       for (var part = 0; part < parts; part++) {
-        final data = await _api.readPart(key.id, name, part);
+        final data = await _while(key, _api.readPart(key.id, name, part));
         if (data == null) break;
         bytes.add(await key.open('$name/$part/$parts', data));
         if (part == parts - 1) {

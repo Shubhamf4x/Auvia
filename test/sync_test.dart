@@ -17,7 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _Auth extends AuthService {
   @override
-  Account? account = const Account(email: 'sam@mail.com');
+  Account? account = const Account(id: 'sam@mail.com', email: 'sam@mail.com');
 
   @override
   Future<String?> idToken({bool fresh = false}) async => 'token';

@@ -1,13 +1,16 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/theme.dart';
 import '../services/ai/ai_engine.dart';
 import '../services/auth_service.dart';
 import '../services/document_facts.dart';
+import '../services/safe_store.dart';
 import '../services/sync/sync_service.dart';
 import 'models.dart';
 
@@ -27,7 +30,20 @@ class AppState extends ChangeNotifier {
   static const _kLibraryGrid = 'alu_library_grid';
   static const _kRemoved = 'alu_removed';
   static const _kFactsRead = 'alu_facts_read';
+  static const syncSettings = 'alu_sync';
   static const categoriesRecord = 'meta:categories';
+  static const _personal = [
+    _kTasks,
+    _kReminders,
+    _kMessages,
+    _kName,
+    _kAvatar,
+    _kCustomCats,
+    _kHiddenCats,
+    _kRemoved,
+    syncSettings,
+    _kItems,
+  ];
 
   static const maxTitleLength = 200;
   static const maxBodyLength = 20000;
@@ -59,6 +75,8 @@ class AppState extends ChangeNotifier {
   String langCode = 'en';
   bool libraryGrid = true;
 
+  static final _mediaFile = RegExp(r'^[\w-]+\.\w+$');
+
   static String _sanitize(String raw, int maxLen) {
     var s = raw.trim().replaceAll(RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F]'), '');
     if (s.length > maxLen) s = s.substring(0, maxLen);
@@ -69,15 +87,103 @@ class AppState extends ChangeNotifier {
       _sanitize(raw, maxCategoryLength).replaceAll('|', '/');
 
   late SharedPreferences _prefs;
+  late SafeStore _store;
+
+  String? _space;
+  String? _wantedSpace;
+  int _openings = 0;
+  bool openFailed = false;
+
+  String? get space => _space;
+  bool get isOpen => _space != null;
 
   Future<void> load() async {
     _prefs = await SharedPreferences.getInstance();
+    _store = SafeStore(_prefs);
+    notifPermAsked = _prefs.getBool(_kNotifAsked) ?? false;
+    _readTheme(_prefs);
+    langCode = _prefs.getString(_kLang) ?? 'en';
+    libraryGrid = _prefs.getBool(_kLibraryGrid) ?? true;
+    auth?.addListener(_onAccountChanged);
+    await openSpace();
+  }
 
-    items = _decode(_kItems, LifeItem.fromJson);
-    tasks = _decode(_kTasks, Task.fromJson);
-    reminders = _decode(_kReminders, Reminder.fromJson);
-    messages = _decode(_kMessages, ChatMessage.fromJson);
+  String? get _accountSpace => switch (account) {
+    _ when auth == null => '',
+    null => null,
+    final account => '.${account.id}',
+  };
 
+  Future<void> openSpace() async {
+    final space = _accountSpace;
+    final opening = ++_openings;
+    _wantedSpace = space;
+    _space = null;
+    openFailed = false;
+    _fill(const {});
+    notifyListeners();
+    if (space == null) return;
+    final Map<String, String?> saved;
+    try {
+      if (space.isNotEmpty) await _claim(space);
+      saved = {
+        for (final key in _personal) key: await _store.read('$key$space'),
+      };
+    } on PlatformException catch (error) {
+      debugPrint('Data could not be opened: ${error.message}');
+      if (opening != _openings) return;
+      openFailed = true;
+      notifyListeners();
+      return;
+    }
+    if (opening != _openings) return;
+    _fill(saved);
+    _space = space;
+    await _upgrade();
+    await _keepAvatar();
+    _takeAccountName();
+    notifyListeners();
+  }
+
+  Future<void> _claim(String space) async {
+    if (await _store.read('$_kItems$space') != null) return;
+    await _move('', space);
+  }
+
+  Future<void> _move(String from, String to) async {
+    for (final key in _personal) {
+      final value = await _store.read('$key$from');
+      if (value == null) continue;
+      await _store.write('$key$to', value);
+      await _store.write('$key$from', null);
+    }
+  }
+
+  void _fill(Map<String, String?> saved) {
+    List<String> names(String key) => (saved[key] ?? '')
+        .split('|')
+        .where((name) => name.trim().isNotEmpty)
+        .toList();
+    items = _decode(saved[_kItems], LifeItem.fromJson);
+    tasks = _decode(saved[_kTasks], Task.fromJson);
+    reminders = _decode(saved[_kReminders], Reminder.fromJson);
+    messages = _decode(saved[_kMessages], ChatMessage.fromJson);
+    userName = _sanitize(saved[_kName] ?? guestName, maxTitleLength);
+    avatarPath = saved[_kAvatar];
+    customCategories = names(_kCustomCats);
+    hiddenCategories = names(_kHiddenCats);
+    removed = _list(saved[_kRemoved]).whereType<String>().toSet();
+  }
+
+  Future<void> _keepAvatar() async {
+    final path = avatarPath;
+    if (path == null || mediaFolder == null || _mediaName(path) != null) return;
+    if (!File(path).existsSync()) return;
+    avatarPath = await persistFile(path, 'jpg');
+    await writePersonal(_kAvatar, avatarPath);
+  }
+
+  Future<void> _upgrade() async {
     if (!(_prefs.getBool(_kMigrated) ?? false)) {
       const sampleItems = {'s1', 's2', 'd1', 'r1', 't1', 'n1', 'n2'};
       const sampleTasks = {'tk1', 'tk2', 'tk3', 'tk4'};
@@ -88,22 +194,6 @@ class AppState extends ChangeNotifier {
       await _saveAll();
       await _prefs.setBool(_kMigrated, true);
     }
-
-    userName = _sanitize(_prefs.getString(_kName) ?? guestName, maxTitleLength);
-    avatarPath = _prefs.getString(_kAvatar);
-    notifPermAsked = _prefs.getBool(_kNotifAsked) ?? false;
-    _readTheme(_prefs);
-    langCode = _prefs.getString(_kLang) ?? 'en';
-    customCategories = (_prefs.getString(_kCustomCats) ?? '')
-        .split('|')
-        .where((s) => s.trim().isNotEmpty)
-        .toList();
-    hiddenCategories = (_prefs.getString(_kHiddenCats) ?? '')
-        .split('|')
-        .where((s) => s.trim().isNotEmpty)
-        .toList();
-    libraryGrid = _prefs.getBool(_kLibraryGrid) ?? true;
-    removed = (_prefs.getStringList(_kRemoved) ?? []).toSet();
     if (!(_prefs.getBool(_kFactsRead) ?? false)) {
       for (final item in items) {
         if (item.type != ItemType.note) readFacts(item);
@@ -111,29 +201,54 @@ class AppState extends ChangeNotifier {
       await _saveAll();
       await _prefs.setBool(_kFactsRead, true);
     }
-    auth?.addListener(_onAccountChanged);
-    _onAccountChanged();
   }
 
-  List<T> _decode<T>(String key, T Function(Map<String, dynamic>) f) {
-    final raw = _prefs.getString(key);
-    if (raw == null) return [];
+  static List<dynamic> _list(String? raw) {
     try {
-      final list = (jsonDecode(raw) as List).cast<Map<String, dynamic>>();
-      return list.map(f).toList();
-    } catch (_) {
+      return raw == null ? [] : jsonDecode(raw) as List;
+    } catch (error) {
+      debugPrint('Damaged data was skipped: ${error.runtimeType}');
       return [];
     }
   }
 
-  Future<void> _saveAll() async {
-    String enc(List<dynamic> l) =>
-        jsonEncode(l.map((e) => e.toJson()).toList());
-    await _prefs.setString(_kItems, enc(items));
-    await _prefs.setString(_kTasks, enc(tasks));
-    await _prefs.setString(_kReminders, enc(reminders));
-    await _prefs.setString(_kMessages, enc(messages));
+  List<T> _decode<T>(String? raw, T Function(Map<String, dynamic>) read) {
+    final values = <T>[];
+    for (final json in _list(raw)) {
+      try {
+        values.add(read(json as Map<String, dynamic>));
+      } catch (error) {
+        debugPrint('A damaged entry was skipped: ${error.runtimeType}');
+      }
+    }
+    return values;
   }
+
+  Future<String?> readPersonal(String key) async =>
+      _space == null ? null : _store.read('$key$_space');
+
+  Future<void> writePersonal(String key, String? value) async {
+    if (_space case final space?) await _store.write('$key$space', value);
+  }
+
+  Future<void> _saveAll() async {
+    String text(List<dynamic> list) =>
+        jsonEncode([for (final entry in list) entry.toJson()]);
+    await Future.wait([
+      writePersonal(_kItems, text(items)),
+      writePersonal(_kTasks, text(tasks)),
+      writePersonal(_kReminders, text(reminders)),
+      writePersonal(_kMessages, text(messages)),
+    ]);
+  }
+
+  Future<void> _saveCategories() => Future.wait([
+    writePersonal(_kCustomCats, customCategories.join('|')),
+    writePersonal(_kHiddenCats, hiddenCategories.join('|')),
+  ]);
+
+  Future<void> _saveRemoved() =>
+      writePersonal(_kRemoved, jsonEncode(removed.toList()));
 
   String _id() => DateTime.now().microsecondsSinceEpoch.toString();
 
@@ -154,7 +269,7 @@ class AppState extends ChangeNotifier {
   }
 
   String? _mediaPath(Object? name) =>
-      name is String && mediaFolder != null && !name.contains(RegExp(r'[/\\]'))
+      name is String && mediaFolder != null && _mediaFile.hasMatch(name)
       ? '${mediaFolder!.path}/$name'
       : null;
 
@@ -174,12 +289,12 @@ class AppState extends ChangeNotifier {
 
   void _forget(String record) {
     removed.add(record);
-    _prefs.setStringList(_kRemoved, removed.toList());
+    _saveRemoved();
   }
 
   Future<void> forgetRemoved([Set<String>? sent]) async {
     removed = sent == null ? {} : removed.difference(sent);
-    await _prefs.setStringList(_kRemoved, removed.toList());
+    await _saveRemoved();
   }
 
   Set<String> get mediaNames => {
@@ -212,38 +327,43 @@ class AppState extends ChangeNotifier {
     }
 
     for (final MapEntry(:key, value: record) in records.entries) {
-      final id = key.substring(key.indexOf(':') + 1);
-      if (key == categoriesRecord && record != null) {
-        customCategories = (record['custom'] as List).cast<String>().toList();
-        hiddenCategories = (record['hidden'] as List).cast<String>().toList();
-      } else if (key.startsWith('item:')) {
-        put(
-          items,
-          (item) => item.id == id,
-          record == null
-              ? null
-              : LifeItem.fromJson({
-                  ...record,
-                  'imagePath': _mediaPath(record['imagePath']),
-                  'filePath': _mediaPath(record['filePath']),
-                }),
-        );
-      } else if (key.startsWith('task:')) {
-        put(
-          tasks,
-          (task) => task.id == id,
-          record == null ? null : Task.fromJson(record),
-        );
-      } else if (key.startsWith('reminder:')) {
-        put(
-          reminders,
-          (reminder) => reminder.id == id,
-          record == null ? null : Reminder.fromJson(record),
-        );
+      try {
+        final id = key.substring(key.indexOf(':') + 1);
+        if (key == categoriesRecord && record != null) {
+          final custom = List<String>.from(record['custom'] as List);
+          final hidden = List<String>.from(record['hidden'] as List);
+          customCategories = custom;
+          hiddenCategories = hidden;
+        } else if (key.startsWith('item:')) {
+          put(
+            items,
+            (item) => item.id == id,
+            record == null
+                ? null
+                : LifeItem.fromJson({
+                    ...record,
+                    'imagePath': _mediaPath(record['imagePath']),
+                    'filePath': _mediaPath(record['filePath']),
+                  }),
+          );
+        } else if (key.startsWith('task:')) {
+          put(
+            tasks,
+            (task) => task.id == id,
+            record == null ? null : Task.fromJson(record),
+          );
+        } else if (key.startsWith('reminder:')) {
+          put(
+            reminders,
+            (reminder) => reminder.id == id,
+            record == null ? null : Reminder.fromJson(record),
+          );
+        }
+      } catch (error) {
+        debugPrint('A damaged record was skipped: ${error.runtimeType}');
       }
     }
-    _prefs.setString(_kCustomCats, customCategories.join('|'));
-    _prefs.setString(_kHiddenCats, hiddenCategories.join('|'));
+    _saveCategories();
     _saveAll();
     notifyListeners();
   }
@@ -322,7 +442,7 @@ class AppState extends ChangeNotifier {
       return;
     }
     customCategories.add(n);
-    _prefs.setString(_kCustomCats, customCategories.join('|'));
+    _saveCategories();
     notifyListeners();
   }
 
@@ -330,19 +450,19 @@ class AppState extends ChangeNotifier {
 
   Future<void> hideCategory(String key) async {
     if (!hiddenCategories.contains(key)) hiddenCategories.add(key);
-    await _prefs.setString(_kHiddenCats, hiddenCategories.join('|'));
+    await _saveCategories();
     notifyListeners();
   }
 
   Future<void> unhideCategory(String key) async {
     hiddenCategories.remove(key);
-    await _prefs.setString(_kHiddenCats, hiddenCategories.join('|'));
+    await _saveCategories();
     notifyListeners();
   }
 
   void removeCustomCategory(String name) {
     customCategories.remove(name);
-    _prefs.setString(_kCustomCats, customCategories.join('|'));
+    _saveCategories();
     notifyListeners();
   }
 
@@ -468,13 +588,13 @@ class AppState extends ChangeNotifier {
     if (name != null && name.trim().isNotEmpty) {
       userName = _sanitize(name, maxTitleLength);
     }
-    if (avatar != null) avatarPath = avatar.isEmpty ? null : avatar;
-    await _prefs.setString(_kName, userName);
-    if (avatarPath == null) {
-      await _prefs.remove(_kAvatar);
-    } else {
-      await _prefs.setString(_kAvatar, avatarPath!);
+    if (avatar != null && avatar != (avatarPath ?? '')) {
+      final old = avatarPath;
+      avatarPath = avatar.isEmpty ? null : await persistFile(avatar, 'jpg');
+      discardFiles([old]);
     }
+    await writePersonal(_kName, userName);
+    await writePersonal(_kAvatar, avatarPath);
     notifyListeners();
   }
 
@@ -483,20 +603,31 @@ class AppState extends ChangeNotifier {
   bool get needsSignIn => auth != null && account == null;
 
   void _onAccountChanged() {
-    final name = _sanitize(account?.name ?? '', maxTitleLength);
-    if (userName == guestName && name.isNotEmpty) {
-      userName = name;
-      _prefs.setString(_kName, name);
+    if (_accountSpace != _wantedSpace) {
+      unawaited(openSpace());
+      return;
     }
+    _takeAccountName();
     notifyListeners();
+  }
+
+  void _takeAccountName() {
+    final name = _sanitize(account?.name ?? '', maxTitleLength);
+    if (!isOpen || userName != guestName || name.isEmpty) return;
+    userName = name;
+    writePersonal(_kName, name);
   }
 
   Future<void> signOut() => auth!.signOut();
 
   Future<void> deleteAccount() async {
-    final erase = sync?.eraser(await auth!.idToken());
+    final space = _space;
+    final token = await auth!.idToken();
     await auth!.deleteAccount();
-    await erase?.call();
+    if (token != null) await sync?.eraseWith(token);
+    if (space == null) return;
+    await _store.write('$syncSettings$space', null);
+    if (await _store.read(_kItems) == null) await _move(space, '');
   }
 
   Future<void> markNotifPermAsked() async {

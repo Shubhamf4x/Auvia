@@ -11,6 +11,7 @@ const PLANS = {
   auvia_yearly: 'yearly',
   [LIFETIME]: 'lifetime',
 };
+const REVIEWER_PLAN = { product: LIFETIME, until: null, renews: false };
 
 export class Plan {
   constructor(state) {
@@ -68,6 +69,7 @@ async function paidPlan(env, user) {
 
 export async function planOf(env, user) {
   if (env.PLANS !== 'on') return { plan: 'open' };
+  if (user.id === env.REVIEWER) return view(REVIEWER_PLAN);
   return (await paidPlan(env, user)) ?? { plan: 'none' };
 }
 

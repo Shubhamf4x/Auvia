@@ -397,6 +397,23 @@ test('opens nothing without a plan', async () => {
   assert.equal(await vault('DELETE', ''), 200);
 });
 
+test('only the reviewer account has a plan without paying', async () => {
+  env.PLANS = 'on';
+  assert.equal((await plan({ sub: 'undefined' })).plan, 'none');
+  env.REVIEWER = 'reviewer';
+  const reviewer = await plan({ sub: 'reviewer' });
+  assert.deepEqual(reviewer, {
+    status: 200,
+    plan: 'lifetime',
+    until: null,
+    renews: false,
+    trial: false,
+  });
+  assert.equal((await chat(await token({ sub: 'reviewer' }))).status, 200);
+  assert.equal((await plan()).plan, 'none');
+  assert.equal((await chat(await token())).status, 402);
+});
+
 test('a subscription follows Google Play', async (t) => {
   env.PLANS = 'on';
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() });

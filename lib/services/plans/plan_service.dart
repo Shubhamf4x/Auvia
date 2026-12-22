@@ -253,18 +253,6 @@ class PlanService extends ChangeNotifier {
     }
   }
 
-  Future<void> restore() async {
-    if (busy) return;
-    _show(busy: true);
-    final owned = await _owned();
-    if (owned.isEmpty) {
-      _show(busy: false, message: 'planNothing');
-      return;
-    }
-    final answers = [for (final purchase in owned) await _claim(purchase)];
-    if (answers.contains(200)) _show(busy: false);
-  }
-
   void _onPurchase(Purchase purchase) {
     switch (purchase.result) {
       case PurchaseResult.bought when purchase.plan != null:

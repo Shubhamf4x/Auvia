@@ -133,7 +133,6 @@ const Map<String, String> _en = {
   'planBackup': 'Encrypted online backup',
   'planTools': 'Documents, notes, tasks and file converter',
   'planNeeded': 'Choose a plan to start using Auvia.',
-  'planRestore': 'Restore purchase',
   'planStart': 'Start free trial',
   'planDays': '{days} days free',
   'planTrialTerms':
@@ -146,7 +145,6 @@ const Map<String, String> _en = {
   'planFailed': 'The purchase could not be completed. Please try again.',
   'planOther':
       'This purchase belongs to another Auvia account. Sign in with that account to use it.',
-  'planNothing': 'No purchase was found.',
   'aiCrowded': 'The AI service is very busy right now. Please try again in a minute.',
   'aiFailed': 'The AI could not answer. Please try again.',
   'tryAgain': 'Try again',
@@ -401,7 +399,6 @@ const Map<String, String> _es = {
   'planBackup': 'Copia en línea cifrada',
   'planTools': 'Documentos, notas, tareas y conversor de archivos',
   'planNeeded': 'Elige un plan para empezar a usar Auvia.',
-  'planRestore': 'Restaurar compra',
   'planStart': 'Empezar la prueba gratis',
   'planDays': '{days} días gratis',
   'planTrialTerms':
@@ -414,7 +411,6 @@ const Map<String, String> _es = {
   'planFailed': 'No se pudo completar la compra. Inténtalo de nuevo.',
   'planOther':
       'Esta compra pertenece a otra cuenta de Auvia. Inicia sesión con esa cuenta para usarla.',
-  'planNothing': 'No se encontró ninguna compra.',
   'aiCrowded': 'El servicio de IA está muy ocupado. Inténtalo de nuevo en un minuto.',
   'aiFailed': 'La IA no pudo responder. Inténtalo de nuevo.',
   'tryAgain': 'Reintentar',
@@ -605,7 +601,6 @@ const Map<String, String> _fr = {
   'planBackup': 'Sauvegarde en ligne chiffrée',
   'planTools': 'Documents, notes, tâches et convertisseur de fichiers',
   'planNeeded': 'Choisissez un forfait pour commencer à utiliser Auvia.',
-  'planRestore': 'Restaurer l’achat',
   'planStart': 'Commencer l’essai gratuit',
   'planDays': '{days} jours gratuits',
   'planTrialTerms':
@@ -618,7 +613,6 @@ const Map<String, String> _fr = {
   'planFailed': 'L’achat n’a pas pu aboutir. Réessayez.',
   'planOther':
       'Cet achat appartient à un autre compte Auvia. Connectez-vous avec ce compte pour l’utiliser.',
-  'planNothing': 'Aucun achat trouvé.',
   'aiCrowded': 'Le service d’IA est très sollicité. Réessayez dans une minute.',
   'aiFailed': 'L’IA n’a pas pu répondre. Réessayez.',
   'tryAgain': 'Réessayer',
@@ -811,7 +805,6 @@ const Map<String, String> _de = {
   'planBackup': 'Verschlüsselte Online-Sicherung',
   'planTools': 'Dokumente, Notizen, Aufgaben und Dateikonverter',
   'planNeeded': 'Wähle einen Tarif, um Auvia zu nutzen.',
-  'planRestore': 'Kauf wiederherstellen',
   'planStart': 'Kostenlosen Test starten',
   'planDays': '{days} Tage kostenlos',
   'planTrialTerms':
@@ -824,7 +817,6 @@ const Map<String, String> _de = {
   'planFailed': 'Der Kauf konnte nicht abgeschlossen werden. Versuche es erneut.',
   'planOther':
       'Dieser Kauf gehört zu einem anderen Auvia-Konto. Melde dich mit diesem Konto an, um ihn zu nutzen.',
-  'planNothing': 'Kein Kauf gefunden.',
   'aiCrowded': 'Der KI-Dienst ist gerade stark ausgelastet. Versuche es in einer Minute erneut.',
   'aiFailed': 'Die KI konnte nicht antworten. Bitte versuche es erneut.',
   'tryAgain': 'Erneut versuchen',
@@ -1018,7 +1010,6 @@ const Map<String, String> _pt = {
   'planBackup': 'Backup online criptografado',
   'planTools': 'Documentos, notas, tarefas e conversor de arquivos',
   'planNeeded': 'Escolha um plano para começar a usar o Auvia.',
-  'planRestore': 'Restaurar compra',
   'planStart': 'Começar teste grátis',
   'planDays': '{days} dias grátis',
   'planTrialTerms':
@@ -1031,7 +1022,6 @@ const Map<String, String> _pt = {
   'planFailed': 'Não foi possível concluir a compra. Tente de novo.',
   'planOther':
       'Esta compra pertence a outra conta do Auvia. Entre com essa conta para usá-la.',
-  'planNothing': 'Nenhuma compra encontrada.',
   'aiCrowded': 'O serviço de IA está muito ocupado. Tente de novo em um minuto.',
   'aiFailed': 'A IA não conseguiu responder. Tente de novo.',
   'tryAgain': 'Tentar de novo',
@@ -1223,7 +1213,6 @@ const Map<String, String> _it = {
   'planBackup': 'Backup online cifrato',
   'planTools': 'Documenti, note, attività e convertitore di file',
   'planNeeded': 'Scegli un piano per iniziare a usare Auvia.',
-  'planRestore': 'Ripristina acquisto',
   'planStart': 'Inizia la prova gratuita',
   'planDays': '{days} giorni gratis',
   'planTrialTerms':
@@ -1236,7 +1225,6 @@ const Map<String, String> _it = {
   'planFailed': 'Impossibile completare l’acquisto. Riprova.',
   'planOther':
       'Questo acquisto appartiene a un altro account Auvia. Accedi con quell’account per usarlo.',
-  'planNothing': 'Nessun acquisto trovato.',
   'aiCrowded': 'Il servizio IA è molto occupato. Riprova tra un minuto.',
   'aiFailed': 'L’IA non è riuscita a rispondere. Riprova.',
   'tryAgain': 'Riprova',
@@ -1430,7 +1418,6 @@ const Map<String, String> _nl = {
   'planBackup': 'Versleutelde online back-up',
   'planTools': 'Documenten, notities, taken en bestandsconverter',
   'planNeeded': 'Kies een abonnement om Auvia te gebruiken.',
-  'planRestore': 'Aankoop herstellen',
   'planStart': 'Gratis proefperiode starten',
   'planDays': '{days} dagen gratis',
   'planTrialTerms':
@@ -1443,7 +1430,6 @@ const Map<String, String> _nl = {
   'planFailed': 'De aankoop is niet gelukt. Probeer het opnieuw.',
   'planOther':
       'Deze aankoop hoort bij een ander Auvia-account. Log in met dat account om hem te gebruiken.',
-  'planNothing': 'Geen aankoop gevonden.',
   'aiCrowded': 'De AI-dienst is erg druk. Probeer het over een minuut opnieuw.',
   'aiFailed': 'De AI kon niet antwoorden. Probeer het opnieuw.',
   'tryAgain': 'Opnieuw proberen',
@@ -1636,7 +1622,6 @@ const Map<String, String> _ru = {
   'planBackup': 'Зашифрованная онлайн-копия',
   'planTools': 'Документы, заметки, задачи и конвертер файлов',
   'planNeeded': 'Выберите тариф, чтобы начать пользоваться Auvia.',
-  'planRestore': 'Восстановить покупку',
   'planStart': 'Начать пробный период',
   'planDays': '{days} дн. бесплатно',
   'planTrialTerms':
@@ -1649,7 +1634,6 @@ const Map<String, String> _ru = {
   'planFailed': 'Не удалось завершить покупку. Попробуйте ещё раз.',
   'planOther':
       'Эта покупка принадлежит другому аккаунту Auvia. Войдите в него, чтобы ею пользоваться.',
-  'planNothing': 'Покупки не найдены.',
   'aiCrowded': 'Сервис ИИ сейчас перегружен. Попробуйте через минуту.',
   'aiFailed': 'ИИ не смог ответить. Попробуйте ещё раз.',
   'tryAgain': 'Повторить',
@@ -1841,7 +1825,6 @@ const Map<String, String> _tr = {
   'planBackup': 'Şifreli çevrimiçi yedek',
   'planTools': 'Belgeler, notlar, görevler ve dosya dönüştürücü',
   'planNeeded': 'Auvia’yı kullanmaya başlamak için bir plan seçin.',
-  'planRestore': 'Satın alımı geri yükle',
   'planStart': 'Ücretsiz denemeyi başlat',
   'planDays': '{days} gün ücretsiz',
   'planTrialTerms':
@@ -1854,7 +1837,6 @@ const Map<String, String> _tr = {
   'planFailed': 'Satın alma tamamlanamadı. Tekrar deneyin.',
   'planOther':
       'Bu satın alma başka bir Auvia hesabına ait. Kullanmak için o hesapla giriş yapın.',
-  'planNothing': 'Satın alma bulunamadı.',
   'aiCrowded': 'Yapay zekâ hizmeti şu anda çok yoğun. Bir dakika sonra tekrar deneyin.',
   'aiFailed': 'Yapay zekâ yanıt veremedi. Lütfen tekrar deneyin.',
   'tryAgain': 'Tekrar dene',
@@ -2045,7 +2027,6 @@ const Map<String, String> _ar = {
   'planBackup': 'نسخ احتياطي مشفّر عبر الإنترنت',
   'planTools': 'المستندات والملاحظات والمهام ومحوّل الملفات',
   'planNeeded': 'اختر خطة لبدء استخدام Auvia.',
-  'planRestore': 'استعادة الشراء',
   'planStart': 'ابدأ التجربة المجانية',
   'planDays': '{days} أيام مجانًا',
   'planTrialTerms':
@@ -2058,7 +2039,6 @@ const Map<String, String> _ar = {
   'planFailed': 'تعذر إتمام الشراء. حاول مرة أخرى.',
   'planOther':
       'عملية الشراء هذه تخص حساب Auvia آخر. سجّل الدخول بذلك الحساب لاستخدامها.',
-  'planNothing': 'لم يُعثر على أي شراء.',
   'aiCrowded': 'خدمة الذكاء الاصطناعي مشغولة جدًا الآن. حاول مرة أخرى بعد دقيقة.',
   'aiFailed': 'تعذرت الإجابة. حاول مرة أخرى.',
   'tryAgain': 'حاول مجددًا',
@@ -2249,7 +2229,6 @@ const Map<String, String> _ur = {
   'planBackup': 'خفیہ آن لائن بیک اپ',
   'planTools': 'دستاویزات، نوٹس، کام اور فائل کنورٹر',
   'planNeeded': 'Auvia استعمال کرنے کے لیے پلان چنیں۔',
-  'planRestore': 'خریداری بحال کریں',
   'planStart': 'مفت آزمائش شروع کریں',
   'planDays': '{days} دن مفت',
   'planTrialTerms':
@@ -2262,7 +2241,6 @@ const Map<String, String> _ur = {
   'planFailed': 'خریداری مکمل نہیں ہو سکی۔ دوبارہ کوشش کریں۔',
   'planOther':
       'یہ خریداری کسی اور Auvia اکاؤنٹ کی ہے۔ اسے استعمال کرنے کے لیے اسی اکاؤنٹ سے سائن اِن کریں۔',
-  'planNothing': 'کوئی خریداری نہیں ملی۔',
   'aiCrowded': 'AI سروس اس وقت بہت مصروف ہے۔ ایک منٹ بعد دوبارہ کوشش کریں۔',
   'aiFailed': 'AI جواب نہیں دے سکا۔ دوبارہ کوشش کریں۔',
   'tryAgain': 'دوبارہ کوشش کریں',
@@ -2452,7 +2430,6 @@ const Map<String, String> _hi = {
   'planBackup': 'एन्क्रिप्टेड ऑनलाइन बैकअप',
   'planTools': 'दस्तावेज़, नोट्स, कार्य और फ़ाइल कन्वर्टर',
   'planNeeded': 'Auvia इस्तेमाल करने के लिए प्लान चुनें।',
-  'planRestore': 'खरीदारी बहाल करें',
   'planStart': 'मुफ़्त ट्रायल शुरू करें',
   'planDays': '{days} दिन मुफ़्त',
   'planTrialTerms':
@@ -2465,7 +2442,6 @@ const Map<String, String> _hi = {
   'planFailed': 'खरीदारी पूरी नहीं हो सकी। फिर से कोशिश करें।',
   'planOther':
       'यह खरीदारी किसी दूसरे Auvia खाते की है। इसे इस्तेमाल करने के लिए उसी खाते से साइन इन करें।',
-  'planNothing': 'कोई खरीदारी नहीं मिली।',
   'aiCrowded': 'AI सेवा अभी बहुत व्यस्त है। एक मिनट बाद फिर कोशिश करें।',
   'aiFailed': 'AI जवाब नहीं दे सका। फिर से कोशिश करें।',
   'tryAgain': 'फिर कोशिश करें',
@@ -2654,7 +2630,6 @@ const Map<String, String> _bn = {
   'planBackup': 'এনক্রিপ্টেড অনলাইন ব্যাকআপ',
   'planTools': 'ডকুমেন্ট, নোট, কাজ ও ফাইল কনভার্টার',
   'planNeeded': 'Auvia ব্যবহার শুরু করতে একটি প্ল্যান বেছে নিন।',
-  'planRestore': 'কেনাকাটা পুনরুদ্ধার',
   'planStart': 'ফ্রি ট্রায়াল শুরু করুন',
   'planDays': '{days} দিন ফ্রি',
   'planTrialTerms':
@@ -2667,7 +2642,6 @@ const Map<String, String> _bn = {
   'planFailed': 'কেনা সম্পূর্ণ হয়নি। আবার চেষ্টা করুন।',
   'planOther':
       'এই কেনাকাটা অন্য একটি Auvia অ্যাকাউন্টের। এটি ব্যবহার করতে সেই অ্যাকাউন্ট দিয়ে সাইন ইন করুন।',
-  'planNothing': 'কোনো কেনাকাটা পাওয়া যায়নি।',
   'aiCrowded': 'AI পরিষেবা এখন খুব ব্যস্ত। এক মিনিট পরে আবার চেষ্টা করুন।',
   'aiFailed': 'AI উত্তর দিতে পারেনি। আবার চেষ্টা করুন।',
   'tryAgain': 'আবার চেষ্টা করুন',
@@ -2855,7 +2829,6 @@ const Map<String, String> _ta = {
   'planBackup': 'குறியாக்கப்பட்ட ஆன்லைன் காப்பு',
   'planTools': 'ஆவணங்கள், குறிப்புகள், பணிகள், கோப்பு மாற்றி',
   'planNeeded': 'Auvia-ஐப் பயன்படுத்த ஒரு திட்டத்தைத் தேர்வுசெய்க.',
-  'planRestore': 'வாங்கியதை மீட்டெடு',
   'planStart': 'இலவச சோதனையைத் தொடங்கு',
   'planDays': '{days} நாட்கள் இலவசம்',
   'planTrialTerms':
@@ -2868,7 +2841,6 @@ const Map<String, String> _ta = {
   'planFailed': 'வாங்குதல் முடியவில்லை. மீண்டும் முயலவும்.',
   'planOther':
       'இந்த வாங்குதல் வேறொரு Auvia கணக்கிற்கு உரியது. இதைப் பயன்படுத்த அந்தக் கணக்கில் உள்நுழையவும்.',
-  'planNothing': 'வாங்கியது எதுவும் இல்லை.',
   'aiCrowded': 'AI சேவை இப்போது மிகவும் பிஸியாக உள்ளது. ஒரு நிமிடம் கழித்து முயலவும்.',
   'aiFailed': 'AI பதிலளிக்க முடியவில்லை. மீண்டும் முயலவும்.',
   'tryAgain': 'மீண்டும் முயல்க',
@@ -3060,7 +3032,6 @@ const Map<String, String> _zh = {
   'planBackup': '加密在线备份',
   'planTools': '文档、笔记、任务和文件转换器',
   'planNeeded': '选择方案即可开始使用 Auvia。',
-  'planRestore': '恢复购买',
   'planStart': '开始免费试用',
   'planDays': '免费 {days} 天',
   'planTrialTerms':
@@ -3073,7 +3044,6 @@ const Map<String, String> _zh = {
   'planFailed': '无法完成购买，请重试。',
   'planOther':
       '此购买属于另一个 Auvia 账号。请登录该账号后使用。',
-  'planNothing': '未找到购买记录。',
   'aiCrowded': 'AI 服务目前非常繁忙，请一分钟后重试。',
   'aiFailed': 'AI 无法回答，请重试。',
   'tryAgain': '重试',
@@ -3259,7 +3229,6 @@ const Map<String, String> _ja = {
   'planBackup': '暗号化オンラインバックアップ',
   'planTools': '書類、メモ、タスク、ファイル変換',
   'planNeeded': 'Auviaを使うにはプランを選んでください。',
-  'planRestore': '購入を復元',
   'planStart': '無料体験を始める',
   'planDays': '{days}日間無料',
   'planTrialTerms':
@@ -3272,7 +3241,6 @@ const Map<String, String> _ja = {
   'planFailed': '購入を完了できませんでした。もう一度お試しください。',
   'planOther':
       'この購入は別のAuviaアカウントのものです。利用するにはそのアカウントでログインしてください。',
-  'planNothing': '購入が見つかりません。',
   'aiCrowded': 'AIサービスが大変混み合っています。1分後にもう一度お試しください。',
   'aiFailed': 'AIが回答できませんでした。もう一度お試しください。',
   'tryAgain': '再試行',
@@ -3461,7 +3429,6 @@ const Map<String, String> _ko = {
   'planBackup': '암호화된 온라인 백업',
   'planTools': '문서, 메모, 할 일, 파일 변환기',
   'planNeeded': 'Auvia를 사용하려면 요금제를 선택하세요.',
-  'planRestore': '구매 복원',
   'planStart': '무료 체험 시작',
   'planDays': '{days}일 무료',
   'planTrialTerms':
@@ -3474,7 +3441,6 @@ const Map<String, String> _ko = {
   'planFailed': '구매를 완료하지 못했습니다. 다시 시도하세요.',
   'planOther':
       '이 구매는 다른 Auvia 계정에 속해 있습니다. 사용하려면 해당 계정으로 로그인하세요.',
-  'planNothing': '구매 내역이 없습니다.',
   'aiCrowded': 'AI 서비스가 매우 혼잡합니다. 1분 후에 다시 시도하세요.',
   'aiFailed': 'AI가 답변하지 못했습니다. 다시 시도하세요.',
   'tryAgain': '다시 시도',
@@ -3660,7 +3626,6 @@ const Map<String, String> _vi = {
   'planBackup': 'Sao lưu trực tuyến được mã hóa',
   'planTools': 'Tài liệu, ghi chú, công việc và bộ chuyển đổi tệp',
   'planNeeded': 'Chọn một gói để bắt đầu dùng Auvia.',
-  'planRestore': 'Khôi phục giao dịch mua',
   'planStart': 'Bắt đầu dùng thử miễn phí',
   'planDays': 'Miễn phí {days} ngày',
   'planTrialTerms':
@@ -3673,7 +3638,6 @@ const Map<String, String> _vi = {
   'planFailed': 'Không thể hoàn tất giao dịch. Vui lòng thử lại.',
   'planOther':
       'Giao dịch mua này thuộc về một tài khoản Auvia khác. Hãy đăng nhập bằng tài khoản đó để sử dụng.',
-  'planNothing': 'Không tìm thấy giao dịch mua.',
   'aiCrowded': 'Dịch vụ AI đang rất bận. Vui lòng thử lại sau một phút.',
   'aiFailed': 'AI không thể trả lời. Vui lòng thử lại.',
   'tryAgain': 'Thử lại',
@@ -3865,7 +3829,6 @@ const Map<String, String> _th = {
   'planBackup': 'สำรองข้อมูลออนไลน์แบบเข้ารหัส',
   'planTools': 'เอกสาร โน้ต งาน และตัวแปลงไฟล์',
   'planNeeded': 'เลือกแพ็กเกจเพื่อเริ่มใช้ Auvia',
-  'planRestore': 'กู้คืนการซื้อ',
   'planStart': 'เริ่มทดลองใช้ฟรี',
   'planDays': 'ฟรี {days} วัน',
   'planTrialTerms':
@@ -3878,7 +3841,6 @@ const Map<String, String> _th = {
   'planFailed': 'ซื้อไม่สำเร็จ โปรดลองอีกครั้ง',
   'planOther':
       'การซื้อนี้เป็นของบัญชี Auvia อื่น โปรดเข้าสู่ระบบด้วยบัญชีนั้นเพื่อใช้งาน',
-  'planNothing': 'ไม่พบการซื้อ',
   'aiCrowded': 'บริการ AI มีผู้ใช้มากในขณะนี้ โปรดลองอีกครั้งในหนึ่งนาที',
   'aiFailed': 'AI ตอบไม่ได้ โปรดลองอีกครั้ง',
   'tryAgain': 'ลองอีกครั้ง',
@@ -4069,7 +4031,6 @@ const Map<String, String> _id = {
   'planBackup': 'Cadangan online terenkripsi',
   'planTools': 'Dokumen, catatan, tugas, dan konverter file',
   'planNeeded': 'Pilih paket untuk mulai memakai Auvia.',
-  'planRestore': 'Pulihkan pembelian',
   'planStart': 'Mulai uji coba gratis',
   'planDays': 'Gratis {days} hari',
   'planTrialTerms':
@@ -4082,7 +4043,6 @@ const Map<String, String> _id = {
   'planFailed': 'Pembelian tidak dapat diselesaikan. Coba lagi.',
   'planOther':
       'Pembelian ini milik akun Auvia lain. Masuk dengan akun tersebut untuk menggunakannya.',
-  'planNothing': 'Pembelian tidak ditemukan.',
   'aiCrowded': 'Layanan AI sedang sangat sibuk. Coba lagi dalam satu menit.',
   'aiFailed': 'AI tidak dapat menjawab. Coba lagi.',
   'tryAgain': 'Coba lagi',

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -30,6 +29,7 @@ import 'features/spending/spending.dart';
 import 'features/tasks/task_new.dart';
 import 'features/tasks/tasks.dart';
 import 'services/phone_link.dart';
+import 'widgets/brand_star.dart';
 import 'widgets/common.dart';
 
 class AppRoot extends StatefulWidget {
@@ -247,7 +247,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
       placement: GlowPlacement.top,
       body: Center(
         child: !widget.state.openFailed
-            ? const HeroOrb(icon: Symbols.auto_awesome_rounded, size: 104)
+            ? const BrandStar(size: 112)
             : Builder(
                 builder: (context) => Padding(
                   padding: const EdgeInsets.all(32),

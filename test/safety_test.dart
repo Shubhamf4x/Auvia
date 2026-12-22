@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:ai_life_utility/app.dart';
 import 'package:ai_life_utility/data/app_state.dart';
 import 'package:ai_life_utility/data/models.dart';
+import 'package:ai_life_utility/services/account_photo.dart';
 import 'package:ai_life_utility/services/auth_service.dart';
 import 'package:ai_life_utility/services/sync/sync_service.dart';
 import 'package:ai_life_utility/services/sync/vault_api.dart';
@@ -17,8 +18,10 @@ class _Auth extends AuthService {
   @override
   Account? account;
 
-  void use(String? id) {
-    account = id == null ? null : Account(id: id, email: '$id@mail.com');
+  void use(String? id, {String? photo}) {
+    account = id == null
+        ? null
+        : Account(id: id, email: '$id@mail.com', photo: photo);
     notifyListeners();
   }
 
@@ -271,5 +274,73 @@ void main() {
     await state.load();
     expect(File(state.avatarPath!).parent.path, '${folder.path}/media');
     expect(await File(state.avatarPath!).readAsBytes(), [1, 2, 3]);
+  });
+
+  test('the Google picture becomes the profile picture', () async {
+    final folder = await Directory.systemTemp.createTemp('auvia');
+    addTearDown(() => folder.delete(recursive: true));
+    remember({});
+    final auth = _Auth();
+    final asked = <String>[];
+    var online = false;
+    AppState open() => AppState(
+      auth: auth,
+      mediaFolder: Directory('${folder.path}/media'),
+      fetchPhoto: (address) async {
+        asked.add(address);
+        return online ? Uint8List.fromList(address.codeUnits) : null;
+      },
+    );
+    Future<void> settle() =>
+        Future<void>.delayed(const Duration(milliseconds: 150));
+    String shown(AppState state) => File(state.avatarPath!).readAsStringSync();
+
+    final state = open();
+    await state.load();
+    auth.use('sam', photo: 'one');
+    await settle();
+    expect(state.avatarPath, isNull);
+
+    online = true;
+    auth.use('sam', photo: 'one');
+    await settle();
+    expect(shown(state), 'one');
+    auth.use('sam', photo: 'one');
+    await settle();
+    expect(asked, ['one', 'one']);
+
+    final first = state.avatarPath!;
+    auth.use('sam', photo: 'two');
+    await settle();
+    expect(shown(state), 'two');
+    expect(File(first).existsSync(), isFalse);
+
+    final picked = File('${folder.path}/picked.jpg');
+    await picked.writeAsString('own');
+    await state.updateProfile(avatar: picked.path);
+    auth.use('sam', photo: 'three');
+    await settle();
+    expect(shown(state), 'own');
+
+    auth.use('kim');
+    await settle();
+    expect(state.avatarPath, isNull);
+    auth.use('sam', photo: 'three');
+    await settle();
+    expect(shown(state), 'own');
+
+    final reopened = open();
+    await reopened.load();
+    await settle();
+    expect(shown(reopened), 'own');
+  });
+
+  test('pictures are only loaded from Google, in a good size', () {
+    expect(
+      googlePhoto('https://lh3.googleusercontent.com/a/Ab_1=s96-c').toString(),
+      'https://lh3.googleusercontent.com/a/Ab_1=s400-c',
+    );
+    expect(googlePhoto('http://lh3.googleusercontent.com/a'), isNull);
+    expect(googlePhoto('https://googleusercontent.com.evil.com/a'), isNull);
   });
 }

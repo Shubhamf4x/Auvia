@@ -9,11 +9,13 @@ class Account {
   final String id;
   final String email;
   final String? name;
+  final String? photo;
   final bool verified;
   const Account({
     required this.id,
     required this.email,
     this.name,
+    this.photo,
     this.verified = true,
   });
 }
@@ -91,6 +93,9 @@ class FirebaseAuthService extends AuthService {
       id: user.uid,
       email: user.email ?? '',
       name: user.displayName,
+      photo:
+          user.photoURL ??
+          user.providerData.map((info) => info.photoURL).nonNulls.firstOrNull,
       verified: user.emailVerified,
     );
   }

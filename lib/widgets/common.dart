@@ -728,35 +728,6 @@ class _ArtPainter extends CustomPainter {
   bool shouldRepaint(_ArtPainter old) => old.glow != glow || old.deep != deep;
 }
 
-class HeroOrb extends StatelessWidget {
-  final IconData icon;
-  final double size;
-  const HeroOrb({super.key, required this.icon, this.size = 116});
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      foregroundPainter: GlassBorder(
-        radius: size / 2,
-        strength: 1.6,
-        color: Colors.white,
-      ),
-      child: ClipOval(
-        child: SizedBox.square(
-          dimension: size,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              const AuroraArt(),
-              Icon(icon, color: Colors.white, size: size * 0.36),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class ItemTypeBadge {
   static IconData icon(ItemType t) {
     switch (t) {

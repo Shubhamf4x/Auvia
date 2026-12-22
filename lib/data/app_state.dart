@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/theme.dart';
+import '../services/account_photo.dart';
 import '../services/ai/ai_engine.dart';
 import '../services/auth_service.dart';
 import '../services/document_facts.dart';
@@ -23,6 +24,7 @@ class AppState extends ChangeNotifier {
   static const _kMigrated = 'alu_migrated_v2';
   static const _kName = 'alu_name';
   static const _kAvatar = 'alu_avatar';
+  static const _kAccountPhoto = 'alu_account_photo';
   static const _kNotifAsked = 'alu_notif_asked';
   static const _kTheme = 'alu_theme';
   static const _kLang = 'alu_lang';
@@ -39,6 +41,7 @@ class AppState extends ChangeNotifier {
     _kMessages,
     _kName,
     _kAvatar,
+    _kAccountPhoto,
     _kCustomCats,
     _kHiddenCats,
     _kRemoved,
@@ -63,15 +66,18 @@ class AppState extends ChangeNotifier {
   final AuthService? auth;
   final AiEngine? ai;
 
+  final FetchPhoto? fetchPhoto;
   final Directory? mediaFolder;
   SyncService? sync;
   PlanService? plans;
   Set<String> removed = {};
 
-  AppState({this.auth, this.ai, this.mediaFolder});
+  AppState({this.auth, this.ai, this.mediaFolder, this.fetchPhoto});
 
   String userName = guestName;
   String? avatarPath;
+  String? _accountPhoto;
+  String? _fetching;
   bool notifPermAsked = false;
   String themeKey = AppColors.defaultTheme;
   String langCode = 'en';
@@ -144,6 +150,7 @@ class AppState extends ChangeNotifier {
     await _upgrade();
     await _keepAvatar();
     _takeAccountName();
+    unawaited(_takeAccountPhoto());
     notifyListeners();
   }
 
@@ -172,6 +179,7 @@ class AppState extends ChangeNotifier {
     messages = _decode(saved[_kMessages], ChatMessage.fromJson);
     userName = _sanitize(saved[_kName] ?? guestName, maxTitleLength);
     avatarPath = saved[_kAvatar];
+    _accountPhoto = saved[_kAccountPhoto];
     customCategories = names(_kCustomCats);
     hiddenCategories = names(_kHiddenCats);
     removed = _list(saved[_kRemoved]).whereType<String>().toSet();
@@ -593,7 +601,9 @@ class AppState extends ChangeNotifier {
     if (avatar != null && avatar != (avatarPath ?? '')) {
       final old = avatarPath;
       avatarPath = avatar.isEmpty ? null : await persistFile(avatar, 'jpg');
+      _accountPhoto = null;
       discardFiles([old]);
+      await writePersonal(_kAccountPhoto, null);
     }
     await writePersonal(_kName, userName);
     await writePersonal(_kAvatar, avatarPath);
@@ -610,6 +620,7 @@ class AppState extends ChangeNotifier {
       return;
     }
     _takeAccountName();
+    unawaited(_takeAccountPhoto());
     notifyListeners();
   }
 
@@ -618,6 +629,41 @@ class AppState extends ChangeNotifier {
     if (!isOpen || userName != guestName || name.isEmpty) return;
     userName = name;
     writePersonal(_kName, name);
+  }
+
+  Future<void> _takeAccountPhoto() async {
+    final address = account?.photo;
+    final folder = mediaFolder;
+    final space = _space;
+    final old = avatarPath;
+    final chosen = old != null && _accountPhoto == null;
+    if (address == null || folder == null || fetchPhoto == null) return;
+    if (space == null || chosen || address == _accountPhoto) return;
+    final fetching = '$space $address';
+    if (_fetching == fetching) return;
+    _fetching = fetching;
+    try {
+      final photo = await fetchPhoto!(address);
+      if (photo == null || _space != space || avatarPath != old) return;
+      await folder.create(recursive: true);
+      final stamp = DateTime.now().microsecondsSinceEpoch;
+      final file = File('${folder.path}/$stamp.jpg');
+      await file.writeAsBytes(photo);
+      if (_space != space || avatarPath != old) {
+        await _deleteFile(file.path);
+        return;
+      }
+      avatarPath = file.path;
+      _accountPhoto = address;
+      discardFiles([old]);
+      notifyListeners();
+      await writePersonal(_kAvatar, avatarPath);
+      await writePersonal(_kAccountPhoto, address);
+    } on FileSystemException catch (error) {
+      debugPrint('Profile picture was not saved: ${error.message}');
+    } finally {
+      if (_fetching == fetching) _fetching = null;
+    }
   }
 
   Future<void> signOut() => auth!.signOut();

@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
 import 'data/app_state.dart';
+import 'services/account_photo.dart';
 import 'services/ai/dahl_ai.dart';
 import 'services/auth_service.dart';
 import 'services/plans/plan_service.dart';
@@ -35,6 +36,7 @@ Future<void> main() async {
     auth: auth,
     ai: auth == null ? null : DahlAi(auth.idToken),
     mediaFolder: Directory('${documents.path}/media'),
+    fetchPhoto: fetchGooglePhoto,
   );
   if (auth != null) {
     state.sync = SyncService(state, VaultApi(auth.idToken));

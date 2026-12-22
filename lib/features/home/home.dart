@@ -105,30 +105,31 @@ class HomeScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     SectionHeader(t(context, 'quickActions')),
-                    Row(
-                      children: [
-                        _quickAction(
-                          context,
-                          Symbols.edit_note_rounded,
-                          'note',
-                          '/note-new',
-                          solid: true,
-                        ),
-                        const SizedBox(width: 10),
-                        _quickAction(
-                          context,
-                          Symbols.upload_file_rounded,
-                          'upload',
-                          '/upload',
-                        ),
-                        const SizedBox(width: 10),
-                        _quickAction(
-                          context,
-                          Symbols.alarm_add_rounded,
-                          'remindMe',
-                          '/reminder-new',
-                        ),
-                      ],
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 10,
+                        children: [
+                          for (final (icon, label, route) in const [
+                            (Symbols.edit_note_rounded, 'note', '/note-new'),
+                            (Symbols.upload_file_rounded, 'upload', '/upload'),
+                            (
+                              Symbols.alarm_add_rounded,
+                              'remindMe',
+                              '/reminder-new',
+                            ),
+                          ])
+                            Expanded(
+                              child: ActionTile(
+                                icon: icon,
+                                label: t(context, label),
+                                solid: label == 'note',
+                                onTap: () =>
+                                    Navigator.pushNamed(context, route),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 10),
                     AppCard(
@@ -194,32 +195,6 @@ class HomeScreen extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-
-  Widget _quickAction(
-    BuildContext context,
-    IconData icon,
-    String key,
-    String route, {
-    bool solid = false,
-  }) {
-    return Expanded(
-      child: AppCard(
-        onTap: () => Navigator.pushNamed(context, route),
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-        child: Column(
-          children: [
-            IconDisc(icon: icon, solid: solid, size: 48),
-            const SizedBox(height: 11),
-            Text(
-              t(context, key),
-              style: AppText.label.copyWith(color: AppColors.textPrimary),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

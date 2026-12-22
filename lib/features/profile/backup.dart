@@ -86,15 +86,6 @@ class _BackupScreenState extends State<BackupScreen> {
               children: [
                 TopBar(title: t(context, 'backupT')),
                 const SizedBox(height: 22),
-                Center(
-                  child: HeroOrb(
-                    icon: sync.isOn
-                        ? Symbols.cloud_done_rounded
-                        : Symbols.cloud_upload_rounded,
-                    size: 112,
-                  ),
-                ),
-                const SizedBox(height: 22),
                 if (sync.isOn)
                   ..._on(context, sync)
                 else if (info == null && sync.failure == null)
@@ -128,12 +119,25 @@ class _BackupScreenState extends State<BackupScreen> {
   }
 
   List<Widget> _off(BuildContext context, {required bool found}) => [
-    Text(
-      t(context, found ? 'backupFound' : 'backupMsg'),
-      style: AppText.body,
-      textAlign: TextAlign.center,
+    AppCard(
+      child: Row(
+        children: [
+          IconDisc(
+            icon: Symbols.cloud_upload_rounded,
+            color: AppColors.accentSoft,
+            size: 52,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              t(context, found ? 'backupFound' : 'backupMsg'),
+              style: AppText.body,
+            ),
+          ),
+        ],
+      ),
     ),
-    const SizedBox(height: 22),
+    const SizedBox(height: 16),
     TextField(
       controller: _password,
       obscureText: _hidden,
@@ -192,15 +196,32 @@ class _BackupScreenState extends State<BackupScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(t(context, 'backupDone'), style: AppText.caption),
-            const SizedBox(height: 2),
-            Text(
-              sync.working
-                  ? t(context, 'backupWorking')
-                  : last == null
-                  ? '–'
-                  : Fmt.dateWithTime(last),
-              style: AppText.cardTitle,
+            Row(
+              children: [
+                IconDisc(
+                  icon: Symbols.cloud_done_rounded,
+                  color: AppColors.accentSoft,
+                  size: 52,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(t(context, 'backupDone'), style: AppText.caption),
+                      const SizedBox(height: 2),
+                      Text(
+                        sync.working
+                            ? t(context, 'backupWorking')
+                            : last == null
+                            ? '–'
+                            : Fmt.dateWithTime(last),
+                        style: AppText.cardTitle,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
             if (info != null) ...[
               const SizedBox(height: 16),

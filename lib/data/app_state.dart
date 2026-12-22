@@ -668,7 +668,15 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<void> signOut() => auth!.signOut();
+  Future<void> signOut() async {
+    final id = account?.id;
+    await auth!.signOut();
+    final seen = _prefs.getStringList(_kPlansSeen) ?? const [];
+    await _prefs.setStringList(_kPlansSeen, [
+      for (final look in seen)
+        if (!look.startsWith('$id ')) look,
+    ]);
+  }
 
   Future<void> deleteAccount() async {
     final space = _space;

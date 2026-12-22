@@ -17,7 +17,9 @@ Billing. Follow these steps in order, then switch it on.
 3. In the app signing settings of the first release, choose to use your own key and
    upload the one in `~/.auvia-signing`. Phones that already have Auvia can then update
    from Google Play, and the Firebase fingerprints stay the same. If Google creates the
-   key instead, add its SHA-1 and SHA-256 in Firebase or Google sign-in will fail.
+   key instead, add its SHA-1 and SHA-256 in Firebase, and its SHA-1 to the Android key
+   under [Credentials](https://console.cloud.google.com/apis/credentials?project=auvia-b8fbe),
+   or sign-in will fail.
 4. Upload `build/app/outputs/bundle/release/app-release.aab` to **Internal testing**.
 
 Personal developer accounts created after 13 November 2023 need a closed test with at

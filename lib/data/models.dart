@@ -197,17 +197,21 @@ class Reminder {
       );
 }
 
+enum ChatAction { reminder, task }
+
 class ChatMessage {
   final String id;
   final String text;
   final bool fromUser;
   final DateTime at;
+  final ChatAction? action;
 
   ChatMessage({
     required this.id,
     required this.text,
     required this.fromUser,
     required this.at,
+    this.action,
   });
 
   Map<String, dynamic> toJson() => {
@@ -215,6 +219,7 @@ class ChatMessage {
         'text': text,
         'fromUser': fromUser,
         'at': at.millisecondsSinceEpoch,
+        if (action != null) 'action': action!.name,
       };
 
   static ChatMessage fromJson(Map<String, dynamic> j) => ChatMessage(
@@ -222,5 +227,6 @@ class ChatMessage {
         text: j['text'],
         fromUser: j['fromUser'],
         at: DateTime.fromMillisecondsSinceEpoch(j['at']),
+        action: ChatAction.values.asNameMap()[j['action']],
       );
 }

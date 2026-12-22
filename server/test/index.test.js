@@ -78,7 +78,7 @@ beforeEach(() => {
       return play(String(url), options);
     }
     sent.push({ ...JSON.parse(options.body), key: options.headers.Authorization });
-    return answer(sent.length);
+    return answer(sent.length, options);
   };
   env = {
     FIREBASE_PROJECT: 'auvia-b8fbe',
@@ -224,7 +224,7 @@ test('tries the next model, and failed answers are not counted', async () => {
   answer = (number) =>
     number < 4 ? new Response('', { status: 429 }) : new Response('ok');
   assert.equal((await chat(await token({ sub: 'other' }))).status, 200);
-  assert.equal(sent[3].model, sent[0].model);
+  assert.equal(new Set(sent.slice(0, 4).map(({ model }) => model)).size, 3);
 
   answer = () => new Response('', { status: 402 });
   for (let i = 0; i < 3; i++) {
@@ -232,6 +232,37 @@ test('tries the next model, and failed answers are not counted', async () => {
   }
   answer = () => new Response('ok');
   assert.equal((await chat(await token())).status, 200);
+});
+
+test('a slow model does not hold up the others', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const stopped = [];
+  answer = (number, { signal }) =>
+    number === 1
+      ? new Promise((_, refuse) =>
+          signal.addEventListener('abort', () => {
+            stopped.push(number);
+            refuse(new Error('stopped'));
+          }),
+        )
+      : new Response('ok');
+  const reply = chat(await token());
+  while (!sent.length) await new Promise(setImmediate);
+  t.mock.timers.tick(4000);
+  assert.equal(await (await reply).text(), 'ok');
+  assert.deepEqual(stopped, [1]);
+});
+
+test('gives up before the phone does', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  answer = (_, { signal }) =>
+    new Promise((_, refuse) =>
+      signal.addEventListener('abort', () => refuse(new Error('stopped'))),
+    );
+  const reply = chat(await token());
+  while (!sent.length) await new Promise(setImmediate);
+  t.mock.timers.tick(50000);
+  assert.equal((await reply).status, 503);
 });
 
 test('refuses requests that are too large or malformed', async () => {

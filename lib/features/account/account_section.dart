@@ -98,6 +98,8 @@ class AccountSection extends StatelessWidget {
   }
 
   Future<void> _confirmDelete(BuildContext context) async {
+    final subscribed =
+        AppScope.of(context).plans?.status?.plan.renews ?? false;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
@@ -105,8 +107,7 @@ class AccountSection extends StatelessWidget {
         content: Text(
           [
             t(dialog, 'deleteAccountMsg'),
-            if (AppScope.of(context).plans?.status?.plan.renews ?? false)
-              t(dialog, 'planKeep'),
+            if (subscribed) t(dialog, 'planKeep'),
           ].join('\n\n'),
           style: AppText.body,
         ),

@@ -9,6 +9,7 @@ String aiErrorText(BuildContext context, AiFailure reason) =>
       AiFailure.noInternet => 'errNetwork',
       AiFailure.unconfirmed => 'openLink',
       AiFailure.busy => 'aiBusy',
+      AiFailure.crowded => 'aiCrowded',
       AiFailure.plan => 'planNeeded',
       AiFailure.failed => 'aiFailed',
     });

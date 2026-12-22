@@ -124,7 +124,8 @@ void main() {
       );
       expect(await reason((_) => http.Response('', 402)), AiFailure.plan);
       expect(await reason((_) => http.Response('', 429)), AiFailure.busy);
-      expect(await reason((_) => http.Response('', 503)), AiFailure.failed);
+      expect(await reason((_) => http.Response('', 503)), AiFailure.crowded);
+      expect(await reason((_) => http.Response('', 500)), AiFailure.failed);
       expect(await reason((_) => http.Response('', 200)), AiFailure.failed);
       expect(
         await reason((_) => http.Response('data: {oops', 200)),

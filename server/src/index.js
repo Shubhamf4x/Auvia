@@ -10,7 +10,6 @@ const MODELS = [
   'MiniMaxAI/MiniMax-M2.7',
   'deepseek-ai/DeepSeek-V4-Flash-0731',
   'zai-org/GLM-5.3-Flash',
-  'MiniMaxAI/MiniMax-M2.7',
 ];
 const METHODS = {
   chat: ['POST'],
@@ -24,8 +23,9 @@ const MAX_CHARACTERS = 80000;
 const MAX_BYTES = 400_000;
 const MAX_PURCHASE_BYTES = 2000;
 const MAX_REPLY_TOKENS = 4096;
-const PATIENCE = 12000;
-const LAST_PATIENCE = 30000;
+const HEAD_START = 4000;
+const PATIENCE = 50000;
+const TRIES = 5;
 
 function readMessages(body) {
   const messages = body?.messages;
@@ -42,14 +42,15 @@ function readMessages(body) {
   return messages.map(({ role, content }) => ({ role, content }));
 }
 
-async function ask(model, messages, key, wait) {
-  const patience = new AbortController();
-  const timer = setTimeout(() => patience.abort(), wait);
-  try {
+const pause = (time) => new Promise((done) => setTimeout(done, time));
+
+async function ask(model, messages, env, signal, onRefused) {
+  for (let i = 0; i < TRIES && !signal.aborted; i++) {
+    if (i) await pause(Number(env.RETRY_DELAY));
     const response = await fetch(DAHL_URL, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${key}`,
+        Authorization: `Bearer ${env.DAHL_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
@@ -59,15 +60,53 @@ async function ask(model, messages, key, wait) {
         temperature: 0.2,
         stream: true,
       }),
-      signal: patience.signal,
+      signal,
+    }).catch(() => null);
+    if (response?.ok) return response;
+    onRefused();
+    await response?.body?.cancel();
+    if (response && response.status !== 429 && response.status < 500) break;
+  }
+  throw new Error('No answer');
+}
+
+async function firstReply(messages, env) {
+  const stops = MODELS.map(() => new AbortController());
+  const timers = [];
+  const stopAll = (winner) =>
+    stops.forEach((stop, index) => index !== winner && stop.abort());
+  const start = (index) => {
+    const refused = new Promise((done) => {
+      timers.push(setTimeout(done, HEAD_START));
+      ask(MODELS[index], messages, env, stops[index].signal, done).then(
+        (reply) => {
+          stopAll(index);
+          answered(reply);
+        },
+        () => {
+          left -= 1;
+          if (!left) answered(null);
+        },
+      );
     });
-    if (response.ok) return response;
-    await response.body?.cancel();
-    return null;
-  } catch {
-    return null;
+    if (index + 1 < MODELS.length) {
+      refused.then(() => stops[index + 1].signal.aborted || start(index + 1));
+    }
+  };
+  let left = MODELS.length;
+  let answered;
+  const reply = new Promise((done) => (answered = done));
+  timers.push(
+    setTimeout(() => {
+      stopAll();
+      answered(null);
+    }, PATIENCE),
+  );
+  start(0);
+  try {
+    return await reply;
   } finally {
-    clearTimeout(timer);
+    timers.forEach(clearTimeout);
   }
 }
 
@@ -85,22 +124,11 @@ async function chat(request, env, user) {
   };
   if (!(await count(1))) return failure(429, 'limit');
 
-  for (const [index, model] of MODELS.entries()) {
-    const last = index === MODELS.length - 1;
-    if (last) {
-      await new Promise((done) => setTimeout(done, Number(env.RETRY_DELAY)));
-    }
-    const reply = await ask(
-      model,
-      messages,
-      env.DAHL_KEY,
-      last ? LAST_PATIENCE : PATIENCE,
-    );
-    if (reply) {
-      return new Response(reply.body, {
-        headers: { 'Content-Type': 'text/event-stream; charset=utf-8' },
-      });
-    }
+  const reply = await firstReply(messages, env);
+  if (reply) {
+    return new Response(reply.body, {
+      headers: { 'Content-Type': 'text/event-stream; charset=utf-8' },
+    });
   }
   await count(-1);
   return failure(503, 'unavailable');

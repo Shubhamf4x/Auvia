@@ -235,15 +235,14 @@ void main() {
     expect(home, findsOneWidget);
   });
 
-  testWidgets('confirming later stays possible in Profile', (tester) async {
-    final auth = _FakeAuth();
-    await start(tester, auth);
+  testWidgets('an unconfirmed account can only confirm or sign out', (
+    tester,
+  ) async {
+    await start(tester, _FakeAuth());
     await signUp(tester);
-    await tap(tester, 'Do this later');
-    expect(home, findsOneWidget);
-    await openProfile(tester);
-    await tap(tester, 'Confirm your email');
-    expect(auth.calls.last, 'verify');
+    expect(home, findsNothing);
+    await tap(tester, 'Sign out');
+    expect(welcome, findsOneWidget);
   });
 
   testWidgets('a forgotten password sends a link', (tester) async {
@@ -343,7 +342,7 @@ void main() {
       final navigator = tester.state<NavigatorState>(
         find.byType(Navigator).first,
       );
-      for (final route in ['/sign-in', '/log-in', '/confirm-email']) {
+      for (final route in ['/sign-in', '/log-in']) {
         navigator.pushNamed(route);
         await tester.pumpAndSettle();
       }

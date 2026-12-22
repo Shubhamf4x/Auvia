@@ -54,13 +54,6 @@ class AccountSection extends StatelessWidget {
             () => Navigator.pushNamed(context, '/sign-in'),
           )
         else ...[
-          if (!account.verified)
-            row(
-              Symbols.mark_email_unread_rounded,
-              'verifyEmail',
-              () =>
-                  _run(context, state.auth!.sendVerification, done: 'linkSent'),
-            ),
           row(
             Symbols.logout_rounded,
             'signOut',
@@ -78,15 +71,14 @@ class AccountSection extends StatelessWidget {
 
   Future<void> _run(
     BuildContext context,
-    Future<void> Function() action, {
-    String? done,
-  }) async {
+    Future<void> Function() action,
+  ) async {
     final messenger = ScaffoldMessenger.of(context);
     final messages = {
       for (final failure in AuthFailure.values)
         failure: t(context, failure.messageKey),
     };
-    var message = done == null ? null : t(context, done);
+    String? message;
     try {
       await action();
     } on AuthException catch (error) {
@@ -98,8 +90,7 @@ class AccountSection extends StatelessWidget {
   }
 
   Future<void> _confirmDelete(BuildContext context) async {
-    final subscribed =
-        AppScope.of(context).plans?.status?.plan.renews ?? false;
+    final subscribed = AppScope.of(context).plans?.status?.plan.renews ?? false;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(

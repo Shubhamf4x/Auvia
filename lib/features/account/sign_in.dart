@@ -119,7 +119,6 @@ class _SignUpScreenState extends State<SignUpScreen> with AuthActions {
   });
 
   Future<void> _submit() async {
-    final navigator = Navigator.of(context);
     final created = await attempt((auth) async {
       if (_password.text.length < _minPassword) {
         throw const AuthException(AuthFailure.password);
@@ -128,7 +127,7 @@ class _SignUpScreenState extends State<SignUpScreen> with AuthActions {
       TextInput.finishAutofillContext();
       return true;
     });
-    if (created && mounted) navigator.pushReplacementNamed('/confirm-email');
+    if (created && mounted) leave();
   }
 
   @override

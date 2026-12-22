@@ -3,7 +3,6 @@ import { findPurchase, LIFETIME } from './play.js';
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
-const TRIAL = 7 * DAY;
 const PATIENCE = 3 * DAY;
 const TOKEN = /^[\w.-]{20,1000}$/;
 const PLANS = {
@@ -18,10 +17,9 @@ export class Plan {
   }
 
   async fetch(request) {
-    const { value, keep } = await request.json();
-    const saved = (await this.storage.get('value')) ?? null;
-    if (value === undefined || (keep && saved !== null)) {
-      return Response.json(saved);
+    const { value } = await request.json();
+    if (value === undefined) {
+      return Response.json((await this.storage.get('value')) ?? null);
     }
     if (value === null) await this.storage.delete('value');
     else await this.storage.put('value', value);
@@ -40,26 +38,20 @@ async function slot(env, name, change = {}) {
 const paidBy = (user) => `user:${user}`;
 const ownerOf = (token) => `purchase:${token}`;
 
-async function trialOf(email) {
-  const bytes = new TextEncoder().encode(email.toLowerCase());
-  const hash = await crypto.subtle.digest('SHA-256', bytes);
-  return `trial:${[...new Uint8Array(hash)].join('.')}`;
-}
-
 const isLive = ({ until }, extra = 0) =>
   until === null || Date.now() < until + extra;
-const view = ({ product, until, renews }) => ({
+const view = ({ product, until, renews, trial = false }) => ({
   plan: PLANS[product],
   until,
   renews,
+  trial,
 });
 
 async function paidPlan(env, user) {
   const record = await slot(env, paidBy(user.id));
   if (!record) return null;
-  const rest = isLive(record) ? DAY : HOUR;
   const justEnded = !isLive(record) && record.checked < record.until;
-  if (!justEnded && Date.now() - record.checked < rest) {
+  if (!justEnded && Date.now() - record.checked < HOUR) {
     return isLive(record) ? view(record) : null;
   }
   let found;
@@ -73,15 +65,9 @@ async function paidPlan(env, user) {
   return isLive(fresh) ? view(fresh) : null;
 }
 
-const trialStart = async (env, user) =>
-  slot(env, await trialOf(user.email), { value: Date.now(), keep: true });
-
 export async function planOf(env, user) {
   if (env.PLANS !== 'on') return { plan: 'open' };
-  const paid = await paidPlan(env, user);
-  if (paid) return paid;
-  const until = (await trialStart(env, user)) + TRIAL;
-  return { plan: Date.now() < until ? 'trial' : 'none', until, renews: false };
+  return (await paidPlan(env, user)) ?? { plan: 'none' };
 }
 
 export async function claimPurchase(env, user, body) {
@@ -105,7 +91,6 @@ export async function claimPurchase(env, user, body) {
     }
   }
   await slot(env, ownerOf(token), { value: user.id });
-  await trialStart(env, user);
 
   const mine = await slot(env, paidBy(user.id));
   if (!mine || !isLive(mine) || mine.product !== LIFETIME) {

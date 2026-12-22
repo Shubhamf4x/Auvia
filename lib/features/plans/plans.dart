@@ -10,10 +10,12 @@ import '../../services/plans/plan.dart';
 import '../../services/plans/plan_service.dart';
 import '../../services/plans/play_shop.dart';
 import '../../widgets/common.dart';
+import '../account/account_section.dart';
 import 'plan_tile.dart';
 
 class PlansScreen extends StatefulWidget {
-  const PlansScreen({super.key});
+  final bool isGate;
+  const PlansScreen({super.key, this.isGate = false});
 
   @override
   State<PlansScreen> createState() => _PlansScreenState();
@@ -21,9 +23,14 @@ class PlansScreen extends StatefulWidget {
 
 class _PlansScreenState extends State<PlansScreen> {
   static const _comingOffers = <Plan, Offer>{
-    Plan.monthly: (plan: Plan.monthly, price: '₹79', amount: 79),
-    Plan.yearly: (plan: Plan.yearly, price: '₹499', amount: 499),
-    Plan.lifetime: (plan: Plan.lifetime, price: '₹999', amount: 999),
+    Plan.monthly: (plan: Plan.monthly, price: '₹79', amount: 79, freeDays: 0),
+    Plan.yearly: (plan: Plan.yearly, price: '₹499', amount: 499, freeDays: 0),
+    Plan.lifetime: (
+      plan: Plan.lifetime,
+      price: '₹999',
+      amount: 999,
+      freeDays: 0,
+    ),
   };
   static final _subscriptions = Uri.https(
     'play.google.com',
@@ -34,7 +41,6 @@ class _PlansScreenState extends State<PlansScreen> {
   Plan _chosen = Plan.yearly;
 
   PlanService? get _plans => AppScope.of(context).plans;
-  bool get _isWelcome => ModalRoute.of(context)?.settings.arguments == true;
 
   @override
   void initState() {
@@ -51,7 +57,7 @@ class _PlansScreenState extends State<PlansScreen> {
         child: ListView(
           padding: EdgeInsets.fromLTRB(20, 8, 20, bottomInset(context)),
           children: [
-            const TopBar(title: 'Auvia Pro'),
+            if (!widget.isGate) const TopBar(title: 'Auvia Pro'),
             const SizedBox(height: 22),
             if (plans != null)
               ListenableBuilder(
@@ -61,6 +67,7 @@ class _PlansScreenState extends State<PlansScreen> {
                   children: _content(context, plans),
                 ),
               ),
+            if (widget.isGate) const AccountSection(),
           ],
         ),
       ),
@@ -103,7 +110,7 @@ class _PlansScreenState extends State<PlansScreen> {
       for (final (icon, key) in const [
         (Symbols.auto_awesome_rounded, 'planAi'),
         (Symbols.cloud_done_rounded, 'planBackup'),
-        (Symbols.folder_open_rounded, 'planFree'),
+        (Symbols.folder_open_rounded, 'planTools'),
       ])
         Padding(
           padding: const EdgeInsets.only(bottom: 12, left: 4, right: 4),
@@ -133,6 +140,8 @@ class _PlansScreenState extends State<PlansScreen> {
           style: AppText.bodyStrong,
           textAlign: TextAlign.center,
         ),
+        if (plans.problem case final problem?)
+          Text(problem, style: AppText.caption, textAlign: TextAlign.center),
       ],
       if (!open) ..._actions(context, plans, status, chosen),
     ];
@@ -147,7 +156,9 @@ class _PlansScreenState extends State<PlansScreen> {
     const SizedBox(height: 8),
     if (chosen != null) ...[
       PrimaryButton(
-        label: '${t(context, 'continueL')} · ${chosen.price}',
+        label: chosen.freeDays > 0
+            ? t(context, 'planStart')
+            : '${t(context, 'continueL')} · ${chosen.price}',
         leading: plans.busy
             ? SizedBox.square(
                 dimension: 18,
@@ -162,17 +173,23 @@ class _PlansScreenState extends State<PlansScreen> {
       const SizedBox(height: 12),
       if (chosen.plan.renews || status.plan.renews)
         Text(
-          t(context, chosen.plan.renews ? 'planTerms' : 'planKeep'),
+          [
+            if (chosen.freeDays > 0) _filled('planTrialTerms', chosen),
+            t(context, chosen.plan.renews ? 'planTerms' : 'planKeep'),
+          ].join('\n'),
           style: AppText.caption,
           textAlign: TextAlign.center,
         ),
-    ] else if (status.plan != Plan.lifetime && plans.looked)
+    ] else if (status.plan != Plan.lifetime && plans.looked) ...[
       Text(
         t(context, 'planStore'),
         style: AppText.body,
         textAlign: TextAlign.center,
       ),
-    if (_isWelcome) _leaveButton(context, status.plan),
+      const SizedBox(height: 16),
+      PrimaryButton(label: t(context, 'tryAgain'), onTap: plans.loadOffers),
+    ] else if (!plans.looked)
+      const Center(child: CircularProgressIndicator()),
     if (status.plan.isPaid)
       TextButton(
         onPressed: () =>
@@ -186,20 +203,12 @@ class _PlansScreenState extends State<PlansScreen> {
       ),
   ];
 
-  Widget _leaveButton(BuildContext context, Plan plan) => TextButton(
-    onPressed: () => Navigator.pop(context),
-    child: Text(
-      t(context, switch (plan) {
-        Plan.trial => 'planStart',
-        Plan.none => 'planLater',
-        _ => 'continueL',
-      }),
-      style: AppText.bodyStrong.copyWith(color: AppColors.accentSoft),
-    ),
-  );
+  String _filled(String key, Offer offer) => t(context, key)
+      .replaceAll('{days}', '${offer.freeDays}')
+      .replaceAll('{price}', offer.price);
 
   Widget _statusCard(BuildContext context, PlanStatus status) {
-    final PlanStatus(:plan, :until, :renews) = status;
+    final PlanStatus(:plan, :until, :renews, :trial) = status;
     final detail = switch (plan) {
       Plan.open => t(context, 'planOpenD'),
       Plan.none => t(context, 'planNeeded'),
@@ -223,7 +232,10 @@ class _PlansScreenState extends State<PlansScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  plan == Plan.none ? 'Auvia Pro' : planName(context, plan),
+                  [
+                    plan == Plan.none ? 'Auvia Pro' : planName(context, plan),
+                    if (trial) t(context, 'planTrial'),
+                  ].join(' · '),
                   style: AppText.cardTitle,
                 ),
                 if (detail != null) ...[
@@ -279,6 +291,13 @@ class _PlansScreenState extends State<PlansScreen> {
                     }),
                     style: AppText.caption,
                   ),
+                  if (offer.freeDays > 0)
+                    Text(
+                      _filled('planDays', offer),
+                      style: AppText.label.copyWith(
+                        color: AppColors.accentSoft,
+                      ),
+                    ),
                 ],
               ),
             ),

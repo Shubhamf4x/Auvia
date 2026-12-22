@@ -1,7 +1,7 @@
 name: ai_life_utility
 description: "Auvia — your life, organized intelligently."
 publish_to: 'none'
-version: 1.11.0+5012
+version: 1.12.0+5013
 
 environment:
   sdk: ^3.13.1
@@ -35,6 +35,8 @@ dependencies:
   google_mlkit_text_recognition: ^1.0.3
   cryptography: ^2.9.0
   crypto: ^3.0.8
+  in_app_purchase: ^3.3.2
+  in_app_purchase_android: ^0.5.5
 
 dev_dependencies:
   flutter_test:

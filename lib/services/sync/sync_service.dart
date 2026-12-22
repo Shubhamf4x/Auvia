@@ -199,9 +199,9 @@ class SyncService extends ChangeNotifier {
     try {
       await _checkKey(key);
       await _pull(key);
+      await _download(key);
       await _pushRemoved(key);
       await _push(key);
-      await _download(key);
       info = await _while(key, _api.info());
       lastBackup = DateTime.now();
       await _save();

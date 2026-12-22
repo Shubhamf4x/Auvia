@@ -8,6 +8,7 @@ import 'app.dart';
 import 'data/app_state.dart';
 import 'services/ai/dahl_ai.dart';
 import 'services/auth_service.dart';
+import 'services/plans/plan_service.dart';
 import 'services/sync/sync_service.dart';
 import 'services/sync/vault_api.dart';
 
@@ -35,7 +36,10 @@ Future<void> main() async {
     ai: auth == null ? null : DahlAi(auth.idToken),
     mediaFolder: Directory('${documents.path}/media'),
   );
-  if (auth != null) state.sync = SyncService(state, VaultApi(auth.idToken));
+  if (auth != null) {
+    state.sync = SyncService(state, VaultApi(auth.idToken));
+    state.plans = PlanService(auth);
+  }
   await state.loadTheme();
   runApp(AppRoot(state: state));
   await _removeOldModel();

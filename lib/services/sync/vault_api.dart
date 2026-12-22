@@ -12,6 +12,7 @@ enum VaultFailure {
   unconfirmed('openLink'),
   full('backupFull'),
   replaced('backupGone'),
+  plan('planNeeded'),
   failed('backupFailed');
 
   final String messageKey;
@@ -71,6 +72,7 @@ class VaultApi {
       }
       final failure = switch (response.statusCode) {
         200 || 404 => null,
+        402 => VaultFailure.plan,
         403 => VaultFailure.unconfirmed,
         409 => VaultFailure.replaced,
         413 => VaultFailure.full,

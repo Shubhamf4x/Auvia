@@ -102,7 +102,14 @@ class AccountSection extends StatelessWidget {
       context: context,
       builder: (dialog) => AlertDialog(
         title: Text(t(dialog, 'deleteAccount'), style: AppText.sectionHeading),
-        content: Text(t(dialog, 'deleteAccountMsg'), style: AppText.body),
+        content: Text(
+          [
+            t(dialog, 'deleteAccountMsg'),
+            if (AppScope.of(context).plans?.status?.plan.renews ?? false)
+              t(dialog, 'planKeep'),
+          ].join('\n\n'),
+          style: AppText.body,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialog, false),

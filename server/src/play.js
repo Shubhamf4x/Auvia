@@ -104,5 +104,6 @@ export async function findPurchase(secret, product, token) {
   return {
     until: Date.parse(item.expiryTime),
     renews: item.autoRenewingPlan?.autoRenewEnabled === true,
+    trial: item.offerPhase?.freeTrial !== undefined,
   };
 }

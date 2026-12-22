@@ -1,6 +1,5 @@
 enum Plan {
   open,
-  trial,
   none,
   monthly,
   yearly,

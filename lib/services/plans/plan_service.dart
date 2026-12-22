@@ -5,17 +5,20 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../auth_service.dart';
 import 'plan.dart';
 import 'play_shop.dart';
 
-typedef PlanStatus = ({Plan plan, DateTime? until, bool renews});
+typedef PlanStatus = ({Plan plan, DateTime? until, bool renews, bool trial});
 
 class PlanService extends ChangeNotifier {
   static final _server = Uri.https('auvia-ai.maxxo-cart.workers.dev', '/plan');
   static const _patience = Duration(seconds: 30);
   static const _pauses = [2, 5, 15];
+  static const _offline = Duration(days: 3);
+  static const _saved = 'alu_plan';
 
   final AuthService _auth;
   final Shop Function() _openShop;
@@ -34,12 +37,39 @@ class PlanService extends ChangeNotifier {
   Map<Plan, Offer> offers = {};
   bool busy = false;
   bool looked = false;
+  bool unreachable = false;
   String? message;
+  String? problem;
 
-  Future<void> start() async {
+  bool get isAllowed => status != null && status!.plan != Plan.none;
+
+  Future<void> load() async {
     _auth.addListener(_onAccount);
     _account = _auth.account?.id;
-    await refresh();
+    await _recall();
+  }
+
+  Future<void> _recall() async {
+    final account = _account;
+    final saved = (await SharedPreferences.getInstance()).getString(_saved);
+    if (saved == null || account != _account || status != null) return;
+    final json = jsonDecode(saved) as Map<String, dynamic>;
+    if (json['account'] != account) return;
+    final last = _read(json);
+    final until = last.until;
+    if (until != null && DateTime.now().isAfter(until.add(_offline))) return;
+    status = last;
+    notifyListeners();
+  }
+
+  Future<void> _remember(Map<String, dynamic> json) async {
+    final kept = {...json, 'account': _account};
+    final preferences = await SharedPreferences.getInstance();
+    if (json['plan'] == Plan.none.name) {
+      await preferences.remove(_saved);
+    } else {
+      await preferences.setString(_saved, jsonEncode(kept));
+    }
   }
 
   @override
@@ -52,13 +82,23 @@ class PlanService extends ChangeNotifier {
   }
 
   void _onAccount() {
-    if (_auth.account?.id == _account) return;
+    if (_auth.account?.id == _account) {
+      if (status == null) {
+        unreachable = false;
+        unawaited(refresh());
+      }
+      return;
+    }
     _account = _auth.account?.id;
     status = null;
+    offers = {};
     message = null;
+    problem = null;
     busy = false;
+    looked = false;
+    unreachable = false;
     notifyListeners();
-    unawaited(refresh());
+    unawaited(_recall().then((_) => refresh()));
   }
 
   String get _owner => sha256.convert(utf8.encode(_account ?? '')).toString();
@@ -82,8 +122,11 @@ class PlanService extends ChangeNotifier {
       }
       if (_account != account) return null;
       if (response.statusCode == 200 && method != 'DELETE') {
-        status = _read(jsonDecode(response.body) as Map<String, dynamic>);
+        final json = jsonDecode(response.body) as Map<String, dynamic>;
+        status = _read(json);
+        unreachable = false;
         notifyListeners();
+        await _remember(json);
       }
       return response.statusCode;
     } catch (error) {
@@ -99,15 +142,20 @@ class PlanService extends ChangeNotifier {
       _ => null,
     },
     renews: json['renews'] == true,
+    trial: json['trial'] == true,
   );
 
   Future<void> refresh([int attempt = 0]) async {
     _retry?.cancel();
     final account = _account;
-    if (account == null) return;
+    if (account == null || !_auth.account!.verified) return;
     await _call('GET');
     if (_closed || _account != account) return;
     if (status == null && attempt < _pauses.length) {
+      if (!unreachable) {
+        unreachable = true;
+        notifyListeners();
+      }
       _retry?.cancel();
       _retry = Timer(
         Duration(seconds: _pauses[attempt]),
@@ -163,9 +211,10 @@ class PlanService extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _show({required bool busy, String? message}) {
+  void _show({required bool busy, String? message, String? problem}) {
     this.busy = busy;
     this.message = message;
+    this.problem = problem;
     notifyListeners();
   }
 
@@ -175,21 +224,29 @@ class PlanService extends ChangeNotifier {
     final owned = await _owned();
     final same = owned.where((purchase) => purchase.plan == plan).firstOrNull;
     if (same != null) {
-      await _claim(same);
-      return;
+      if (await _claim(same)) return;
+      _show(busy: true);
     }
-    final running = owned.where((purchase) => purchase.plan!.renews);
+    final running = owned.where(
+      (purchase) =>
+          purchase.plan!.renews && (isAllowed || purchase.owner != _owner),
+    );
+    String? problem;
     var opened = false;
     try {
       opened = await _connected.buy(
         plan,
         owner: _owner,
-        replacing: plan.renews ? running.firstOrNull : null,
+        replacing: plan.renews && same == null ? running.firstOrNull : null,
+        chargeNow: plan == Plan.yearly && !(status?.trial ?? false),
       );
     } on PlatformException catch (error) {
       debugPrint('The purchase did not open: ${error.code}');
+      problem = error.code;
     }
-    if (!opened) _show(busy: false, message: 'planFailed');
+    if (!opened) {
+      _show(busy: false, message: 'planFailed', problem: problem);
+    }
   }
 
   Future<void> restore() async {
@@ -212,18 +269,19 @@ class PlanService extends ChangeNotifier {
       case PurchaseResult.pending:
         _show(busy: false, message: 'planPending');
       case PurchaseResult.failed:
-        _show(busy: false, message: 'planFailed');
+        _show(busy: false, message: 'planFailed', problem: purchase.problem);
       case PurchaseResult.bought || PurchaseResult.canceled:
         _show(busy: false);
     }
   }
 
-  Future<void> _claim(Purchase purchase) async {
+  Future<bool> _claim(Purchase purchase) async {
     final answer = await _call(
       'POST',
       json: {'product': purchase.plan!.product, 'token': purchase.token},
     );
     _show(busy: false, message: answer == 200 ? null : 'planFailed');
+    return answer == 200;
   }
 
   Future<void> forget(String token) => _call('DELETE', token: token);

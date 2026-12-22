@@ -19,13 +19,18 @@ class _Auth extends AuthService {
   @override
   Account? account = const Account(id: 'sam', email: 'sam@mail.com');
 
-  void change(String id) {
-    account = Account(id: id, email: '$id@mail.com');
+  void change(String? id, {bool verified = true}) {
+    account = id == null
+        ? null
+        : Account(id: id, email: '$id@mail.com', verified: verified);
     notifyListeners();
   }
 
   @override
   Future<String?> idToken({bool fresh = false}) async => account?.id;
+
+  @override
+  Future<void> signOut() async => change(null);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => Future<void>.value();
@@ -35,7 +40,8 @@ class _Shop implements Shop {
   final _updates = StreamController<Purchase>.broadcast();
   List<Purchase> kept = [];
   bool empty = false;
-  final bought = <(Plan, String?)>[];
+  int freeDays = 7;
+  final bought = <(Plan, String?, bool)>[];
 
   @override
   Stream<Purchase> get purchases => _updates.stream;
@@ -43,10 +49,18 @@ class _Shop implements Shop {
   @override
   Future<List<Offer>> offers() async => empty
       ? []
-      : const [
-          (plan: Plan.monthly, price: '₹79.00', amount: 79),
-          (plan: Plan.yearly, price: '₹499.00', amount: 499),
-          (plan: Plan.lifetime, price: '₹999.00', amount: 999),
+      : [
+          for (final (plan, amount) in const [
+            (Plan.monthly, 79.0),
+            (Plan.yearly, 499.0),
+            (Plan.lifetime, 999.0),
+          ])
+            (
+              plan: plan,
+              price: '₹${amount.toStringAsFixed(2)}',
+              amount: amount,
+              freeDays: plan.renews ? freeDays : 0,
+            ),
         ];
 
   @override
@@ -57,8 +71,9 @@ class _Shop implements Shop {
     Plan plan, {
     required String owner,
     Purchase? replacing,
+    bool chargeNow = false,
   }) async {
-    bought.add((plan, replacing?.token));
+    bought.add((plan, replacing?.token, chargeNow));
     return true;
   }
 }
@@ -70,6 +85,7 @@ void main() {
   late List<String> calls;
   var shops = 0;
   var refuse = 0;
+  var refuseClaims = 0;
 
   final later = DateTime(2030, 3, 5).millisecondsSinceEpoch;
   final owner = sha256.convert(utf8.encode('sam')).toString();
@@ -80,7 +96,9 @@ void main() {
     calls = [];
     shops = 0;
     refuse = 0;
-    status = {'plan': 'trial', 'until': later, 'renews': false};
+    refuseClaims = 0;
+    status = {'plan': 'none'};
+    SharedPreferences.setMockInitialValues({});
   });
 
   PlanService service({bool owned = false}) {
@@ -94,6 +112,7 @@ void main() {
         calls.add('${request.method} ${request.body}');
         if (refuse > 0) return http.Response('{}', refuse);
         if (request.method == 'POST') {
+          if (refuseClaims > 0) return http.Response('{}', refuseClaims);
           final product = jsonDecode(request.body)['product'] as String;
           status = {
             'plan': product.substring(6),
@@ -111,7 +130,8 @@ void main() {
   test('leaves Google Play alone while everything is free', () async {
     status = {'plan': 'open'};
     final plans = service();
-    await plans.start();
+    await plans.load();
+    await plans.refresh();
     await plans.loadOffers();
     expect(plans.status!.plan, Plan.open);
     expect(shops, 0);
@@ -119,17 +139,18 @@ void main() {
 
   test('a purchase counts only once the server confirms it', () async {
     final plans = service();
-    await plans.start();
+    await plans.load();
+    await plans.refresh();
     await plans.loadOffers();
     await plans.buy(Plan.monthly);
-    expect(shop.bought, [(Plan.monthly, null)]);
+    expect(shop.bought, [(Plan.monthly, null, false)]);
     expect(plans.busy, isTrue);
-    expect(plans.status!.plan, Plan.trial);
+    expect(plans.status!.plan, Plan.none);
 
     refuse = 404;
     shop._updates.add(const Purchase(plan: Plan.monthly, token: 'one'));
     await pumpEventQueue();
-    expect((plans.status!.plan, plans.message), (Plan.trial, 'planFailed'));
+    expect((plans.status!.plan, plans.message), (Plan.none, 'planFailed'));
 
     refuse = 0;
     shop._updates.add(const Purchase(plan: Plan.monthly, token: 'one'));
@@ -140,7 +161,8 @@ void main() {
 
   test('shows waiting, canceled and failed payments', () async {
     final plans = service();
-    await plans.start();
+    await plans.load();
+    await plans.refresh();
     for (final (result, message) in [
       (PurchaseResult.pending, 'planPending'),
       (PurchaseResult.canceled, null),
@@ -151,24 +173,87 @@ void main() {
       await pumpEventQueue();
       expect((plans.busy, plans.message), (false, message));
     }
-    expect(plans.status!.plan, Plan.trial);
+    expect(plans.status!.plan, Plan.none);
   });
 
   test('switching replaces the running subscription', () async {
-    shop.kept = [const Purchase(plan: Plan.monthly, token: 'old', owner: 'x')];
+    status = {'plan': 'monthly', 'until': later, 'renews': true};
+    shop.kept = [Purchase(plan: Plan.monthly, token: 'old', owner: owner)];
     final plans = service();
-    await plans.start();
+    await plans.load();
+    await plans.refresh();
+    Future<void> tryBuying(Plan plan) async {
+      await plans.buy(plan);
+      shop._updates.add(const Purchase(result: PurchaseResult.canceled));
+      await pumpEventQueue();
+    }
+
+    await tryBuying(Plan.yearly);
+    await tryBuying(Plan.lifetime);
+    status['trial'] = true;
+    await plans.refresh();
+    await tryBuying(Plan.yearly);
+    expect(shop.bought, [
+      (Plan.yearly, 'old', true),
+      (Plan.lifetime, null, false),
+      (Plan.yearly, 'old', false),
+    ]);
+  });
+
+  test('an ended subscription does not block a new one', () async {
+    shop.kept = [Purchase(plan: Plan.monthly, token: 'old', owner: owner)];
+    refuseClaims = 404;
+    final plans = service();
+    await plans.load();
+    await plans.refresh();
     await plans.buy(Plan.yearly);
     shop._updates.add(const Purchase(result: PurchaseResult.canceled));
     await pumpEventQueue();
-    await plans.buy(Plan.lifetime);
-    expect(shop.bought, [(Plan.yearly, 'old'), (Plan.lifetime, null)]);
+    await plans.buy(Plan.monthly);
+    expect(shop.bought.map((buy) => (buy.$1, buy.$2)), [
+      (Plan.yearly, null),
+      (Plan.monthly, null),
+    ]);
+  });
+
+  test('a known plan works offline until it runs out', () async {
+    status = {'plan': 'yearly', 'until': later, 'renews': true};
+    final first = service();
+    await first.load();
+    await first.refresh();
+    refuse = 500;
+    final second = service();
+    await second.load();
+    expect((second.status!.plan, second.isAllowed), (Plan.yearly, true));
+
+    auth.change('kim');
+    await pumpEventQueue();
+    expect(second.isAllowed, isFalse);
+
+    auth.change('sam');
+    refuse = 0;
+    status = {'plan': 'yearly', 'until': 1000, 'renews': false};
+    await second.refresh();
+    final third = service();
+    await third.load();
+    expect(third.status, isNull);
+  });
+
+  test('reads the length of a free trial', () {
+    expect(['P7D', 'P1W', 'P1M', 'P1Y', ''].map(PlayShop.daysOf), [
+      7,
+      7,
+      30,
+      0,
+      0,
+    ]);
   });
 
   test('finishes own purchases, others only when asked', () async {
     shop.kept = [Purchase(plan: Plan.lifetime, token: 'mine', owner: owner)];
     final plans = service();
-    await plans.start();
+    await plans.load();
+    await plans.refresh();
     expect(plans.status!.plan, Plan.lifetime);
 
     status = {'plan': 'none', 'until': 0, 'renews': false};
@@ -187,7 +272,8 @@ void main() {
     status = {'plan': 'monthly', 'until': later, 'renews': true};
     shop.kept = [Purchase(plan: Plan.monthly, token: 'old', owner: owner)];
     final plans = service();
-    await plans.start();
+    await plans.load();
+    await plans.refresh();
     expect(calls, ['GET ']);
 
     shop.kept.add(Purchase(plan: Plan.lifetime, token: 'new', owner: owner));
@@ -205,14 +291,13 @@ void main() {
   });
 
   group('page', () {
-    Future<AppState> start(
-      WidgetTester tester, {
-      List<String> seen = const [],
-    }) async {
+    final home = find.text('Quick actions');
+    final trial = find.text('Start free trial');
+
+    Future<AppState> start(WidgetTester tester) async {
       SharedPreferences.setMockInitialValues({
         'alu_migrated_v2': true,
         'alu_notif_asked': true,
-        'alu_plans_seen': seen,
       });
       final state = AppState(auth: auth)..plans = service(owned: true);
       await tester.pumpWidget(AppRoot(state: state));
@@ -222,7 +307,7 @@ void main() {
     }
 
     Future<AppState> open(WidgetTester tester) async {
-      final state = await start(tester, seen: ['sam trial', 'sam none']);
+      final state = await start(tester);
       await tester.tap(find.byTooltip('Profile').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Auvia Pro'));
@@ -230,78 +315,103 @@ void main() {
       return state;
     }
 
-    testWidgets('opens by itself once for each new account', (tester) async {
-      final state = await start(tester);
-      expect(find.text('Continue · ₹499.00'), findsOneWidget);
-      final begin = find.text('Start free trial');
-      await tester.ensureVisible(begin);
+    Future<void> tap(WidgetTester tester, Finder target) async {
+      await tester.ensureVisible(target);
       await tester.pumpAndSettle();
-      await tester.tap(begin);
-      await tester.pumpAndSettle();
-      expect(find.byTooltip('Profile'), findsWidgets);
-      expect(find.text('Continue · ₹499.00'), findsNothing);
-      await state.plans!.refresh();
-      await tester.pumpAndSettle();
-      expect(find.text('Continue · ₹499.00'), findsNothing);
+      await tester.tap(target);
+      await tester.pump();
+    }
 
-      auth.change('kim');
-      await tester.pumpAndSettle();
-      expect(find.text('Start free trial'), findsOneWidget);
+    testWidgets('login leads to the plans and never flashes Home', (
+      tester,
+    ) async {
+      auth.account = null;
+      await start(tester);
+      auth.change('sam');
+      for (var frame = 0; frame < 40; frame++) {
+        await tester.pump(const Duration(milliseconds: 25));
+        expect(home, findsNothing);
+      }
+      expect(trial, findsOneWidget);
     });
 
-    testWidgets('opens again after logging out and in', (tester) async {
-      final state = await start(tester, seen: ['sam trial', 'kim trial']);
-      expect(find.text('Start free trial'), findsNothing);
-      await state.signOut();
-      auth.change('kim');
+    testWidgets('there is no way around the plans', (tester) async {
+      await start(tester);
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      expect(navigator.canPop(), isFalse);
+      expect(find.byTooltip('Back'), findsNothing);
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('Start free trial'), findsNothing);
+      expect(home, findsNothing);
+      expect(trial, findsOneWidget);
+    });
+
+    testWidgets('the free trial starts in Google Play', (tester) async {
+      await start(tester);
+      expect(find.text('7 days free'), findsNWidgets(2));
+      expect(
+        find.textContaining('Free for 7 days, then ₹499.00'),
+        findsOneWidget,
+      );
+      await tap(tester, trial);
+      expect(shop.bought.single.$1, Plan.yearly);
+      expect(home, findsNothing);
+
+      shop._updates.add(const Purchase(result: PurchaseResult.canceled));
+      await tester.pumpAndSettle();
+      expect(home, findsNothing);
+
+      await tap(tester, trial);
+      shop._updates.add(const Purchase(plan: Plan.yearly, token: 'one'));
+      await tester.pumpAndSettle();
+      expect(home, findsOneWidget);
+    });
+
+    testWidgets('a used trial shows the price instead', (tester) async {
+      shop.freeDays = 0;
+      await start(tester);
+      expect(trial, findsNothing);
+      expect(find.text('Continue · ₹499.00'), findsOneWidget);
+      expect(find.textContaining('days free'), findsNothing);
+    });
+
+    testWidgets('the plans return when the plan has ended', (tester) async {
+      status = {'plan': 'monthly', 'until': later, 'renews': false};
+      final state = await start(tester);
+      expect(home, findsOneWidget);
+      status = {'plan': 'none'};
+      await state.plans!.refresh();
+      await tester.pumpAndSettle();
+      expect(home, findsNothing);
+      expect(trial, findsOneWidget);
+    });
+
+    testWidgets('the account can be left from the plans', (tester) async {
+      await start(tester);
+      await tester.scrollUntilVisible(find.text('Delete account'), 300);
+      expect(find.text('sam@mail.com'), findsOneWidget);
+      expect(find.text('Delete account'), findsOneWidget);
+      await tap(tester, find.text('Sign out'));
+      await tester.pumpAndSettle();
+      expect(trial, findsNothing);
+      expect(find.text('Sign in'), findsOneWidget);
+    });
+
+    testWidgets('an email is confirmed before the plans', (tester) async {
+      auth.change('sam', verified: false);
+      await start(tester);
+      expect(find.text('Check your inbox'), findsOneWidget);
+      expect(calls, isEmpty);
       auth.change('sam');
       await tester.pumpAndSettle();
-      expect(find.text('Start free trial'), findsOneWidget);
+      expect(trial, findsOneWidget);
     });
 
-    testWidgets('opens after a failed first connection', (tester) async {
-      refuse = 500;
-      await start(tester);
-      expect(find.text('Start free trial'), findsNothing);
-      refuse = 0;
-      await tester.pump(const Duration(seconds: 3));
-      await tester.pumpAndSettle();
-      expect(find.text('Start free trial'), findsOneWidget);
-    });
-
-    testWidgets('opens again when the trial has ended', (tester) async {
-      status = {'plan': 'none', 'until': 0, 'renews': false};
-      await start(tester, seen: ['sam trial']);
-      expect(find.textContaining('has ended'), findsOneWidget);
-      await tester.ensureVisible(find.text('Not now'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Not now'));
-      await tester.pumpAndSettle();
-      expect(find.byTooltip('Profile'), findsWidgets);
-    });
-
-    testWidgets('waits until the login pages are closed', (tester) async {
-      status = {'plan': 'open'};
-      final state = await start(tester);
-      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-      unawaited(navigator.pushNamed('/confirm-email'));
-      await tester.pumpAndSettle();
-      status = {'plan': 'trial', 'until': later, 'renews': false};
-      await state.plans!.refresh();
-      await tester.pumpAndSettle();
-      expect(find.text('Start free trial'), findsNothing);
-      navigator.popUntil((route) => route.isFirst);
-      await tester.pumpAndSettle();
-      expect(find.text('Start free trial'), findsOneWidget);
-    });
-
-    testWidgets('does not open for free or paid accounts', (tester) async {
-      for (final plan in [Plan.open, Plan.monthly, Plan.lifetime]) {
+    testWidgets('free and paid accounts go straight in', (tester) async {
+      for (final plan in [Plan.open, ...Plan.forSale]) {
         status = {'plan': plan.name, 'until': later, 'renews': plan.renews};
         await start(tester);
-        expect(find.text('Auvia Pro'), findsNothing, reason: plan.name);
+        expect(home, findsOneWidget, reason: plan.name);
         await tester.pumpWidget(const SizedBox());
       }
     });
@@ -315,29 +425,36 @@ void main() {
       expect(find.textContaining('Continue'), findsNothing);
     });
 
-    testWidgets('sells the chosen plan at the store price', (tester) async {
+    testWidgets('switches plans at the store price', (tester) async {
+      status = {'plan': 'monthly', 'until': later, 'renews': true};
+      shop
+        ..freeDays = 0
+        ..kept = [Purchase(plan: Plan.monthly, token: 'old', owner: owner)];
       await open(tester);
-      expect(find.text('Ends on 5 Mar 2030'), findsOneWidget);
-      expect(find.text('−47%'), findsOneWidget);
-      final monthly = find.text('₹79.00');
-      await tester.ensureVisible(monthly);
-      await tester.tap(monthly);
-      await tester.pumpAndSettle();
-      final buy = find.text('Continue · ₹79.00');
-      await tester.ensureVisible(buy);
-      await tester.tap(buy);
-      await tester.pump();
-      expect(shop.bought.single.$1, Plan.monthly);
-      shop._updates.add(const Purchase(plan: Plan.monthly, token: 'one'));
-      await tester.pumpAndSettle();
       expect(find.text('Renews on 5 Mar 2030'), findsOneWidget);
       expect(find.text('Manage in Google Play'), findsOneWidget);
+      expect(find.text('−47%'), findsOneWidget);
+      await tap(tester, find.text('Continue · ₹499.00'));
+      expect(shop.bought, [(Plan.yearly, 'old', true)]);
+      shop._updates.add(
+        const Purchase(result: PurchaseResult.failed, problem: 'itemNotOwned'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('itemNotOwned'), findsOneWidget);
+      shop._updates.add(const Purchase(plan: Plan.yearly, token: 'new'));
+      await tester.pumpAndSettle();
+      expect(find.text('itemNotOwned'), findsNothing);
+      expect(find.text('Yearly'), findsOneWidget);
     });
 
     testWidgets('explains when the store has no plans', (tester) async {
       shop.empty = true;
-      await open(tester);
+      await start(tester);
       expect(find.textContaining('Install Auvia from Google'), findsOneWidget);
+      shop.empty = false;
+      await tap(tester, find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(trial, findsOneWidget);
     });
 
     testWidgets('fits a small phone in every language', (tester) async {
@@ -347,9 +464,14 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = 1.3;
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearAllTestValues);
-      final state = await open(tester);
-      for (final plan in Plan.values) {
-        status = {'plan': plan.name, 'until': later, 'renews': plan.renews};
+      final state = await start(tester);
+      Future<void> check(Plan plan) async {
+        status = {
+          'plan': plan.name,
+          'until': later,
+          'renews': plan.renews,
+          'trial': plan == Plan.yearly,
+        };
         await state.plans!.loadOffers();
         for (final language in languageNames.keys) {
           await state.setLang(language);
@@ -357,15 +479,29 @@ void main() {
           expect(tester.takeException(), isNull, reason: '$plan $language');
         }
       }
+
+      await check(Plan.none);
+      status = {'plan': 'open'};
+      await state.plans!.refresh();
+      await tester.pumpAndSettle();
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      unawaited(navigator.pushNamed('/plans'));
+      await tester.pumpAndSettle();
+      for (final plan in [Plan.open, ...Plan.forSale]) {
+        await check(plan);
+      }
     });
 
-    testWidgets('offers another try without a connection', (tester) async {
+    testWidgets('keeps trying without a connection', (tester) async {
       refuse = 500;
-      await open(tester);
+      await start(tester);
+      expect(home, findsNothing);
+      expect(find.text('Try again'), findsOneWidget);
+      expect(find.text('Sign out'), findsOneWidget);
       refuse = 0;
-      await tester.tap(find.text('Try again'));
+      await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
-      expect(find.text('Free trial'), findsWidgets);
+      expect(trial, findsOneWidget);
     });
   });
 }

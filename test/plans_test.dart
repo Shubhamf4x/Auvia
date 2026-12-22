@@ -249,6 +249,28 @@ void main() {
       expect(find.text('Start free trial'), findsOneWidget);
     });
 
+    testWidgets('opens again after logging out and in', (tester) async {
+      final state = await start(tester, seen: ['sam trial', 'kim trial']);
+      expect(find.text('Start free trial'), findsNothing);
+      await state.signOut();
+      auth.change('kim');
+      await tester.pumpAndSettle();
+      expect(find.text('Start free trial'), findsNothing);
+      auth.change('sam');
+      await tester.pumpAndSettle();
+      expect(find.text('Start free trial'), findsOneWidget);
+    });
+
+    testWidgets('opens after a failed first connection', (tester) async {
+      refuse = 500;
+      await start(tester);
+      expect(find.text('Start free trial'), findsNothing);
+      refuse = 0;
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(find.text('Start free trial'), findsOneWidget);
+    });
+
     testWidgets('opens again when the trial has ended', (tester) async {
       status = {'plan': 'none', 'until': 0, 'renews': false};
       await start(tester, seen: ['sam trial']);

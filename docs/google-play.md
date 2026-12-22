@@ -1,8 +1,8 @@
 # Google Play and paid plans
 
-Paid plans are built in but switched off. While `PLANS` is `off` in
-`server/wrangler.jsonc`, everything is free and the app never contacts Google Play
-Billing. Follow these steps in order, then switch it on.
+Paid plans are switched on with `PLANS` in `server/wrangler.jsonc`. While it is `off`,
+everything is free and the app never contacts Google Play Billing. To set them up from
+the start, follow these steps in order.
 
 ## 1. Create the app
 

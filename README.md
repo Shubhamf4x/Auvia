@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/logo.png" width="120" alt="Auvia logo">
+
 # Auvia
 
 **Your documents, intelligently organized.**

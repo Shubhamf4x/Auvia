@@ -7,7 +7,7 @@ class AiRequest {
   const AiRequest({required this.instructions, required this.turns});
 }
 
-enum AiFailure { noInternet, unconfirmed, busy, plan, failed }
+enum AiFailure { noInternet, unconfirmed, busy, crowded, plan, failed }
 
 class AiException implements Exception {
   final AiFailure reason;

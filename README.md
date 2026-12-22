@@ -296,6 +296,9 @@ the update check, because Play does not allow apps to update themselves.
 
 ## Privacy
 
+The full [privacy policy](https://shubhamf4x.github.io/Auvia/privacy.html) and the
+[account deletion page](https://shubhamf4x.github.io/Auvia/delete-account.html) are in `docs/`.
+
 Firebase Authentication (Google) stores your email address, name and
 sign-in times. You can delete the account under **Profile → Delete account**.
 Your documents, notes, conversations and images are stored on the device, and text in

@@ -10,7 +10,7 @@ class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
   static final _privacyPolicy = Uri.parse(
-    'https://github.com/Shubhamf4x/Auvia#privacy',
+    'https://shubhamf4x.github.io/Auvia/privacy.html',
   );
 
   @override

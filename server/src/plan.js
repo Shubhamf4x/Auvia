@@ -1,5 +1,5 @@
 import { failure } from './http.js';
-import { findPurchase, LIFETIME } from './play.js';
+import { acknowledge, findPurchase, LIFETIME } from './play.js';
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -61,7 +61,7 @@ async function paidPlan(env, user) {
   } catch {
     return isLive(record, PATIENCE) ? view(record) : null;
   }
-  const fresh = { ...record, ...(found ?? { until: 0 }), checked: Date.now() };
+  const fresh = { ...record, ...(found?.terms ?? { until: 0 }), checked: Date.now() };
   await slot(env, paidBy(user.id), { value: fresh });
   return isLive(fresh) ? view(fresh) : null;
 }
@@ -98,10 +98,17 @@ export async function claimPurchase(env, user, body) {
   } catch {
     return failure(503, 'unavailable');
   }
-  if (!found || !isLive(found)) return failure(404, 'purchase');
+  if (!found || !isLive(found.terms)) return failure(404, 'purchase');
 
   const owner = await slot(env, ownerOf(token));
   if (!(await mayUse(user, owner, found.buyer))) return failure(409, 'owner');
+  if (found.isNew) {
+    try {
+      await acknowledge(env.PLAY_KEY, product, token);
+    } catch {
+      return failure(503, 'unavailable');
+    }
+  }
   if (owner && owner !== user.id) {
     const theirs = await slot(env, paidBy(owner));
     if (theirs?.token === token) {
@@ -113,7 +120,7 @@ export async function claimPurchase(env, user, body) {
   const mine = await slot(env, paidBy(user.id));
   if (!mine || !isLive(mine) || mine.product !== LIFETIME) {
     await slot(env, paidBy(user.id), {
-      value: { product, token, ...found, checked: Date.now() },
+      value: { product, token, ...found.terms, checked: Date.now() },
     });
   }
   return Response.json(await planOf(env, user));

@@ -1,5 +1,5 @@
-import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { beforeEach, test } from 'node:test';
 
 import worker, { Plan, Usage, Vault } from '../src/index.js';
@@ -111,6 +111,7 @@ beforeEach(() => {
     ADDRESS_RATE: rate('address'),
     CHAT_RATE: rate('chat'),
     VAULT_RATE: rate('vault'),
+    CLAIM_RATE: rate('claim'),
     VAULT: {
       idFromName: (name) => name,
       get(id) {
@@ -194,6 +195,9 @@ test('refuses everyone else', async () => {
   for (const bad of [
     null,
     'nonsense',
+    'a.b.c',
+    `${encode('null')}.${encode('null')}.AAAA`,
+    `${good.slice(0, good.lastIndexOf('.'))}.A`,
     `${head}.${forged}.${signature}`,
     await token({ exp: now - 1 }),
     await token({ aud: 'other' }),
@@ -510,9 +514,15 @@ test('only the buyer can claim a new purchase or take it back', async () => {
     ],
     [lifelong, { ...lifetime(), obfuscatedExternalAccountId: buyer }],
   ]) {
-    play = () => Response.json(found);
+    play = () =>
+      Response.json({
+        ...found,
+        acknowledgementState: 'ACKNOWLEDGEMENT_STATE_PENDING',
+      });
     assert.equal((await plan({}, 'POST', body)).status, 409);
+    assert.ok(playCalls.every((call) => call.startsWith('GET')));
     assert.equal((await plan(kim, 'POST', body)).status, 200);
+    assert.match(playCalls.pop(), /^POST .+:acknowledge$/);
   }
 
   const moved = { product: 'auvia_monthly', token: 'd'.repeat(40) };
@@ -541,6 +551,22 @@ test('a deleted account releases its purchase', async () => {
   assert.equal((await plan(kim)).plan, 'none');
   assert.equal((await plan({}, 'POST', monthly)).plan, 'monthly');
   assert.equal((await plan({ sub: 'lee', email: 'lee@mail.com' }, 'POST', monthly)).status, 409);
+});
+
+test('limits purchase checks and waits for Google Play to confirm', async () => {
+  env.PLANS = 'on';
+  busy = 'claim';
+  assert.equal((await plan({}, 'POST', monthly)).status, 429);
+  assert.equal(playCalls.length, 0);
+  busy = null;
+  play = (url, { method }) =>
+    method === 'POST'
+      ? new Response('', { status: 500 })
+      : Response.json(
+          subscription(30, { acknowledgementState: 'ACKNOWLEDGEMENT_STATE_PENDING' }),
+        );
+  assert.equal((await plan({}, 'POST', monthly)).status, 503);
+  assert.equal((await plan()).plan, 'none');
 });
 
 test('refuses made-up purchases', async () => {

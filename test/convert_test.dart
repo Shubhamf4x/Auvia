@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:ai_life_utility/services/convert/converter.dart';
 import 'package:ai_life_utility/services/convert/doc_model.dart';
@@ -391,5 +392,37 @@ Pack **light** clothes and *read* the guide.
     );
     await expectLater(converter.run(), throwsA(isA<ConvertCancelled>()));
     expect(await Converter.history(), hasLength(before));
+  });
+
+  test('a table file cannot run formulas in a spreadsheet app', () {
+    expect(
+      writeCsv(
+        TableBlock([
+          [
+            '=HYPERLINK("x")',
+            '@SUM(A1)',
+            '-cmd',
+            '+91 98765 43210',
+            '-4.5',
+            'a',
+          ],
+        ]),
+      ),
+      '"\'=HYPERLINK(""x"")",\'@SUM(A1),\'-cmd,+91 98765 43210,-4.5,a',
+    );
+  });
+
+  test('a picture with an enormous size is skipped', () {
+    final header = ByteData(26)
+      ..setUint16(0, 0x424D)
+      ..setUint32(10, 54, Endian.little)
+      ..setUint32(14, 40, Endian.little)
+      ..setInt32(18, 60000, Endian.little)
+      ..setInt32(22, 60000, Endian.little);
+    final bytes = Uint8List(200)..setAll(0, header.buffer.asUint8List());
+    bytes[26] = 1;
+    bytes[28] = 24;
+    expect(img.findDecoderForData(bytes)?.startDecode(bytes)?.width, 60000);
+    expect(imageBlock(bytes), isNull);
   });
 }

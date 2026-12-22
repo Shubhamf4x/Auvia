@@ -28,17 +28,18 @@ export async function signedInUser(header, project) {
   const parts = header?.match(/^Bearer ([\w-]+)\.([\w-]+)\.([\w-]+)$/);
   if (!parts) return null;
   const [, head, body, signature] = parts;
-  let info, claims;
+  let info, claims, signed;
   try {
     info = json(head);
     claims = json(body);
+    signed = bytes(signature);
   } catch {
     return null;
   }
   const now = Date.now() / 1000;
   if (
-    info.alg !== 'RS256' ||
-    claims.aud !== project ||
+    info?.alg !== 'RS256' ||
+    claims?.aud !== project ||
     claims.iss !== `https://securetoken.google.com/${project}` ||
     typeof claims.sub !== 'string' ||
     !claims.sub ||
@@ -57,14 +58,10 @@ export async function signedInUser(header, project) {
   const valid = await crypto.subtle.verify(
     algorithm,
     key,
-    bytes(signature),
+    signed,
     new TextEncoder().encode(`${head}.${body}`),
   );
   return valid
-    ? {
-        id: claims.sub,
-        email: String(claims.email),
-        verified: claims.email_verified === true,
-      }
+    ? { id: claims.sub, verified: claims.email_verified === true }
     : null;
 }

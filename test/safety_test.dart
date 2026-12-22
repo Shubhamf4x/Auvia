@@ -132,7 +132,7 @@ void main() {
     expect(state.tasks.single.title, 'Call');
   });
 
-  test('notes stay on the phone after the account is deleted', () async {
+  test('notes of a deleted account wait for the same person', () async {
     remember({});
     final auth = _Auth()..use('sam');
     final state = AppState(auth: auth);
@@ -142,6 +142,9 @@ void main() {
     await state.deleteAccount();
     expect(state.items, isEmpty);
     auth.use('new');
+    await settle();
+    expect(state.items, isEmpty);
+    auth.use('sam');
     await settle();
     expect(state.items.single.id, '1');
   });
@@ -342,5 +345,21 @@ void main() {
     );
     expect(googlePhoto('http://lh3.googleusercontent.com/a'), isNull);
     expect(googlePhoto('https://googleusercontent.com.evil.com/a'), isNull);
+  });
+
+  test('a picture that is too large or no picture is not kept', () async {
+    Future<int?> load(int size, String type) async => (await fetchGooglePhoto(
+      'https://lh3.googleusercontent.com/a',
+      connect: () => MockClient(
+        (_) async => http.Response.bytes(
+          Uint8List(size),
+          200,
+          headers: {'content-type': type},
+        ),
+      ),
+    ))?.length;
+    expect(await load(1000, 'image/jpeg'), 1000);
+    expect(await load(6 * 1024 * 1024, 'image/jpeg'), isNull);
+    expect(await load(1000, 'text/html'), isNull);
   });
 }

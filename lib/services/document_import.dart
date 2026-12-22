@@ -26,6 +26,7 @@ class DocumentImport {
   static const _maxPages = 100;
   static const _maxPhotographedPages = 20;
   static const _fewLetters = 40;
+  static const _maxFileBytes = 100 * 1024 * 1024;
 
   final AppState state;
   final TextReader readText;
@@ -44,12 +45,20 @@ class DocumentImport {
     final texts = [
       for (final page in pages) await readText(page, state.langCode),
     ];
+    if (state.mediaFolder != null) {
+      for (final copy in {...pages, ?pdf}) {
+        await File(copy).delete();
+      }
+    }
     return _finish(texts, cover, file, type);
   }
 
   Future<ImportedDocument> pdf(String path) async {
     await pdfrxFlutterInitialize();
     final name = path.split(RegExp(r'[/\\]')).last;
+    if (await File(path).length() > _maxFileBytes) {
+      throw ConvertException(ConvertFailure.tooLarge, name);
+    }
     final PdfDocument document;
     try {
       document = await PdfDocument.openFile(path);

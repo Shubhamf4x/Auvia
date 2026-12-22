@@ -40,6 +40,12 @@ class AppRoot extends StatefulWidget {
 }
 
 class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
+  static const _openable = {
+    '/scan',
+    '/task-new',
+    '/tasks-page',
+    '/reminders-page',
+  };
   static const _appearance = MethodChannel('auvia/appearance');
 
   final _navigator = GlobalKey<NavigatorState>();
@@ -77,7 +83,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
     _syncAppearance();
     if (!mounted) return;
     setState(() => _ready = true);
-    unawaited(PhoneLink.update(widget.state));
+    _tellPhone();
     unawaited(widget.state.sync?.start());
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final route = await PhoneLink.firstRoute(_open);
@@ -87,12 +93,18 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   }
 
   void _open(String route) {
-    if (!widget.state.needsSignIn) _navigator.currentState?.pushNamed(route);
+    if (!widget.state.isOpen || !_openable.contains(route)) return;
+    _navigator.currentState?.pushNamed(route);
   }
 
   void _onChange() {
     _syncAppearance();
-    if (_ready) unawaited(PhoneLink.update(widget.state));
+    if (_ready) _tellPhone();
+  }
+
+  void _tellPhone() {
+    final AppState(:isOpen, :needsSignIn) = widget.state;
+    if (isOpen || needsSignIn) unawaited(PhoneLink.update(widget.state));
   }
 
   Future<void> _requestNotificationPermissionOnce() async {
@@ -165,11 +177,11 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            home: !_ready
-                ? _splash()
-                : widget.state.needsSignIn
+            home: _ready && widget.state.needsSignIn
                 ? const WelcomeScreen()
-                : const MainShell(),
+                : _ready && widget.state.isOpen
+                ? const MainShell()
+                : _splash(),
             routes: {
               '/shell': (_) => const MainShell(),
               '/sign-in': (_) => const WelcomeScreen(),
@@ -226,10 +238,31 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   }
 
   Widget _splash() {
-    return const GlowScaffold(
+    return GlowScaffold(
       placement: GlowPlacement.top,
       body: Center(
-        child: HeroOrb(icon: Symbols.auto_awesome_rounded, size: 104),
+        child: !widget.state.openFailed
+            ? const HeroOrb(icon: Symbols.auto_awesome_rounded, size: 104)
+            : Builder(
+                builder: (context) => Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        t(context, 'errAuth'),
+                        style: AppText.cardTitle,
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 20),
+                      PrimaryButton(
+                        label: t(context, 'tryAgain'),
+                        onTap: () => unawaited(widget.state.openSpace()),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
       ),
     );
   }

@@ -120,9 +120,7 @@ class _DetailBodyState extends State<_DetailBody> {
                   ),
                 ),
                 CircleButton(
-                  icon: item.important
-                      ? Symbols.bookmark_rounded
-                      : Symbols.bookmark_rounded,
+                  icon: Symbols.bookmark_rounded,
                   filledIcon: item.important,
                   color: item.important ? AppColors.highlight : null,
                   onTap: () => state.toggleImportant(item),

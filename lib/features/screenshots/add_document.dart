@@ -61,6 +61,7 @@ class _AddDocumentScreenState extends State<AddDocumentScreen> {
     if (_busy) return;
     final failed = t(context, 'convertOpenFailed');
     final locked = t(context, 'convertLocked');
+    final tooLarge = t(context, 'convertTooLarge');
     String? problem;
     ImportedDocument? document;
     try {
@@ -69,7 +70,11 @@ class _AddDocumentScreenState extends State<AddDocumentScreen> {
       setState(() => _busy = true);
       document = await read();
     } on ConvertException catch (error) {
-      problem = error.reason == ConvertFailure.locked ? locked : failed;
+      problem = switch (error.reason) {
+        ConvertFailure.locked => locked,
+        ConvertFailure.tooLarge => tooLarge,
+        _ => failed,
+      };
     } on Exception catch (error) {
       debugPrint('Document could not be added: $error');
       problem = failed;

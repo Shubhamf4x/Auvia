@@ -4,9 +4,16 @@ import { test } from 'node:test';
 import { Vault } from '../src/vault.js';
 import { storage } from './storage.js';
 
+const KEY = {
+  id: 'abcdefghijkl',
+  salt: 'c2FsdHNhbHRzYWx0c2FsdA==',
+  rounds: 600000,
+  locked: 'bG9ja2VkbG9ja2VkbG9ja2Vk',
+};
+
 function open(limit = 10_000) {
   const vault = new Vault({ storage: storage() }, { VAULT_LIMIT: String(limit) });
-  return async (method, path, body, key = 'k1') => {
+  return async (method, path, body, key = KEY.id) => {
     const response = await vault.fetch(
       new Request(`https://auvia/vault${path}`, {
         method,
@@ -24,10 +31,10 @@ test('keeps one key until everything is erased', async () => {
   const send = open();
   assert.equal((await json(await send('GET', ''))).key, null);
   assert.equal((await send('GET', '/changes')).status, 409);
-  assert.equal((await send('PUT', '/key', { id: 'k1', salt: 's' })).status, 200);
-  assert.equal((await send('PUT', '/key', { id: 'k2' })).status, 409);
-  assert.equal((await json(await send('GET', ''))).key.salt, 's');
-  assert.equal((await send('GET', '/changes', null, 'k2')).status, 409);
+  assert.equal((await send('PUT', '/key', KEY)).status, 200);
+  assert.equal((await send('PUT', '/key', { ...KEY, id: 'otherkey1' })).status, 409);
+  assert.equal((await json(await send('GET', ''))).key.salt, KEY.salt);
+  assert.equal((await send('GET', '/changes', null, 'otherkey1')).status, 409);
 
   await send('POST', '/records', { records: [{ id: 'item:1', data: 'abc' }] });
   assert.equal((await send('DELETE', '')).status, 200);
@@ -37,7 +44,7 @@ test('keeps one key until everything is erased', async () => {
 
 test('returns only what changed, page by page', async () => {
   const send = open();
-  await send('PUT', '/key', { id: 'k1' });
+  await send('PUT', '/key', KEY);
   const save = (records) => send('POST', '/records', { records });
   await save([
     { id: 'item:1', data: 'a' },
@@ -64,7 +71,7 @@ test('returns only what changed, page by page', async () => {
 
 test('stores files in parts and counts the space', async () => {
   const send = open(1000);
-  await send('PUT', '/key', { id: 'k1' });
+  await send('PUT', '/key', KEY);
   const part = new Uint8Array(400).fill(7);
   assert.equal((await send('PUT', '/files/a.jpg/0', part)).status, 200);
   assert.equal((await send('PUT', '/files/a.jpg/1', part)).status, 200);
@@ -86,11 +93,27 @@ test('stores files in parts and counts the space', async () => {
 
 test('refuses malformed requests', async () => {
   const send = open();
-  assert.equal((await send('PUT', '/key', {})).status, 400);
-  await send('PUT', '/key', { id: 'k1' });
+  for (const change of [
+    { id: '' },
+    { id: 5 },
+    { salt: '<script>' },
+    { rounds: 1 },
+    { rounds: 1e12 },
+    { locked: 'x'.repeat(2000) },
+  ]) {
+    const key = { ...KEY, ...change };
+    assert.equal((await send('PUT', '/key', key)).status, 400);
+  }
+  const { response } = await send('GET', '/changes', null, '');
+  assert.equal(response.status, 409);
+  await send('PUT', '/key', KEY);
   for (const body of [
     {},
     { records: [{ id: 'a b', data: 'x' }] },
+    { records: [null] },
+    { records: [{ id: 5, data: 'x' }] },
+    { records: [{ id: "'; DROP TABLE records", data: 'x' }] },
+    { records: [{ id: 'a', data: 'x' }, { id: 'a', data: 'y' }] },
     { records: [{ id: 'a', data: 5 }] },
     { records: Array(201).fill({ id: 'a', data: 'x' }) },
   ]) {
@@ -100,5 +123,14 @@ test('refuses malformed requests', async () => {
   assert.equal((await send('PUT', '/files/a%20b/0', part)).status, 400);
   assert.equal((await send('PUT', '/files/a/x', part)).status, 400);
   assert.equal((await send('PUT', '/files/a/0', new Uint8Array(1_200_000))).status, 400);
+  assert.equal((await send('PUT', '/files/a/100', part)).status, 400);
+  assert.equal((await send('GET', '/changes?since=-1')).status, 400);
+  assert.equal((await send('GET', '/changes?since=x')).status, 400);
   assert.equal((await send('GET', '/other')).status, 404);
+});
+
+test('stores only the known fields of the key', async () => {
+  const send = open();
+  await send('PUT', '/key', { ...KEY, admin: true });
+  assert.deepEqual((await json(await send('GET', ''))).key, KEY);
 });

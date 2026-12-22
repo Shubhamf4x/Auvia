@@ -187,7 +187,7 @@ class _ConvertScreenState extends State<ConvertScreen> {
       padding: const EdgeInsets.fromLTRB(20, 26, 20, 20),
       child: Column(
         children: [
-          const HeroOrb(icon: Symbols.swap_horiz_rounded, size: 96),
+          const IconDisc(icon: Symbols.swap_horiz_rounded, size: 64),
           const SizedBox(height: 20),
           Text(
             t(context, 'convertHint'),

@@ -70,7 +70,7 @@ class _DetailBodyState extends State<_DetailBody> {
       _busy = true;
       _aiResult = null;
     });
-    String result;
+    String? result;
     try {
       result = await Assistant(state).document(
         item,
@@ -82,6 +82,7 @@ class _DetailBodyState extends State<_DetailBody> {
       if (action == DocumentAction.summarize) {
         item.aiSummary = result;
         state.updateItem(item);
+        result = null;
       }
     } on AiException catch (error) {
       if (!mounted) return;
@@ -138,7 +139,7 @@ class _DetailBodyState extends State<_DetailBody> {
             ),
             const SizedBox(height: 18),
             Container(
-              height: 230,
+              height: item.imagePath == null ? 130 : 230,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
@@ -230,73 +231,15 @@ class _DetailBodyState extends State<_DetailBody> {
                       ),
                     ),
                   ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            DocumentFactsCard(item: item),
-            const SizedBox(height: 14),
-
-            SectionHeader(t(context, 'categories')),
-            AppCard(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              onTap: () => _chooseCategory(context, item),
-              child: Row(
-                children: [
-                  Icon(
-                    ItemTypeBadge.icon(item.type),
-                    color: ItemTypeBadge.color(item.type),
-                    size: 22,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.category,
-                          style: AppText.cardTitle,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          t(context, 'saveToLibrary'),
-                          style: AppText.caption.copyWith(fontSize: 11.5),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(
-                    Symbols.chevron_right_rounded,
-                    color: AppColors.textFaint,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-
-            Row(
-              children: [
-                _aiAction(t(context, 'summarizeA'), DocumentAction.summarize),
-                const SizedBox(width: 10),
-                _aiAction(t(context, 'explainA'), DocumentAction.explain),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                _aiAction(t(context, 'extractA'), DocumentAction.extract),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: PrimaryButton(
+                  const SizedBox(height: 14),
+                  PrimaryButton(
                     label: t(context, 'askAI'),
                     icon: Symbols.auto_awesome_rounded,
-                    solid: false,
-                    onTap: () => Navigator.pushNamed(context, '/ai'),
+                    onTap: _busy ? null : _askAi,
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-
             if (_busy) ...[
               const SizedBox(height: 18),
               Row(
@@ -346,6 +289,37 @@ class _DetailBodyState extends State<_DetailBody> {
                 ),
               ),
             ],
+            const SizedBox(height: 14),
+            DocumentFactsCard(item: item),
+            const SizedBox(height: 14),
+
+            SectionHeader(t(context, 'categories')),
+            AppCard(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              onTap: () => _chooseCategory(context, item),
+              child: Row(
+                children: [
+                  Icon(
+                    ItemTypeBadge.icon(item.type),
+                    color: ItemTypeBadge.color(item.type),
+                    size: 22,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      item.category,
+                      style: AppText.cardTitle,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Icon(
+                    Symbols.chevron_right_rounded,
+                    color: AppColors.textFaint,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
 
             const SizedBox(height: 16),
 
@@ -531,41 +505,55 @@ class _DetailBodyState extends State<_DetailBody> {
         ),
       ),
     );
-    if (context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(t(context, 'saveToLibrary'))));
-    }
   }
 
-  Widget _previewIcon(LifeItem item, Color c) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(ItemTypeBadge.icon(item.type), color: c, size: 52),
-          const SizedBox(height: 10),
-          Text(
-            'DOCUMENT PREVIEW',
-            style: AppText.label.copyWith(
-              color: AppColors.textFaint,
-              letterSpacing: 1.4,
-              fontSize: 11,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _previewIcon(LifeItem item, Color c) =>
+      Center(child: Icon(ItemTypeBadge.icon(item.type), color: c, size: 48));
 
-  Widget _aiAction(String label, DocumentAction action) {
-    return Expanded(
-      child: PrimaryButton(
-        label: label,
-        icon: Symbols.auto_awesome_rounded,
-        solid: false,
-        onTap: _busy ? null : () => _run(action),
+  Future<void> _askAi() async {
+    final question = await showModalBottomSheet<VoidCallback>(
+      context: context,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 18),
+            Text(t(context, 'askAI'), style: AppText.sectionHeading),
+            const SizedBox(height: 8),
+            for (final (icon, label, action) in [
+              (
+                Symbols.short_text_rounded,
+                'summarizeA',
+                () => _run(DocumentAction.summarize),
+              ),
+              (
+                Symbols.lightbulb_rounded,
+                'explainA',
+                () => _run(DocumentAction.explain),
+              ),
+              (
+                Symbols.checklist_rounded,
+                'extractA',
+                () => _run(DocumentAction.extract),
+              ),
+              (
+                Symbols.forum_rounded,
+                'aiAssistant',
+                () => Navigator.pushNamed(context, '/ai'),
+              ),
+            ])
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+                leading: Icon(icon, color: AppColors.accentSoft),
+                title: Text(t(context, label), style: AppText.bodyStrong),
+                onTap: () => Navigator.pop(sheet, action),
+              ),
+            const SizedBox(height: 12),
+          ],
+        ),
       ),
     );
+    if (mounted) question?.call();
   }
 }
 

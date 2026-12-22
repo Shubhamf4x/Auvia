@@ -170,7 +170,11 @@ class _ConvertedSheetState extends State<_ConvertedSheet> {
   }
 
   Widget _preview() {
-    final placeholder = HeroOrb(icon: convertedIcon(widget.item), size: 96);
+    final placeholder = IconDisc(
+      icon: convertedIcon(widget.item),
+      color: AppColors.accentSoft,
+      size: 72,
+    );
     Widget framed(Widget image) => GestureDetector(
       onTap: _view,
       child: ClipRRect(borderRadius: BorderRadius.circular(18), child: image),

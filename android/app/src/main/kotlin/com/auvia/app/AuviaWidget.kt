@@ -43,7 +43,7 @@ class AuviaWidget : AppWidgetProvider() {
             val agenda = Agenda.read(context)
             val look = agenda.optJSONObject("widget") ?: JSONObject()
             val text = look.optInt("text", 0xFF171B26.toInt())
-            val faint = look.optInt("faint", 0xFF5A6478.toInt())
+            val faint = look.optInt("faint", 0xFF434C5F.toInt())
             val accent = look.optInt("accent", 0xFF5B34E8.toInt())
             val tasks = today(agenda)
             return RemoteViews(context.packageName, R.layout.widget).apply {

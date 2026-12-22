@@ -110,7 +110,7 @@ void main() {
 
   const google = 'Continue with Google';
   final welcome = find.text('Your documents, intelligently organized');
-  final home = find.text('Quick Actions');
+  final home = find.text('Quick actions');
 
   testWidgets('Google sign-in opens Home and fills in the name', (
     tester,

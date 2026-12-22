@@ -143,6 +143,6 @@ void main() {
     expect(await tester.binding.handlePopRoute(), isTrue);
     await tester.pumpAndSettle();
     expect(find.text('Appearance'), findsNothing);
-    expect(find.text('Quick Actions'), findsOneWidget);
+    expect(find.text('Quick actions'), findsOneWidget);
   });
 }

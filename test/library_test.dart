@@ -132,6 +132,6 @@ void main() {
   testWidgets('scan stays in the bottom bar only', (tester) async {
     await start(tester);
     expect(find.byIcon(Symbols.document_scanner_rounded), findsOneWidget);
-    expect(find.text('Remind Me'), findsOneWidget);
+    expect(find.text('Remind me'), findsOneWidget);
   });
 }

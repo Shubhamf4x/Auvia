@@ -9,6 +9,7 @@ import 'package:ai_life_utility/services/ai/assistant.dart';
 import 'package:ai_life_utility/services/ai/dahl_ai.dart';
 import 'package:ai_life_utility/widgets/common.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -306,6 +307,74 @@ void main() {
       expect(find.text('It is due on 14 December.'), findsOneWidget);
       expect(engine.requests, hasLength(1));
       expect(state.messages, hasLength(2));
+    });
+
+    testWidgets('an answer lists points and opens its document', (
+      tester,
+    ) async {
+      final (_, engine) = await open(
+        tester,
+        '/ai',
+        items: [_item('Flat lease', 'Rent'), _item('Rent', 'Other')],
+      );
+      engine.reply = 'Coming up:\n\n- Flat lease: due 1 January\n- Parents';
+      await tap(tester, 'Which bills are due soon?');
+      expect(find.text('Coming up:'), findsOneWidget);
+      expect(find.text('Flat lease\ndue 1 January'), findsOneWidget);
+      expect(find.text('Parents'), findsOneWidget);
+      expect(find.text('Rent'), findsNothing);
+
+      final copied = <Object?>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') copied.add(call.arguments);
+          return null;
+        },
+      );
+      await tester.tap(find.byTooltip('Copy'));
+      await tester.pump(const Duration(seconds: 3));
+      expect(copied, [
+        {'text': engine.reply},
+      ]);
+
+      await tap(tester, 'Flat lease');
+      expect(find.text('AI assistant'), findsNothing);
+    });
+
+    testWidgets('a reminder made in the chat links to the reminders', (
+      tester,
+    ) async {
+      final (state, engine) = await open(tester, '/ai');
+      await tester.enterText(find.byType(TextField), 'Remind me to pay rent');
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
+      expect(engine.requests, isEmpty);
+      expect(state.reminders, hasLength(1));
+      final saved = ChatMessage.fromJson(state.messages.last.toJson());
+      expect(saved.action, ChatAction.reminder);
+      await tap(tester, 'Reminders');
+      expect(find.text('Pay rent'), findsWidgets);
+    });
+
+    testWidgets('a long chat opens at the newest message', (tester) async {
+      final (state, _) = await open(tester, '/recent');
+      for (var i = 0; i < 40; i++) {
+        state.addMessage(
+          ChatMessage(
+            id: '$i',
+            text: 'Message $i',
+            fromUser: i.isEven,
+            at: DateTime(2026),
+          ),
+        );
+      }
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pushNamed('/ai');
+      await tester.pumpAndSettle();
+      expect(find.text('Message 39').hitTestable(), findsOneWidget);
+      expect(find.text('Message 0'), findsNothing);
     });
 
     testWidgets('a failed answer can be tried again', (tester) async {

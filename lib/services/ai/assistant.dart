@@ -250,7 +250,8 @@ class Assistant {
           'documents below and name the document you used. If the answer is '
           'not in them, say you could not find it. Never invent details. '
           'Give exact dates and amounts. Be brief, write plain text without '
-          'Markdown, and reply in the language of the user\'s last message.',
+          'Markdown, put each entry of a list on its own line starting with '
+          '"- ", and reply in the language of the user\'s last message.',
       'To judge what is soon or overdue, the current date is '
           '${Fmt.dayMonthYear(now)}. Take every other date from the documents.',
       if (tasks.isNotEmpty) 'Open tasks:\n${tasks.join('\n')}',

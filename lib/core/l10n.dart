@@ -144,6 +144,8 @@ const Map<String, String> _en = {
   'planStore': 'Google Play did not offer any plans here. Install Auvia from Google Play to buy one.',
   'planPending': 'Your payment is being processed. Your plan starts when it is complete.',
   'planFailed': 'The purchase could not be completed. Please try again.',
+  'planOther':
+      'This purchase belongs to another Auvia account. Sign in with that account to use it.',
   'planNothing': 'No purchase was found.',
   'aiCrowded': 'The AI service is very busy right now. Please try again in a minute.',
   'aiFailed': 'The AI could not answer. Please try again.',
@@ -410,6 +412,8 @@ const Map<String, String> _es = {
   'planStore': 'Google Play no ofreció planes aquí. Instala Auvia desde Google Play para comprar uno.',
   'planPending': 'Tu pago se está procesando. El plan empezará cuando termine.',
   'planFailed': 'No se pudo completar la compra. Inténtalo de nuevo.',
+  'planOther':
+      'Esta compra pertenece a otra cuenta de Auvia. Inicia sesión con esa cuenta para usarla.',
   'planNothing': 'No se encontró ninguna compra.',
   'aiCrowded': 'El servicio de IA está muy ocupado. Inténtalo de nuevo en un minuto.',
   'aiFailed': 'La IA no pudo responder. Inténtalo de nuevo.',
@@ -612,6 +616,8 @@ const Map<String, String> _fr = {
   'planStore': 'Google Play n’a proposé aucun forfait ici. Installez Auvia depuis Google Play pour en acheter un.',
   'planPending': 'Votre paiement est en cours. Le forfait commencera ensuite.',
   'planFailed': 'L’achat n’a pas pu aboutir. Réessayez.',
+  'planOther':
+      'Cet achat appartient à un autre compte Auvia. Connectez-vous avec ce compte pour l’utiliser.',
   'planNothing': 'Aucun achat trouvé.',
   'aiCrowded': 'Le service d’IA est très sollicité. Réessayez dans une minute.',
   'aiFailed': 'L’IA n’a pas pu répondre. Réessayez.',
@@ -816,6 +822,8 @@ const Map<String, String> _de = {
   'planStore': 'Google Play hat hier keine Tarife angeboten. Installiere Auvia aus Google Play, um einen zu kaufen.',
   'planPending': 'Deine Zahlung wird bearbeitet. Danach startet dein Tarif.',
   'planFailed': 'Der Kauf konnte nicht abgeschlossen werden. Versuche es erneut.',
+  'planOther':
+      'Dieser Kauf gehört zu einem anderen Auvia-Konto. Melde dich mit diesem Konto an, um ihn zu nutzen.',
   'planNothing': 'Kein Kauf gefunden.',
   'aiCrowded': 'Der KI-Dienst ist gerade stark ausgelastet. Versuche es in einer Minute erneut.',
   'aiFailed': 'Die KI konnte nicht antworten. Bitte versuche es erneut.',
@@ -1021,6 +1029,8 @@ const Map<String, String> _pt = {
   'planStore': 'O Google Play não ofereceu planos aqui. Instale o Auvia pelo Google Play para comprar.',
   'planPending': 'Seu pagamento está sendo processado. O plano começa quando terminar.',
   'planFailed': 'Não foi possível concluir a compra. Tente de novo.',
+  'planOther':
+      'Esta compra pertence a outra conta do Auvia. Entre com essa conta para usá-la.',
   'planNothing': 'Nenhuma compra encontrada.',
   'aiCrowded': 'O serviço de IA está muito ocupado. Tente de novo em um minuto.',
   'aiFailed': 'A IA não conseguiu responder. Tente de novo.',
@@ -1224,6 +1234,8 @@ const Map<String, String> _it = {
   'planStore': 'Google Play non ha offerto piani qui. Installa Auvia da Google Play per acquistarne uno.',
   'planPending': 'Il pagamento è in elaborazione. Il piano inizierà al termine.',
   'planFailed': 'Impossibile completare l’acquisto. Riprova.',
+  'planOther':
+      'Questo acquisto appartiene a un altro account Auvia. Accedi con quell’account per usarlo.',
   'planNothing': 'Nessun acquisto trovato.',
   'aiCrowded': 'Il servizio IA è molto occupato. Riprova tra un minuto.',
   'aiFailed': 'L’IA non è riuscita a rispondere. Riprova.',
@@ -1429,6 +1441,8 @@ const Map<String, String> _nl = {
   'planStore': 'Google Play bood hier niets aan. Installeer Auvia via Google Play om te kopen.',
   'planPending': 'Je betaling wordt verwerkt. Daarna begint je abonnement.',
   'planFailed': 'De aankoop is niet gelukt. Probeer het opnieuw.',
+  'planOther':
+      'Deze aankoop hoort bij een ander Auvia-account. Log in met dat account om hem te gebruiken.',
   'planNothing': 'Geen aankoop gevonden.',
   'aiCrowded': 'De AI-dienst is erg druk. Probeer het over een minuut opnieuw.',
   'aiFailed': 'De AI kon niet antwoorden. Probeer het opnieuw.',
@@ -1633,6 +1647,8 @@ const Map<String, String> _ru = {
   'planStore': 'Google Play не предложил тарифов. Установите Auvia из Google Play, чтобы купить тариф.',
   'planPending': 'Платёж обрабатывается. Тариф начнётся после завершения.',
   'planFailed': 'Не удалось завершить покупку. Попробуйте ещё раз.',
+  'planOther':
+      'Эта покупка принадлежит другому аккаунту Auvia. Войдите в него, чтобы ею пользоваться.',
   'planNothing': 'Покупки не найдены.',
   'aiCrowded': 'Сервис ИИ сейчас перегружен. Попробуйте через минуту.',
   'aiFailed': 'ИИ не смог ответить. Попробуйте ещё раз.',
@@ -1836,6 +1852,8 @@ const Map<String, String> _tr = {
   'planStore': 'Google Play burada plan sunmadı. Satın almak için Auvia’yı Google Play’den yükleyin.',
   'planPending': 'Ödemeniz işleniyor. Tamamlanınca planınız başlar.',
   'planFailed': 'Satın alma tamamlanamadı. Tekrar deneyin.',
+  'planOther':
+      'Bu satın alma başka bir Auvia hesabına ait. Kullanmak için o hesapla giriş yapın.',
   'planNothing': 'Satın alma bulunamadı.',
   'aiCrowded': 'Yapay zekâ hizmeti şu anda çok yoğun. Bir dakika sonra tekrar deneyin.',
   'aiFailed': 'Yapay zekâ yanıt veremedi. Lütfen tekrar deneyin.',
@@ -2038,6 +2056,8 @@ const Map<String, String> _ar = {
   'planStore': 'لم يعرض Google Play أي خطط هنا. ثبّت Auvia من Google Play للشراء.',
   'planPending': 'جارٍ معالجة الدفع. ستبدأ خطتك عند اكتماله.',
   'planFailed': 'تعذر إتمام الشراء. حاول مرة أخرى.',
+  'planOther':
+      'عملية الشراء هذه تخص حساب Auvia آخر. سجّل الدخول بذلك الحساب لاستخدامها.',
   'planNothing': 'لم يُعثر على أي شراء.',
   'aiCrowded': 'خدمة الذكاء الاصطناعي مشغولة جدًا الآن. حاول مرة أخرى بعد دقيقة.',
   'aiFailed': 'تعذرت الإجابة. حاول مرة أخرى.',
@@ -2240,6 +2260,8 @@ const Map<String, String> _ur = {
   'planStore': 'Google Play نے یہاں کوئی پلان پیش نہیں کیا۔ خریدنے کے لیے Auvia کو Google Play سے انسٹال کریں۔',
   'planPending': 'آپ کی ادائیگی جاری ہے۔ مکمل ہونے پر پلان شروع ہوگا۔',
   'planFailed': 'خریداری مکمل نہیں ہو سکی۔ دوبارہ کوشش کریں۔',
+  'planOther':
+      'یہ خریداری کسی اور Auvia اکاؤنٹ کی ہے۔ اسے استعمال کرنے کے لیے اسی اکاؤنٹ سے سائن اِن کریں۔',
   'planNothing': 'کوئی خریداری نہیں ملی۔',
   'aiCrowded': 'AI سروس اس وقت بہت مصروف ہے۔ ایک منٹ بعد دوبارہ کوشش کریں۔',
   'aiFailed': 'AI جواب نہیں دے سکا۔ دوبارہ کوشش کریں۔',
@@ -2441,6 +2463,8 @@ const Map<String, String> _hi = {
   'planStore': 'Google Play ने यहाँ कोई प्लान नहीं दिखाया। खरीदने के लिए Auvia को Google Play से इंस्टॉल करें।',
   'planPending': 'आपका भुगतान प्रोसेस हो रहा है। पूरा होने पर प्लान शुरू होगा।',
   'planFailed': 'खरीदारी पूरी नहीं हो सकी। फिर से कोशिश करें।',
+  'planOther':
+      'यह खरीदारी किसी दूसरे Auvia खाते की है। इसे इस्तेमाल करने के लिए उसी खाते से साइन इन करें।',
   'planNothing': 'कोई खरीदारी नहीं मिली।',
   'aiCrowded': 'AI सेवा अभी बहुत व्यस्त है। एक मिनट बाद फिर कोशिश करें।',
   'aiFailed': 'AI जवाब नहीं दे सका। फिर से कोशिश करें।',
@@ -2641,6 +2665,8 @@ const Map<String, String> _bn = {
   'planStore': 'Google Play এখানে কোনো প্ল্যান দেখায়নি। কিনতে Google Play থেকে Auvia ইনস্টল করুন।',
   'planPending': 'আপনার পেমেন্ট প্রক্রিয়াধীন। সম্পূর্ণ হলে প্ল্যান শুরু হবে।',
   'planFailed': 'কেনা সম্পূর্ণ হয়নি। আবার চেষ্টা করুন।',
+  'planOther':
+      'এই কেনাকাটা অন্য একটি Auvia অ্যাকাউন্টের। এটি ব্যবহার করতে সেই অ্যাকাউন্ট দিয়ে সাইন ইন করুন।',
   'planNothing': 'কোনো কেনাকাটা পাওয়া যায়নি।',
   'aiCrowded': 'AI পরিষেবা এখন খুব ব্যস্ত। এক মিনিট পরে আবার চেষ্টা করুন।',
   'aiFailed': 'AI উত্তর দিতে পারেনি। আবার চেষ্টা করুন।',
@@ -2840,6 +2866,8 @@ const Map<String, String> _ta = {
   'planStore': 'Google Play இங்கு திட்டங்களைக் காட்டவில்லை. வாங்க Google Play-இலிருந்து Auvia-ஐ நிறுவவும்.',
   'planPending': 'உங்கள் கட்டணம் செயலாக்கப்படுகிறது. முடிந்ததும் திட்டம் தொடங்கும்.',
   'planFailed': 'வாங்குதல் முடியவில்லை. மீண்டும் முயலவும்.',
+  'planOther':
+      'இந்த வாங்குதல் வேறொரு Auvia கணக்கிற்கு உரியது. இதைப் பயன்படுத்த அந்தக் கணக்கில் உள்நுழையவும்.',
   'planNothing': 'வாங்கியது எதுவும் இல்லை.',
   'aiCrowded': 'AI சேவை இப்போது மிகவும் பிஸியாக உள்ளது. ஒரு நிமிடம் கழித்து முயலவும்.',
   'aiFailed': 'AI பதிலளிக்க முடியவில்லை. மீண்டும் முயலவும்.',
@@ -3043,6 +3071,8 @@ const Map<String, String> _zh = {
   'planStore': 'Google Play 未在此提供方案。请从 Google Play 安装 Auvia 后购买。',
   'planPending': '正在处理付款，完成后方案即开始。',
   'planFailed': '无法完成购买，请重试。',
+  'planOther':
+      '此购买属于另一个 Auvia 账号。请登录该账号后使用。',
   'planNothing': '未找到购买记录。',
   'aiCrowded': 'AI 服务目前非常繁忙，请一分钟后重试。',
   'aiFailed': 'AI 无法回答，请重试。',
@@ -3240,6 +3270,8 @@ const Map<String, String> _ja = {
   'planStore': 'ここではプランが表示されませんでした。購入するにはGoogle PlayからAuviaをインストールしてください。',
   'planPending': 'お支払いを処理中です。完了後にプランが始まります。',
   'planFailed': '購入を完了できませんでした。もう一度お試しください。',
+  'planOther':
+      'この購入は別のAuviaアカウントのものです。利用するにはそのアカウントでログインしてください。',
   'planNothing': '購入が見つかりません。',
   'aiCrowded': 'AIサービスが大変混み合っています。1分後にもう一度お試しください。',
   'aiFailed': 'AIが回答できませんでした。もう一度お試しください。',
@@ -3440,6 +3472,8 @@ const Map<String, String> _ko = {
   'planStore': '여기서는 Google Play 요금제가 없습니다. 구매하려면 Google Play에서 Auvia를 설치하세요.',
   'planPending': '결제를 처리하고 있습니다. 완료되면 요금제가 시작됩니다.',
   'planFailed': '구매를 완료하지 못했습니다. 다시 시도하세요.',
+  'planOther':
+      '이 구매는 다른 Auvia 계정에 속해 있습니다. 사용하려면 해당 계정으로 로그인하세요.',
   'planNothing': '구매 내역이 없습니다.',
   'aiCrowded': 'AI 서비스가 매우 혼잡합니다. 1분 후에 다시 시도하세요.',
   'aiFailed': 'AI가 답변하지 못했습니다. 다시 시도하세요.',
@@ -3637,6 +3671,8 @@ const Map<String, String> _vi = {
   'planStore': 'Google Play không có gói nào ở đây. Cài Auvia từ Google Play để mua.',
   'planPending': 'Đang xử lý thanh toán. Gói sẽ bắt đầu khi hoàn tất.',
   'planFailed': 'Không thể hoàn tất giao dịch. Vui lòng thử lại.',
+  'planOther':
+      'Giao dịch mua này thuộc về một tài khoản Auvia khác. Hãy đăng nhập bằng tài khoản đó để sử dụng.',
   'planNothing': 'Không tìm thấy giao dịch mua.',
   'aiCrowded': 'Dịch vụ AI đang rất bận. Vui lòng thử lại sau một phút.',
   'aiFailed': 'AI không thể trả lời. Vui lòng thử lại.',
@@ -3840,6 +3876,8 @@ const Map<String, String> _th = {
   'planStore': 'Google Play ไม่มีแพ็กเกจที่นี่ ติดตั้ง Auvia จาก Google Play เพื่อซื้อ',
   'planPending': 'กำลังดำเนินการชำระเงิน แพ็กเกจจะเริ่มเมื่อเสร็จสิ้น',
   'planFailed': 'ซื้อไม่สำเร็จ โปรดลองอีกครั้ง',
+  'planOther':
+      'การซื้อนี้เป็นของบัญชี Auvia อื่น โปรดเข้าสู่ระบบด้วยบัญชีนั้นเพื่อใช้งาน',
   'planNothing': 'ไม่พบการซื้อ',
   'aiCrowded': 'บริการ AI มีผู้ใช้มากในขณะนี้ โปรดลองอีกครั้งในหนึ่งนาที',
   'aiFailed': 'AI ตอบไม่ได้ โปรดลองอีกครั้ง',
@@ -4042,6 +4080,8 @@ const Map<String, String> _id = {
   'planStore': 'Google Play tidak menawarkan paket di sini. Instal Auvia dari Google Play untuk membeli.',
   'planPending': 'Pembayaran Anda sedang diproses. Paket dimulai setelah selesai.',
   'planFailed': 'Pembelian tidak dapat diselesaikan. Coba lagi.',
+  'planOther':
+      'Pembelian ini milik akun Auvia lain. Masuk dengan akun tersebut untuk menggunakannya.',
   'planNothing': 'Pembelian tidak ditemukan.',
   'aiCrowded': 'Layanan AI sedang sangat sibuk. Coba lagi dalam satu menit.',
   'aiFailed': 'AI tidak dapat menjawab. Coba lagi.',

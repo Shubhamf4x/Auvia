@@ -89,7 +89,11 @@ export async function findPurchase(secret, product, token) {
         'POST',
       );
     }
-    return { until: null, renews: false };
+    return {
+      until: null,
+      renews: false,
+      buyer: found.obfuscatedExternalAccountId,
+    };
   }
   const found = await call(secret, `subscriptionsv2/tokens/${token}`);
   const item = found?.lineItems?.find((line) => line.productId === product);
@@ -105,5 +109,6 @@ export async function findPurchase(secret, product, token) {
     until: Date.parse(item.expiryTime),
     renews: item.autoRenewingPlan?.autoRenewEnabled === true,
     trial: item.offerPhase?.freeTrial !== undefined,
+    buyer: found.externalAccountIdentifiers?.obfuscatedExternalAccountId,
   };
 }

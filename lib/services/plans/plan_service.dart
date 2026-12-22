@@ -17,6 +17,7 @@ class PlanService extends ChangeNotifier {
   static final _server = Uri.https('auvia-ai.maxxo-cart.workers.dev', '/plan');
   static const _patience = Duration(seconds: 30);
   static const _pauses = [2, 5, 15];
+  static const _taken = 409;
   static const _offline = Duration(days: 3);
   static const _saved = 'alu_plan';
 
@@ -224,12 +225,15 @@ class PlanService extends ChangeNotifier {
     final owned = await _owned();
     final same = owned.where((purchase) => purchase.plan == plan).firstOrNull;
     if (same != null) {
-      if (await _claim(same)) return;
+      final answer = await _claim(same);
+      if (answer == 200 || answer == _taken) return;
       _show(busy: true);
     }
     final running = owned.where(
       (purchase) =>
-          purchase.plan!.renews && (isAllowed || purchase.owner != _owner),
+          purchase.plan!.renews &&
+          isAllowed &&
+          (purchase.owner ?? _owner) == _owner,
     );
     String? problem;
     var opened = false;
@@ -257,9 +261,8 @@ class PlanService extends ChangeNotifier {
       _show(busy: false, message: 'planNothing');
       return;
     }
-    for (final purchase in owned) {
-      await _claim(purchase);
-    }
+    final answers = [for (final purchase in owned) await _claim(purchase)];
+    if (answers.contains(200)) _show(busy: false);
   }
 
   void _onPurchase(Purchase purchase) {
@@ -275,13 +278,20 @@ class PlanService extends ChangeNotifier {
     }
   }
 
-  Future<bool> _claim(Purchase purchase) async {
+  Future<int?> _claim(Purchase purchase) async {
     final answer = await _call(
       'POST',
       json: {'product': purchase.plan!.product, 'token': purchase.token},
     );
-    _show(busy: false, message: answer == 200 ? null : 'planFailed');
-    return answer == 200;
+    _show(
+      busy: false,
+      message: switch (answer) {
+        200 => null,
+        _taken => 'planOther',
+        _ => 'planFailed',
+      },
+    );
+    return answer;
   }
 
   Future<void> forget(String token) => _call('DELETE', token: token);

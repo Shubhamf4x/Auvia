@@ -29,6 +29,7 @@ import 'features/spending/spending.dart';
 import 'features/tasks/task_new.dart';
 import 'features/tasks/tasks.dart';
 import 'services/phone_link.dart';
+import 'services/plans/plan.dart';
 import 'widgets/brand_star.dart';
 import 'widgets/common.dart';
 
@@ -50,6 +51,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   static const _appearance = MethodChannel('auvia/appearance');
 
   final _navigator = GlobalKey<NavigatorState>();
+  late final _watch = _HomeWatch(_welcomeToPlans);
   bool _ready = false;
   String? _theme;
   String? _language;
@@ -59,6 +61,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     widget.state.addListener(_onChange);
+    widget.state.plans?.addListener(_welcomeToPlans);
     _syncAppearance();
     _bootstrap();
   }
@@ -104,6 +107,26 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   void _onChange() {
     _syncAppearance();
     if (_ready) _tellPhone();
+    _welcomeToPlans();
+  }
+
+  Plan? get _planToShow {
+    if (!_ready || !widget.state.isOpen) return null;
+    final plan = widget.state.plans?.status?.plan;
+    return plan == Plan.trial || plan == Plan.none ? plan : null;
+  }
+
+  void _welcomeToPlans() {
+    if (_planToShow == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final navigator = _navigator.currentState;
+      final plan = _planToShow;
+      if (!mounted || plan == null || navigator == null) return;
+      if (navigator.canPop()) return;
+      if (!await widget.state.firstLookAtPlans(plan) || !mounted) return;
+      unawaited(navigator.pushNamed('/plans', arguments: true));
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   void _tellPhone() {
@@ -165,6 +188,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
           return MaterialApp(
             title: 'Auvia',
             navigatorKey: _navigator,
+            navigatorObservers: [_watch],
             debugShowCheckedModeBanner: false,
             theme: AppTheme.current,
             themeAnimationDuration: Duration.zero,
@@ -270,6 +294,16 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
               ),
       ),
     );
+  }
+}
+
+class _HomeWatch extends NavigatorObserver {
+  final VoidCallback onHome;
+  _HomeWatch(this.onHome);
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (previousRoute?.isFirst ?? false) onHome();
   }
 }
 

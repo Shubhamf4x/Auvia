@@ -205,21 +205,84 @@ void main() {
   });
 
   group('page', () {
-    Future<AppState> open(WidgetTester tester) async {
+    Future<AppState> start(
+      WidgetTester tester, {
+      List<String> seen = const [],
+    }) async {
       SharedPreferences.setMockInitialValues({
         'alu_migrated_v2': true,
         'alu_notif_asked': true,
+        'alu_plans_seen': seen,
       });
       final state = AppState(auth: auth)..plans = service(owned: true);
       await tester.pumpWidget(AppRoot(state: state));
       await tester.pumpAndSettle();
+      addTearDown(() => tester.pumpWidget(const SizedBox()));
+      return state;
+    }
+
+    Future<AppState> open(WidgetTester tester) async {
+      final state = await start(tester, seen: ['sam trial', 'sam none']);
       await tester.tap(find.byTooltip('Profile').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Auvia Pro'));
       await tester.pumpAndSettle();
-      addTearDown(() => tester.pumpWidget(const SizedBox()));
       return state;
     }
+
+    testWidgets('opens by itself once for each new account', (tester) async {
+      final state = await start(tester);
+      expect(find.text('Continue · ₹499.00'), findsOneWidget);
+      final begin = find.text('Start free trial');
+      await tester.ensureVisible(begin);
+      await tester.pumpAndSettle();
+      await tester.tap(begin);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Profile'), findsWidgets);
+      expect(find.text('Continue · ₹499.00'), findsNothing);
+      await state.plans!.refresh();
+      await tester.pumpAndSettle();
+      expect(find.text('Continue · ₹499.00'), findsNothing);
+
+      auth.change('kim');
+      await tester.pumpAndSettle();
+      expect(find.text('Start free trial'), findsOneWidget);
+    });
+
+    testWidgets('opens again when the trial has ended', (tester) async {
+      status = {'plan': 'none', 'until': 0, 'renews': false};
+      await start(tester, seen: ['sam trial']);
+      expect(find.textContaining('has ended'), findsOneWidget);
+      await tester.ensureVisible(find.text('Not now'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Not now'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Profile'), findsWidgets);
+    });
+
+    testWidgets('waits until the login pages are closed', (tester) async {
+      status = {'plan': 'open'};
+      final state = await start(tester);
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      unawaited(navigator.pushNamed('/confirm-email'));
+      await tester.pumpAndSettle();
+      status = {'plan': 'trial', 'until': later, 'renews': false};
+      await state.plans!.refresh();
+      await tester.pumpAndSettle();
+      expect(find.text('Start free trial'), findsNothing);
+      navigator.popUntil((route) => route.isFirst);
+      await tester.pumpAndSettle();
+      expect(find.text('Start free trial'), findsOneWidget);
+    });
+
+    testWidgets('does not open for free or paid accounts', (tester) async {
+      for (final plan in [Plan.open, Plan.monthly, Plan.lifetime]) {
+        status = {'plan': plan.name, 'until': later, 'renews': plan.renews};
+        await start(tester);
+        expect(find.text('Auvia Pro'), findsNothing, reason: plan.name);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
 
     testWidgets('shows coming prices without selling them', (tester) async {
       status = {'plan': 'open'};

@@ -11,6 +11,7 @@ import '../services/account_photo.dart';
 import '../services/ai/ai_engine.dart';
 import '../services/auth_service.dart';
 import '../services/document_facts.dart';
+import '../services/plans/plan.dart';
 import '../services/plans/plan_service.dart';
 import '../services/safe_store.dart';
 import '../services/sync/sync_service.dart';
@@ -26,6 +27,7 @@ class AppState extends ChangeNotifier {
   static const _kAvatar = 'alu_avatar';
   static const _kAccountPhoto = 'alu_account_photo';
   static const _kNotifAsked = 'alu_notif_asked';
+  static const _kPlansSeen = 'alu_plans_seen';
   static const _kTheme = 'alu_theme';
   static const _kLang = 'alu_lang';
   static const _kCustomCats = 'alu_custom_cats';
@@ -679,6 +681,13 @@ class AppState extends ChangeNotifier {
     if (space == null) return;
     await _store.write('$syncSettings$space', null);
     if (await _store.read(_kItems) == null) await _move(space, '');
+  }
+
+  Future<bool> firstLookAtPlans(Plan plan) async {
+    final seen = _prefs.getStringList(_kPlansSeen) ?? const [];
+    final look = '${account?.id} ${plan.name}';
+    if (seen.contains(look)) return false;
+    return _prefs.setStringList(_kPlansSeen, [...seen, look]);
   }
 
   Future<void> markNotifPermAsked() async {

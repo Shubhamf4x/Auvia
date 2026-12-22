@@ -9,13 +9,15 @@ import '../../services/auth_service.dart';
 import '../../widgets/common.dart';
 
 class AccountSection extends StatelessWidget {
-  const AccountSection({super.key});
+  final bool compact;
+  const AccountSection({super.key, this.compact = false});
 
   @override
   Widget build(BuildContext context) => StateRefresher(builder: _content);
 
   Widget _content(BuildContext context, AppState state) {
     final account = state.account;
+    if (compact && account != null) return _links(context, state, account);
 
     Widget row(IconData icon, String key, VoidCallback onTap) => Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -65,6 +67,33 @@ class AccountSection extends StatelessWidget {
             () => _confirmDelete(context),
           ),
         ],
+      ],
+    );
+  }
+
+  Widget _links(BuildContext context, AppState state, Account account) {
+    Widget link(String key, VoidCallback onTap) => TextButton(
+      onPressed: onTap,
+      child: Text(
+        t(context, key),
+        style: AppText.label.copyWith(color: AppColors.textFaint),
+      ),
+    );
+
+    return Column(
+      children: [
+        Text(
+          account.email,
+          style: AppText.caption,
+          textAlign: TextAlign.center,
+        ),
+        Wrap(
+          alignment: WrapAlignment.center,
+          children: [
+            link('signOut', () => _run(context, state.signOut)),
+            link('deleteAccount', () => _confirmDelete(context)),
+          ],
+        ),
       ],
     );
   }

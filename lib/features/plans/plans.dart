@@ -11,7 +11,9 @@ import '../../services/plans/plan_service.dart';
 import '../../services/plans/play_shop.dart';
 import '../../widgets/common.dart';
 import '../account/account_section.dart';
+import 'plan_card.dart';
 import 'plan_tile.dart';
+import 'trophy.dart';
 
 class PlansScreen extends StatefulWidget {
   final bool isGate;
@@ -32,6 +34,7 @@ class _PlansScreenState extends State<PlansScreen> {
       freeDays: 0,
     ),
   };
+  static const _order = [Plan.yearly, Plan.monthly, Plan.lifetime];
   static final _subscriptions = Uri.https(
     'play.google.com',
     '/store/account/subscriptions',
@@ -51,163 +54,112 @@ class _PlansScreenState extends State<PlansScreen> {
   @override
   Widget build(BuildContext context) {
     final plans = _plans;
-    return GlowScaffold(
+    return Scaffold(
+      backgroundColor: AppColors.isLight ? AppColors.surface : AppColors.bg,
       body: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(20, 8, 20, bottomInset(context)),
-          children: [
-            if (!widget.isGate) const TopBar(title: 'Auvia Pro'),
-            const SizedBox(height: 22),
-            if (plans != null)
-              ListenableBuilder(
+        child: plans == null
+            ? const TopBar()
+            : ListenableBuilder(
                 listenable: plans,
-                builder: (context, _) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: _content(context, plans),
-                ),
+                builder: (context, _) => _page(context, plans),
               ),
-            if (widget.isGate) const AccountSection(),
-          ],
-        ),
       ),
     );
   }
 
-  List<Widget> _content(BuildContext context, PlanService plans) {
+  Widget _page(BuildContext context, PlanService plans) {
     final status = plans.status;
-    if (status == null) {
-      return [
-        if (!plans.looked)
-          const Center(child: CircularProgressIndicator())
-        else ...[
-          Text(
-            t(context, 'errNetwork'),
-            style: AppText.body,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          PrimaryButton(label: t(context, 'tryAgain'), onTap: plans.loadOffers),
-        ],
-      ];
-    }
-
-    final open = status.plan == Plan.open;
+    final plan = status?.plan;
+    final open = plan == Plan.open;
     final offers = open ? _comingOffers : plans.offers;
     final shown = [
-      for (final plan in Plan.forSale)
-        if (offers[plan] case final offer?
-            when status.plan != Plan.lifetime && plan != status.plan)
+      for (final each in _order)
+        if (offers[each] case final offer?
+            when plan != null && plan != Plan.lifetime && plan != each)
           offer,
     ];
-    final chosen =
-        shown.where((offer) => offer.plan == _chosen).firstOrNull ??
-        shown.firstOrNull;
+    final chosen = open
+        ? null
+        : shown.where((offer) => offer.plan == _chosen).firstOrNull ??
+              shown.firstOrNull;
+    final problem = status == null
+        ? 'errNetwork'
+        : shown.isEmpty && plan != Plan.lifetime
+        ? 'planStore'
+        : null;
 
-    return [
-      _statusCard(context, status),
-      const SizedBox(height: 20),
-      for (final (icon, key) in const [
-        (Symbols.auto_awesome_rounded, 'planAi'),
-        (Symbols.cloud_done_rounded, 'planBackup'),
-        (Symbols.folder_open_rounded, 'planTools'),
-      ])
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12, left: 4, right: 4),
-          child: Row(
-            children: [
-              Icon(icon, size: 21, color: AppColors.accentSoft),
-              const SizedBox(width: 12),
-              Expanded(child: Text(t(context, key), style: AppText.body)),
-            ],
+    return Column(
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (widget.isGate)
+                  const SizedBox(height: 20)
+                else
+                  const TopBar(),
+                const Center(child: Trophy(height: 136)),
+                const SizedBox(height: 20),
+                _title(context),
+                const SizedBox(height: 6),
+                if (status != null) ..._summary(context, status),
+                const SizedBox(height: 20),
+                for (final offer in shown) ...[
+                  PlanCard(
+                    offer: offer,
+                    monthly: offers[Plan.monthly],
+                    chosen: offer == chosen,
+                    onTap: open
+                        ? null
+                        : () => setState(() => _chosen = offer.plan),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                if (problem != null)
+                  plans.looked
+                      ? _centered(t(context, problem), AppText.body)
+                      : const Center(child: CircularProgressIndicator()),
+                if (chosen != null &&
+                    (chosen.plan.renews || (plan?.renews ?? false)))
+                  _centered(_terms(context, chosen), AppText.caption),
+                const SizedBox(height: 20),
+                ..._features(context),
+                if (status != null && !open) _storeLink(context, plans, status),
+                if (widget.isGate) const AccountSection(compact: true),
+              ],
+            ),
           ),
         ),
-      const SizedBox(height: 8),
-      for (final offer in shown) ...[
-        _offerCard(
-          context,
-          offer,
-          offers[Plan.monthly],
-          chosen: !open && offer == chosen,
-          onTap: open ? null : () => setState(() => _chosen = offer.plan),
-        ),
-        const SizedBox(height: 10),
+        _footer(context, plans, chosen, canRetry: problem != null),
       ],
-      if (plans.message case final message?) ...[
-        const SizedBox(height: 6),
-        Text(
-          t(context, message),
-          style: AppText.bodyStrong,
-          textAlign: TextAlign.center,
-        ),
-        if (plans.problem case final problem?)
-          Text(problem, style: AppText.caption, textAlign: TextAlign.center),
-      ],
-      if (!open) ..._actions(context, plans, status, chosen),
-    ];
+    );
   }
 
-  List<Widget> _actions(
-    BuildContext context,
-    PlanService plans,
-    PlanStatus status,
-    Offer? chosen,
-  ) => [
-    const SizedBox(height: 8),
-    if (chosen != null) ...[
-      PrimaryButton(
-        label: chosen.freeDays > 0
-            ? t(context, 'planStart')
-            : '${t(context, 'continueL')} · ${chosen.price}',
-        leading: plans.busy
-            ? SizedBox.square(
-                dimension: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: AppColors.onPill,
-                ),
-              )
-            : null,
-        onTap: plans.busy ? null : () => plans.buy(chosen.plan),
-      ),
-      const SizedBox(height: 12),
-      if (chosen.plan.renews || status.plan.renews)
-        Text(
-          [
-            if (chosen.freeDays > 0) _filled('planTrialTerms', chosen),
-            t(context, chosen.plan.renews ? 'planTerms' : 'planKeep'),
-          ].join('\n'),
-          style: AppText.caption,
-          textAlign: TextAlign.center,
-        ),
-    ] else if (status.plan != Plan.lifetime && plans.looked) ...[
-      Text(
-        t(context, 'planStore'),
-        style: AppText.body,
-        textAlign: TextAlign.center,
-      ),
-      const SizedBox(height: 16),
-      PrimaryButton(label: t(context, 'tryAgain'), onTap: plans.loadOffers),
-    ] else if (!plans.looked)
-      const Center(child: CircularProgressIndicator()),
-    if (status.plan.isPaid)
-      TextButton(
-        onPressed: () =>
-            launchUrl(_subscriptions, mode: LaunchMode.externalApplication),
-        child: Text(t(context, 'planManage')),
-      )
-    else
-      TextButton(
-        onPressed: plans.busy ? null : plans.restore,
-        child: Text(t(context, 'planRestore')),
-      ),
-  ];
+  Widget _centered(String text, TextStyle style) =>
+      Text(text, style: style, textAlign: TextAlign.center);
 
-  String _filled(String key, Offer offer) => t(context, key)
-      .replaceAll('{days}', '${offer.freeDays}')
-      .replaceAll('{price}', offer.price);
+  Widget _title(BuildContext context) {
+    final style = AppText.pageTitle.copyWith(fontWeight: FontWeight.w700);
+    return Text.rich(
+      TextSpan(
+        text: 'Auvia ',
+        children: [
+          TextSpan(
+            text: 'Pro',
+            style: TextStyle(
+              color: AppColors.textPrimary.withValues(alpha: 0.55),
+            ),
+          ),
+        ],
+      ),
+      style: style,
+      textAlign: TextAlign.center,
+    );
+  }
 
-  Widget _statusCard(BuildContext context, PlanStatus status) {
+  List<Widget> _summary(BuildContext context, PlanStatus status) {
     final PlanStatus(:plan, :until, :renews, :trial) = status;
     final detail = switch (plan) {
       Plan.open => t(context, 'planOpenD'),
@@ -218,104 +170,92 @@ class _PlansScreenState extends State<PlansScreen> {
             '${Fmt.dayMonthYear(until)}',
       _ => null,
     };
-    return AppCard(
-      child: Row(
-        children: [
-          IconDisc(
-            icon: Symbols.workspace_premium_rounded,
-            color: AppColors.accentSoft,
-            size: 52,
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  [
-                    plan == Plan.none ? 'Auvia Pro' : planName(context, plan),
-                    if (trial) t(context, 'planTrial'),
-                  ].join(' · '),
-                  style: AppText.cardTitle,
-                ),
-                if (detail != null) ...[
-                  const SizedBox(height: 2),
-                  Text(detail, style: AppText.body),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+    return [
+      if (plan.isPaid)
+        _centered(
+          [
+            planName(context, plan),
+            if (trial) t(context, 'planTrial'),
+          ].join(' · '),
+          AppText.bodyStrong,
+        ),
+      if (detail != null) _centered(detail, AppText.body),
+    ];
   }
 
-  Widget _offerCard(
-    BuildContext context,
-    Offer offer,
-    Offer? monthly, {
-    required bool chosen,
-    required VoidCallback? onTap,
-  }) {
-    final yearOfMonths = (monthly?.amount ?? 0) * 12;
-    final saving = offer.plan == Plan.yearly && yearOfMonths > offer.amount
-        ? ((1 - offer.amount / yearOfMonths) * 100).floor()
-        : 0;
-    return Semantics(
-      selected: chosen,
-      child: AppCard(
-        onTap: onTap,
-        color: chosen ? AppColors.accentSoft.withValues(alpha: 0.14) : null,
+  String _terms(BuildContext context, Offer chosen) => [
+    if (chosen.freeDays > 0)
+      t(context, 'planTrialTerms')
+          .replaceAll('{days}', '${chosen.freeDays}')
+          .replaceAll('{price}', chosen.price),
+    t(context, chosen.plan.renews ? 'planTerms' : 'planKeep'),
+  ].join('\n');
+
+  List<Widget> _features(BuildContext context) => [
+    for (final key in const ['planAi', 'planBackup', 'planTools'])
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10, left: 4, right: 4),
         child: Row(
           children: [
-            if (onTap != null) ...[
-              Icon(
-                chosen
-                    ? Symbols.radio_button_checked_rounded
-                    : Symbols.radio_button_unchecked_rounded,
-                color: chosen ? AppColors.accentSoft : AppColors.textFaint,
-              ),
-              const SizedBox(width: 12),
-            ],
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(planName(context, offer.plan), style: AppText.cardTitle),
-                  const SizedBox(height: 2),
-                  Text(
-                    t(context, switch (offer.plan) {
-                      Plan.monthly => 'planMonthlyD',
-                      Plan.yearly => 'planYearlyD',
-                      _ => 'planLifetimeD',
-                    }),
-                    style: AppText.caption,
-                  ),
-                  if (offer.freeDays > 0)
-                    Text(
-                      _filled('planDays', offer),
-                      style: AppText.label.copyWith(
-                        color: AppColors.accentSoft,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(offer.price, style: AppText.sectionHeading),
-                if (saving > 0)
-                  Text(
-                    '−$saving%',
-                    style: AppText.label.copyWith(color: AppColors.accentSoft),
-                  ),
-              ],
-            ),
+            Icon(Symbols.check_rounded, size: 19, color: AppColors.textPrimary),
+            const SizedBox(width: 10),
+            Expanded(child: Text(t(context, key), style: AppText.body)),
           ],
         ),
       ),
-    );
-  }
+    const SizedBox(height: 6),
+  ];
+
+  Widget _storeLink(
+    BuildContext context,
+    PlanService plans,
+    PlanStatus status,
+  ) => status.plan.isPaid
+      ? TextButton(
+          onPressed: () =>
+              launchUrl(_subscriptions, mode: LaunchMode.externalApplication),
+          child: Text(t(context, 'planManage')),
+        )
+      : TextButton(
+          onPressed: plans.busy ? null : plans.restore,
+          child: Text(t(context, 'planRestore')),
+        );
+
+  Widget _footer(
+    BuildContext context,
+    PlanService plans,
+    Offer? chosen, {
+    required bool canRetry,
+  }) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (plans.message case final message?) ...[
+          _centered(t(context, message), AppText.bodyStrong),
+          if (plans.problem case final problem?)
+            _centered(problem, AppText.caption),
+          const SizedBox(height: 10),
+        ],
+        if (chosen != null)
+          PrimaryButton(
+            label: chosen.freeDays > 0
+                ? t(context, 'planStart')
+                : '${t(context, 'continueL')} · ${chosen.price}',
+            leading: plans.busy
+                ? SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.onPill,
+                    ),
+                  )
+                : null,
+            onTap: plans.busy ? null : () => plans.buy(chosen.plan),
+          )
+        else if (canRetry && plans.looked)
+          PrimaryButton(label: t(context, 'tryAgain'), onTap: plans.loadOffers),
+      ],
+    ),
+  );
 }

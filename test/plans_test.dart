@@ -433,7 +433,7 @@ void main() {
       await open(tester);
       expect(find.text('Renews on 5 Mar 2030'), findsOneWidget);
       expect(find.text('Manage in Google Play'), findsOneWidget);
-      expect(find.text('−47%'), findsOneWidget);
+      expect(find.text('Save 47%'), findsOneWidget);
       await tap(tester, find.text('Continue · ₹499.00'));
       expect(shop.bought, [(Plan.yearly, 'old', true)]);
       shop._updates.add(

@@ -1,11 +1,22 @@
+import { failure, readBytes, readJson } from './http.js';
+
 const MAX_RECORD = 1_500_000;
 const MAX_PART = 1_100_000;
+const MAX_PARTS = 100;
+const MAX_ROWS = 50_000;
 const MAX_BATCH = 200;
+const MAX_BATCH_BYTES = 2_000_000;
+const MAX_KEY_BYTES = 1000;
+const MIN_ROUNDS = 600_000;
+const MAX_ROUNDS = 10_000_000;
 const PAGE_BYTES = 2_000_000;
 const NAME = /^[\w:.-]{1,100}$/;
+const KEY_ID = /^[\w-]{8,40}$/;
+const BASE64 = /^[A-Za-z0-9+/]{16,200}={0,2}$/;
 
-const failure = (status, code) => Response.json({ error: code }, { status });
 const done = (body = {}) => Response.json(body);
+const matches = (pattern, value) =>
+  typeof value === 'string' && pattern.test(value);
 
 export class Vault {
   constructor(state, env) {
@@ -54,23 +65,24 @@ export class Vault {
       case 'DELETE ':
         return this.erase();
       case 'PUT key':
-        return this.saveKey(await request.json().catch(() => null));
+        return this.saveKey(await readJson(request, MAX_KEY_BYTES));
     }
-    if (request.headers.get('X-Vault-Key') !== this.keyId()) {
+    const keyId = this.keyId();
+    if (!keyId || request.headers.get('X-Vault-Key') !== keyId) {
       return failure(409, 'key');
     }
     switch (action) {
       case 'GET changes':
-        return this.changes(Number(searchParams.get('since')) || 0);
+        return this.changes(Number(searchParams.get('since')));
       case 'POST records':
-        return this.saveRecords(await request.json().catch(() => null));
+        return this.saveRecords(await readJson(request, MAX_BATCH_BYTES));
       case 'GET files':
         return this.readPart(name, Number(part));
       case 'PUT files':
         return this.savePart(
           name,
           Number(part),
-          new Uint8Array(await request.arrayBuffer()),
+          await readBytes(request, MAX_PART),
         );
       case 'DELETE files':
         return this.removeFile(name);
@@ -84,12 +96,19 @@ export class Vault {
   }
 
   saveKey(key) {
-    const text = JSON.stringify(key);
-    if (typeof key?.id !== 'string' || !key.id || text.length > 1000) {
+    const { id, salt, rounds, locked } = key ?? {};
+    if (
+      !matches(KEY_ID, id) ||
+      !matches(BASE64, salt) ||
+      !matches(BASE64, locked) ||
+      !Number.isInteger(rounds) ||
+      rounds < MIN_ROUNDS ||
+      rounds > MAX_ROUNDS
+    ) {
       return failure(400, 'request');
     }
     if (this.meta('key')) return failure(409, 'key');
-    this.setMeta('key', text);
+    this.setMeta('key', JSON.stringify({ id, salt, rounds, locked }));
     return done();
   }
 
@@ -103,7 +122,19 @@ export class Vault {
     return done();
   }
 
+  hasRoom(growth) {
+    if (growth <= 0) return true;
+    const { count } = this.rows(
+      `SELECT (SELECT COUNT(*) FROM records) +
+              (SELECT COUNT(*) FROM files) AS count`,
+    )[0];
+    return count < MAX_ROWS && this.used + growth <= this.limit;
+  }
+
   changes(since) {
+    if (!Number.isSafeInteger(since) || since < 0) {
+      return failure(400, 'request');
+    }
     const records = [];
     let size = 0;
     let more = false;
@@ -133,11 +164,13 @@ export class Vault {
       !Array.isArray(records) ||
       records.length > MAX_BATCH ||
       !records.every(
-        ({ id, data }) =>
-          NAME.test(id) &&
-          (data === null ||
-            (typeof data === 'string' && data.length <= MAX_RECORD)),
-      )
+        (record) =>
+          matches(NAME, record?.id) &&
+          (record.data === null ||
+            (typeof record.data === 'string' &&
+              record.data.length <= MAX_RECORD)),
+      ) ||
+      new Set(records.map(({ id }) => id)).size !== records.length
     ) {
       return failure(400, 'request');
     }
@@ -148,9 +181,7 @@ export class Vault {
       (sum, { id, data }) => sum + (data?.length ?? 0) - size(id),
       0,
     );
-    if (growth > 0 && this.used + growth > this.limit) {
-      return failure(413, 'full');
-    }
+    if (!this.hasRoom(growth)) return failure(413, 'full');
     this.atomic(() => {
       let rev = Number(this.meta('rev') ?? 0);
       for (const { id, data } of records) {
@@ -181,8 +212,8 @@ export class Vault {
       !NAME.test(name) ||
       !Number.isInteger(part) ||
       part < 0 ||
-      !data.length ||
-      data.length > MAX_PART
+      part >= MAX_PARTS ||
+      !data?.length
     ) {
       return failure(400, 'request');
     }
@@ -193,9 +224,7 @@ export class Vault {
         part,
       )[0]?.size ?? 0;
     const growth = data.length - old;
-    if (growth > 0 && this.used + growth > this.limit) {
-      return failure(413, 'full');
-    }
+    if (!this.hasRoom(growth)) return failure(413, 'full');
     this.sql.exec(
       'INSERT OR REPLACE INTO files VALUES (?, ?, ?)',
       name,

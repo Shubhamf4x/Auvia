@@ -21,14 +21,24 @@ object Agenda {
     private const val CHANNEL = "reminders"
     private const val EARLY = 60_000L
 
-    private fun store(context: Context) =
+    private const val NAME = "agenda"
+
+    private fun plain(context: Context) =
         context.getSharedPreferences("auvia_agenda", Context.MODE_PRIVATE)
 
-    fun read(context: Context): JSONObject =
-        JSONObject(store(context).getString("agenda", null) ?: "{}")
+    fun read(context: Context): JSONObject {
+        val text = plain(context).getString(NAME, null)
+            ?: runCatching { Safe.read(context, NAME) }.getOrNull()
+        return JSONObject(text ?: "{}")
+    }
 
     private fun write(context: Context, agenda: JSONObject) {
-        store(context).edit().putString("agenda", agenda.toString()).commit()
+        val text = agenda.toString()
+        val editor = plain(context).edit()
+        runCatching { Safe.write(context, NAME, text) }
+            .onSuccess { editor.remove(NAME) }
+            .onFailure { editor.putString(NAME, text) }
+        editor.commit()
     }
 
     private fun reminders(agenda: JSONObject): List<JSONObject> {

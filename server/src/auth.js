@@ -42,6 +42,7 @@ export async function signedInUser(header, project) {
     claims.iss !== `https://securetoken.google.com/${project}` ||
     typeof claims.sub !== 'string' ||
     !claims.sub ||
+    claims.sub.length > 128 ||
     !(claims.exp > now) ||
     !(claims.iat <= now + 60)
   ) {

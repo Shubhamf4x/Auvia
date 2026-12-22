@@ -15,10 +15,12 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
     private lateinit var phone: MethodChannel
     private var scan: MethodChannel.Result? = null
+    private val safeWork = Executors.newSingleThreadExecutor()
     private val scanner by lazy {
         GmsDocumentScanning.getClient(
             GmsDocumentScannerOptions.Builder()
@@ -48,6 +50,23 @@ class MainActivity : FlutterActivity() {
                 )
             }
             result.success(null)
+        }
+        MethodChannel(messenger, "auvia/safe").setMethodCallHandler { call, result ->
+            val name = call.argument<String>("name")!!
+            val text = call.argument<String>("text")
+            safeWork.execute {
+                val outcome = runCatching {
+                    when (call.method) {
+                        "read" -> Safe.read(applicationContext, name)
+                        else -> Safe.write(applicationContext, name, text).let { null }
+                    }
+                }
+                runOnUiThread {
+                    outcome.fold(result::success) {
+                        result.error("safe", it.javaClass.simpleName, null)
+                    }
+                }
+            }
         }
         phone = MethodChannel(messenger, "auvia/phone")
         phone.setMethodCallHandler { call, result ->
@@ -79,6 +98,11 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    override fun onDestroy() {
+        safeWork.shutdown()
+        super.onDestroy()
     }
 
     private fun takeRoute(intent: Intent): String? {

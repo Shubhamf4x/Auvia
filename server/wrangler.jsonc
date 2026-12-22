@@ -11,6 +11,11 @@
     "RETRY_DELAY": "2000",
     "VAULT_LIMIT": "100000000"
   },
+  "ratelimits": [
+    { "name": "ADDRESS_RATE", "namespace_id": "7101", "simple": { "limit": 1200, "period": 60 } },
+    { "name": "CHAT_RATE", "namespace_id": "7102", "simple": { "limit": 20, "period": 60 } },
+    { "name": "VAULT_RATE", "namespace_id": "7103", "simple": { "limit": 900, "period": 60 } }
+  ],
   "durable_objects": {
     "bindings": [
       { "name": "USAGE", "class_name": "Usage" },

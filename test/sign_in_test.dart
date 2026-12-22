@@ -30,18 +30,21 @@ class _FakeAuth extends AuthService {
   @override
   Future<bool> signInWithGoogle() async {
     if (cancelGoogle) return false;
-    await _do('google', const Account(email: 'g@mail.com', name: 'Gita'));
+    await _do(
+      'google',
+      const Account(id: 'g@mail.com', email: 'g@mail.com', name: 'Gita'),
+    );
     return true;
   }
 
   @override
   Future<void> signIn(String email, String password) =>
-      _do('in $email $password', Account(email: email));
+      _do('in $email $password', Account(id: email, email: email));
 
   @override
   Future<void> signUp(String name, String email, String password) => _do(
     'up $name $email $password',
-    Account(email: email, name: name, verified: false),
+    Account(id: email, email: email, name: name, verified: false),
   );
 
   @override
@@ -51,8 +54,10 @@ class _FakeAuth extends AuthService {
   Future<void> sendVerification() => _do('verify', account);
 
   @override
-  Future<void> refresh() =>
-      _do('refresh', Account(email: account!.email, verified: confirmed));
+  Future<void> refresh() => _do(
+    'refresh',
+    Account(id: account!.email, email: account!.email, verified: confirmed),
+  );
 
   @override
   Future<void> signOut() => _do('out');
@@ -273,7 +278,9 @@ void main() {
   });
 
   testWidgets('sign-out returns to the welcome screen', (tester) async {
-    final auth = _FakeAuth(const Account(email: 'sam@mail.com'));
+    final auth = _FakeAuth(
+      const Account(id: 'sam@mail.com', email: 'sam@mail.com'),
+    );
     await start(tester, auth);
     await openProfile(tester);
     await tap(tester, 'Sign out');
@@ -282,8 +289,9 @@ void main() {
   });
 
   testWidgets('deleting asks first and explains a refusal', (tester) async {
-    final auth = _FakeAuth(const Account(email: 'sam@mail.com'))
-      ..failure = AuthFailure.recentLogin;
+    final auth = _FakeAuth(
+      const Account(id: 'sam@mail.com', email: 'sam@mail.com'),
+    )..failure = AuthFailure.recentLogin;
     await start(tester, auth);
     await openProfile(tester);
     await tap(tester, 'Delete account');
@@ -321,7 +329,13 @@ void main() {
     testWidgets('every step fits a small phone ($lang)', (tester) async {
       await start(
         tester,
-        _FakeAuth(const Account(email: 'sam@mail.com', verified: false)),
+        _FakeAuth(
+          const Account(
+            id: 'sam@mail.com',
+            email: 'sam@mail.com',
+            verified: false,
+          ),
+        ),
         saved: {'alu_lang': lang},
         size: const Size(320, 568),
         textScale: 1.4,

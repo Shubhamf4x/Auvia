@@ -6,10 +6,16 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 class Account {
+  final String id;
   final String email;
   final String? name;
   final bool verified;
-  const Account({required this.email, this.name, this.verified = true});
+  const Account({
+    required this.id,
+    required this.email,
+    this.name,
+    this.verified = true,
+  });
 }
 
 enum AuthFailure {
@@ -82,6 +88,7 @@ class FirebaseAuthService extends AuthService {
     final user = _auth.currentUser;
     if (user == null) return null;
     return Account(
+      id: user.uid,
       email: user.email ?? '',
       name: user.displayName,
       verified: user.emailVerified,

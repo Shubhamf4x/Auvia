@@ -36,11 +36,27 @@ async function token(changes = {}, head = { alg: 'RS256', kid: 'k1' }) {
   return `${data}.${encode(new Uint8Array(signature))}`;
 }
 
-let env, sent, answer;
+let env, sent, answer, asked, busy;
+
+const rate = (name) => ({
+  limit: async ({ key }) => {
+    asked.push(`${name} ${key}`);
+    return { success: busy !== name };
+  },
+});
+
+const backupKey = {
+  id: 'abcdefghijkl',
+  salt: 'c2FsdHNhbHRzYWx0c2FsdA==',
+  rounds: 600000,
+  locked: 'bG9ja2VkbG9ja2VkbG9ja2Vk',
+};
 
 beforeEach(() => {
   const objects = new Map();
   sent = [];
+  asked = [];
+  busy = null;
   answer = () => new Response('data: [DONE]\n\n');
   globalThis.fetch = async (url, options) => {
     if (String(url).includes('securetoken')) return Response.json({ keys: [jwk] });
@@ -52,6 +68,9 @@ beforeEach(() => {
     DAILY_LIMIT: '2',
     RETRY_DELAY: '0',
     DAHL_KEY: 'secret',
+    ADDRESS_RATE: rate('address'),
+    CHAT_RATE: rate('chat'),
+    VAULT_RATE: rate('vault'),
     VAULT: {
       idFromName: (name) => name,
       get(id) {
@@ -88,7 +107,10 @@ beforeEach(() => {
   };
 });
 
-const hello = { messages: [{ role: 'user', content: 'Hello' }] };
+const system = { role: 'system', content: 'Be kind' };
+const user = { role: 'user', content: 'Hello' };
+const reply = { role: 'assistant', content: 'Hi' };
+const hello = { messages: [system, user] };
 
 async function chat(authorization, body = hello) {
   return worker.fetch(
@@ -107,6 +129,12 @@ test('answers a signed-in user and hides the key', async () => {
   assert.equal(await response.text(), 'data: [DONE]\n\n');
   assert.equal(sent[0].key, 'Bearer secret');
   assert.deepEqual(sent[0].messages, hello.messages);
+});
+
+test('accepts a question asked again after a failed answer', async () => {
+  const messages = [system, user, user, reply, user];
+  assert.equal((await chat(await token(), { messages })).status, 200);
+  assert.deepEqual(sent[0].messages, messages);
 });
 
 test('refuses everyone else', async () => {
@@ -171,9 +199,15 @@ test('refuses requests that are too large or malformed', async () => {
   for (const body of [
     {},
     { messages: [] },
-    { messages: [{ role: 'tool', content: 'x' }] },
-    { messages: [{ role: 'user', content: 'x'.repeat(80001) }] },
-    { messages: Array(13).fill(hello.messages[0]) },
+    { messages: [null] },
+    { messages: [user] },
+    { messages: [system, { role: 'tool', content: 'x' }] },
+    { messages: [system, system, user] },
+    { messages: [system, user, reply] },
+    { messages: [system, { role: 'user', content: ['x'] }] },
+    { messages: [system, { role: 'user', content: 'x'.repeat(80001) }] },
+    { messages: [system, { role: 'user', content: '€'.repeat(150000) }] },
+    { messages: [system, ...Array(6).fill([user, reply]).flat(), user] },
   ]) {
     assert.equal((await chat(await token(), body)).status, 400);
   }
@@ -191,9 +225,39 @@ test('gives every signed-in user a separate vault', async () => {
       env,
     );
   assert.equal((await vault(null)).status, 401);
-  const key = JSON.stringify({ id: 'k1' });
+  const key = JSON.stringify(backupKey);
   assert.equal((await vault(await token(), 'PUT', '/key', key)).status, 200);
-  assert.equal((await (await vault(await token())).json()).key.id, 'k1');
+  assert.equal((await (await vault(await token())).json()).key.id, backupKey.id);
   const other = await vault(await token({ sub: 'other' }));
   assert.equal((await other.json()).key, null);
+});
+
+test('limits addresses before the login check and users after it', async () => {
+  busy = 'address';
+  assert.equal((await chat('nonsense')).status, 429);
+  busy = 'chat';
+  assert.equal((await chat('nonsense')).status, 401);
+  assert.equal((await chat(await token())).status, 429);
+  assert.equal(asked.at(-1), 'chat user');
+  assert.equal(sent.length, 0);
+});
+
+test('refuses plain HTTP and protects every response', async () => {
+  const plain = await worker.fetch(new Request('http://auvia/vault'), env);
+  assert.equal(plain.status, 403);
+  env.VAULT_RATE = null;
+  const broken = await worker.fetch(
+    new Request('https://auvia/vault', {
+      headers: { Authorization: `Bearer ${await token()}` },
+    }),
+    env,
+  );
+  assert.equal(broken.status, 500);
+  assert.deepEqual(await broken.json(), { error: 'server' });
+  for (const response of [plain, broken, await chat(null), await chat(await token())]) {
+    assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff');
+    assert.equal(response.headers.get('Cache-Control'), 'no-store');
+    assert.match(response.headers.get('Strict-Transport-Security'), /max-age/);
+    assert.equal(response.headers.get('Access-Control-Allow-Origin'), null);
+  }
 });

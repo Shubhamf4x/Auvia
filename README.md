@@ -98,6 +98,12 @@ are simplified, and older `.doc`, `.xls` and `.ppt` files are not supported.
 - Password reset, sign-out and account deletion in the app
 
 ### Security
+- **Encrypted on the phone** — documents' text, notes, tasks, reminders, chats and the
+  backup key are stored with AES-256-GCM under a key held by the Android Keystore.
+  Photos and PDFs are in the app's private storage
+- **Separate accounts** — each account on a phone opens only its own data
+- **Protected server** — verified sign-in on every request, limits per address and user,
+  strict checks of size and format, and security headers
 - **Android backups disabled** — notes, documents and AI history never leave the device
   through Android backup or device transfer
 - **Encrypted sync** — AES-256-GCM with a random key, locked by the backup password
@@ -117,7 +123,7 @@ are simplified, and older `.doc`, `.xls` and `.ppt` files are not supported.
 │    ↓                                            │
 │  AppState (ChangeNotifier, local-first)         │
 │    ↓                    ↓                       │
-│  SharedPreferences      App documents/media     │
+│  Encrypted storage      App documents/media     │
 │  (items, tasks,         (imported images)       │
 │   reminders, chats)                             │
 │    ↓                                            │
@@ -248,7 +254,8 @@ npx wrangler secret put DAHL_KEY
 ```
 
 In `server/wrangler.jsonc`, `DAILY_LIMIT` sets the questions per user per day and
-`VAULT_LIMIT` the bytes of encrypted backup per user.
+`VAULT_LIMIT` the bytes of encrypted backup per user. `ratelimits` sets the requests per
+minute for each address and user.
 
 ### Publish an update
 
@@ -285,7 +292,8 @@ sync**, and deleting the account deletes it too.
 When you ask the AI something, or scan or add a document, your questions, recent chat,
 tasks, reminders and the text of scans and related documents go through Auvia's server to
 Dahl. The same information is in the app in the AI chat under the info button. The server
-checks your sign-in and keeps only a daily count of your questions. Dahl runs AI models
+checks your sign-in and keeps only a daily count of your questions. To stop abuse,
+Cloudflare briefly counts requests per user and network address. Dahl runs AI models
 on computers operated by independent companies, which may be able to see the text, and
 its own [privacy policy](https://inference.dahl.global/privacy/) applies. Images are not
 sent. ML Kit may send Google usage statistics, but never your images or text. Checking for

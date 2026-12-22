@@ -249,23 +249,34 @@ void main() {
     ]);
   });
 
-  test('finishes own purchases, others only when asked', () async {
+  test('finishes own purchases by itself', () async {
     shop.kept = [Purchase(plan: Plan.lifetime, token: 'mine', owner: owner)];
     final plans = service();
     await plans.load();
     await plans.refresh();
     expect(plans.status!.plan, Plan.lifetime);
 
-    status = {'plan': 'none', 'until': 0, 'renews': false};
-    auth.change('kim');
-    await pumpEventQueue();
-    expect(plans.status!.plan, Plan.none);
-    await plans.restore();
-    expect(plans.status!.plan, Plan.lifetime);
-
     shop.kept = [];
     await plans.restore();
     expect(plans.message, 'planNothing');
+  });
+
+  test('a plan bought by another account opens nothing here', () async {
+    shop.kept = [Purchase(plan: Plan.monthly, token: 'theirs', owner: owner)];
+    refuseClaims = 409;
+    auth.account = const Account(id: 'kim', email: 'kim@mail.com');
+    final plans = service();
+    await plans.load();
+    await plans.refresh();
+    expect(calls, ['GET ']);
+
+    await plans.restore();
+    expect((plans.isAllowed, plans.message), (false, 'planOther'));
+    await plans.buy(Plan.monthly);
+    expect((plans.busy, plans.message), (false, 'planOther'));
+    expect(shop.bought, isEmpty);
+    await plans.buy(Plan.yearly);
+    expect(shop.bought.single.$2, isNull);
   });
 
   test('a slow payment for another plan is finished later', () async {

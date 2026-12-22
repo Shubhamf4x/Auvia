@@ -5,6 +5,7 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const PATIENCE = 3 * DAY;
 const TOKEN = /^[\w.-]{20,1000}$/;
+const RELEASED = '';
 const PLANS = {
   auvia_monthly: 'monthly',
   auvia_yearly: 'yearly',
@@ -70,6 +71,22 @@ export async function planOf(env, user) {
   return (await paidPlan(env, user)) ?? { plan: 'none' };
 }
 
+async function fingerprint(id) {
+  const hash = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(id),
+  );
+  return [...new Uint8Array(hash)]
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+async function mayUse(user, owner, buyer) {
+  if (buyer && buyer === (await fingerprint(user.id))) return true;
+  if (owner === null) return !buyer;
+  return owner === user.id || owner === RELEASED;
+}
+
 export async function claimPurchase(env, user, body) {
   const { product, token } = body ?? {};
   if (!Object.hasOwn(PLANS, product ?? '') || !TOKEN.test(token ?? '')) {
@@ -84,6 +101,7 @@ export async function claimPurchase(env, user, body) {
   if (!found || !isLive(found)) return failure(404, 'purchase');
 
   const owner = await slot(env, ownerOf(token));
+  if (!(await mayUse(user, owner, found.buyer))) return failure(409, 'owner');
   if (owner && owner !== user.id) {
     const theirs = await slot(env, paidBy(owner));
     if (theirs?.token === token) {
@@ -102,6 +120,8 @@ export async function claimPurchase(env, user, body) {
 }
 
 export async function forgetPlan(env, user) {
+  const record = await slot(env, paidBy(user.id));
+  if (record) await slot(env, ownerOf(record.token), { value: RELEASED });
   await slot(env, paidBy(user.id), { value: null });
   return Response.json({});
 }

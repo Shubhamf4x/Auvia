@@ -91,6 +91,8 @@ are simplified, and older `.doc`, `.xls` and `.ppt` files are not supported.
 - The plans page comes right after signing in, and Auvia opens once a trial or plan has
   started. A known plan also works offline
 - The server confirms every purchase with Google Play, so the app cannot unlock itself
+- A plan stays with the Auvia account that bought it. Another account on the same phone
+  cannot restore it
 - Setup is described in [docs/google-play.md](docs/google-play.md)
 
 ### Global Search
@@ -304,8 +306,8 @@ sync**, and deleting the account deletes it too.
 
 Google Play handles payments and free trials, and Auvia never sees card details. The
 server keeps the plan, the purchase token and its end date. Deleting the account removes
-the plan from it; the purchase token stays to prevent reuse. A subscription must be
-canceled in Google Play.
+the plan from it and releases the purchase; its token stays on record. A subscription
+must be canceled in Google Play.
 
 When you ask the AI something, or scan or add a document, your questions, recent chat,
 tasks, reminders and the text of scans and related documents go through Auvia's server to

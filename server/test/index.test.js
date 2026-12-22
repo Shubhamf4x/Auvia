@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
@@ -484,15 +485,62 @@ test('a lifetime purchase stays unless it is refunded', async (t) => {
   assert.equal((await plan()).plan, 'none');
 });
 
-test('one purchase serves one account at a time', async () => {
+const kim = { sub: 'kim', email: 'kim@mail.com' };
+const buyerOf = (id) => createHash('sha256').update(id).digest('hex');
+
+test('a purchase stays with the account that bought it', async () => {
   env.PLANS = 'on';
   play = () => Response.json(subscription(30));
-  const kim = { sub: 'kim', email: 'kim@mail.com' };
   assert.equal((await plan({}, 'POST', monthly)).plan, 'monthly');
-  assert.equal((await plan(kim, 'POST', monthly)).plan, 'monthly');
+  assert.equal((await plan(kim, 'POST', monthly)).status, 409);
+  assert.equal((await plan(kim)).plan, 'none');
+  assert.equal((await plan()).plan, 'monthly');
+});
+
+test('only the buyer can claim a new purchase or take it back', async () => {
+  env.PLANS = 'on';
+  const lifelong = { product: 'auvia_lifetime', token: 'c'.repeat(40) };
+  const buyer = buyerOf('kim');
+  for (const [body, found] of [
+    [
+      monthly,
+      subscription(30, {
+        externalAccountIdentifiers: { obfuscatedExternalAccountId: buyer },
+      }),
+    ],
+    [lifelong, { ...lifetime(), obfuscatedExternalAccountId: buyer }],
+  ]) {
+    play = () => Response.json(found);
+    assert.equal((await plan({}, 'POST', body)).status, 409);
+    assert.equal((await plan(kim, 'POST', body)).status, 200);
+  }
+
+  const moved = { product: 'auvia_monthly', token: 'd'.repeat(40) };
+  play = () => Response.json(subscription(30));
+  assert.equal((await plan({}, 'POST', moved)).plan, 'monthly');
+  play = () =>
+    Response.json(
+      subscription(30, {
+        externalAccountIdentifiers: { obfuscatedExternalAccountId: buyer },
+      }),
+    );
+  assert.equal((await plan(kim, 'POST', moved)).status, 200);
   assert.equal((await plan()).plan, 'none');
+});
+
+test('a deleted account releases its purchase', async () => {
+  env.PLANS = 'on';
+  play = () =>
+    Response.json(
+      subscription(30, {
+        externalAccountIdentifiers: { obfuscatedExternalAccountId: buyerOf('kim') },
+      }),
+    );
+  assert.equal((await plan(kim, 'POST', monthly)).plan, 'monthly');
   assert.equal((await plan(kim, 'DELETE')).status, 200);
   assert.equal((await plan(kim)).plan, 'none');
+  assert.equal((await plan({}, 'POST', monthly)).plan, 'monthly');
+  assert.equal((await plan({ sub: 'lee', email: 'lee@mail.com' }, 'POST', monthly)).status, 409);
 });
 
 test('refuses made-up purchases', async () => {

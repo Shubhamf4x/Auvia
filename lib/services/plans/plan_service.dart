@@ -15,6 +15,7 @@ typedef PlanStatus = ({Plan plan, DateTime? until, bool renews});
 class PlanService extends ChangeNotifier {
   static final _server = Uri.https('auvia-ai.maxxo-cart.workers.dev', '/plan');
   static const _patience = Duration(seconds: 30);
+  static const _pauses = [2, 5, 15];
 
   final AuthService _auth;
   final Shop Function() _openShop;
@@ -27,6 +28,8 @@ class PlanService extends ChangeNotifier {
   Shop? _shop;
   StreamSubscription<Purchase>? _purchases;
   String? _account;
+  Timer? _retry;
+  bool _closed = false;
   PlanStatus? status;
   Map<Plan, Offer> offers = {};
   bool busy = false;
@@ -41,6 +44,8 @@ class PlanService extends ChangeNotifier {
 
   @override
   void dispose() {
+    _closed = true;
+    _retry?.cancel();
     _auth.removeListener(_onAccount);
     _purchases?.cancel();
     super.dispose();
@@ -96,9 +101,20 @@ class PlanService extends ChangeNotifier {
     renews: json['renews'] == true,
   );
 
-  Future<void> refresh() async {
-    if (_account == null) return;
+  Future<void> refresh([int attempt = 0]) async {
+    _retry?.cancel();
+    final account = _account;
+    if (account == null) return;
     await _call('GET');
+    if (_closed || _account != account) return;
+    if (status == null && attempt < _pauses.length) {
+      _retry?.cancel();
+      _retry = Timer(
+        Duration(seconds: _pauses[attempt]),
+        () => refresh(attempt + 1),
+      );
+      return;
+    }
     final plan = status?.plan;
     if (plan == null || plan == Plan.open || plan == Plan.lifetime) return;
     for (final purchase in await _owned()) {

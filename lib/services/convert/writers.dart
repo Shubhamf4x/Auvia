@@ -266,17 +266,20 @@ String writeText(List<Block> blocks) {
   return '${out.toString().trimRight()}\n';
 }
 
-String writeCsv(TableBlock table) => table.rows
-    .map(
-      (row) => row
-          .map(
-            (cell) => cell.contains(RegExp(r'[",\r\n]'))
-                ? '"${cell.replaceAll('"', '""')}"'
-                : cell,
-          )
-          .join(','),
-    )
-    .join('\r\n');
+final _formula = RegExp(r'^[=+\-@\t\r]');
+final _number = RegExp(r'^[+-]?[\d\s.,()%-]+$');
+
+String _csvCell(String text) {
+  final cell = _formula.hasMatch(text) && !_number.hasMatch(text)
+      ? "'$text"
+      : text;
+  return cell.contains(RegExp(r'[",\r\n]'))
+      ? '"${cell.replaceAll('"', '""')}"'
+      : cell;
+}
+
+String writeCsv(TableBlock table) =>
+    table.rows.map((row) => row.map(_csvCell).join(',')).join('\r\n');
 
 String _escape(String text) => text
     .replaceAll(RegExp(r'[\u0000-\u0008\u000B\u000C\u000E-\u001F]'), '')

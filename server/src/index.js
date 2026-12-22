@@ -134,6 +134,11 @@ async function chat(request, env, user) {
   return failure(503, 'unavailable');
 }
 
+async function claim(request, env, user) {
+  if (!(await allowed(env.CLAIM_RATE, user.id))) return failure(429, 'rate');
+  return claimPurchase(env, user, await readJson(request, MAX_PURCHASE_BYTES));
+}
+
 async function plan(request, env, user) {
   switch (request.method) {
     case 'GET':
@@ -141,11 +146,7 @@ async function plan(request, env, user) {
     case 'DELETE':
       return forgetPlan(env, user);
     default:
-      return claimPurchase(
-        env,
-        user,
-        await readJson(request, MAX_PURCHASE_BYTES),
-      );
+      return claim(request, env, user);
   }
 }
 

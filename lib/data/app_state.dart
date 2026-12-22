@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,6 +26,7 @@ class AppState extends ChangeNotifier {
   static const _kName = 'alu_name';
   static const _kAvatar = 'alu_avatar';
   static const _kAccountPhoto = 'alu_account_photo';
+  static const _kLeftBy = 'alu_left_by';
   static const _kNotifAsked = 'alu_notif_asked';
   static const _kTheme = 'alu_theme';
   static const _kLang = 'alu_lang';
@@ -154,9 +156,15 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  static String _ownerMark(String? email) =>
+      sha256.convert(utf8.encode((email ?? '').toLowerCase())).toString();
+
   Future<void> _claim(String space) async {
     if (await _store.read('$_kItems$space') != null) return;
+    final owner = await _store.read(_kLeftBy);
+    if (owner != null && owner != _ownerMark(account?.email)) return;
     await _move('', space);
+    if (owner != null) await _store.write(_kLeftBy, null);
   }
 
   Future<void> _move(String from, String to) async {
@@ -670,6 +678,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> deleteAccount() async {
     final space = _space;
+    final owner = _ownerMark(account?.email);
     final token = await auth!.idToken();
     await auth!.deleteAccount();
     if (token != null) {
@@ -678,7 +687,9 @@ class AppState extends ChangeNotifier {
     }
     if (space == null) return;
     await _store.write('$syncSettings$space', null);
-    if (await _store.read(_kItems) == null) await _move(space, '');
+    if (await _store.read(_kItems) != null) return;
+    await _store.write(_kLeftBy, owner);
+    await _move(space, '');
   }
 
   Future<void> markNotifPermAsked() async {

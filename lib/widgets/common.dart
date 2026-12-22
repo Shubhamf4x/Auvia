@@ -417,6 +417,39 @@ class AppCard extends StatelessWidget {
   }
 }
 
+class ActionTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool solid;
+  final VoidCallback onTap;
+  const ActionTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.solid = false,
+  });
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    onTap: onTap,
+    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+    child: Column(
+      children: [
+        IconDisc(icon: icon, solid: solid, size: 48),
+        const SizedBox(height: 11),
+        Text(
+          label,
+          style: AppText.label.copyWith(color: AppColors.textPrimary),
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
+    ),
+  );
+}
+
 class EmptyState extends StatelessWidget {
   final IconData icon;
   final String title;

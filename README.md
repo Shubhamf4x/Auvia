@@ -87,8 +87,8 @@ are simplified, and older `.doc`, `.xls` and `.ppt` files are not supported.
 - One search across screenshots, documents, notes, tasks, reminders and metadata
 
 ### Personalization
-- Seven themes: Light (default), Dark, Aurora, Midnight, Neon Purple, Emerald and
-  Electric Blue, applied to every screen at once
+- Seven themes: Light (default), Dark, Aurora, Midnight, Neon purple, Emerald and
+  Electric blue, applied to every screen at once
 - 20 languages with full RTL support (Arabic, Urdu, Hebrew, and more)
 - Custom profile name and avatar
 

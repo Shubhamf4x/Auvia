@@ -318,7 +318,7 @@ void main() {
       expect(state.messages, hasLength(2));
     });
 
-    testWidgets('document buttons use the AI in every language', (
+    testWidgets('a document can be summarized in every language', (
       tester,
     ) async {
       final (state, engine) = await open(
@@ -332,11 +332,14 @@ void main() {
       await tester.ensureVisible(button);
       await tester.tap(button);
       await tester.pumpAndSettle();
+      await tester.tap(find.byType(ListTile).first);
+      await tester.pumpAndSettle();
       final sent = engine.requests.single.turns.single.text;
       expect(sent, contains('Summarize'));
       expect(sent, contains('German'));
       expect(sent, contains('Notice is 60 days.'));
       expect(state.items.single.aiSummary, engine.reply);
+      expect(find.text(engine.reply), findsOneWidget);
     });
 
     for (final language in ['en', 'de', 'ar', 'ta', 'ru']) {

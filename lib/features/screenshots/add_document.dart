@@ -14,6 +14,7 @@ import '../../services/convert/converter.dart';
 import '../../services/document_import.dart';
 import '../../services/phone_link.dart';
 import '../../widgets/common.dart';
+import '../library/item_detail.dart';
 
 typedef AddTarget = ({ItemType? type, String category});
 
@@ -155,11 +156,11 @@ class _AddDocumentScreenState extends State<AddDocumentScreen> {
       body: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
           child: Column(
             children: [
               TopBar(title: t(context, widget.scan ? 'scanTitle' : 'uploadT')),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
               Expanded(
                 child: _busy
                     ? Center(child: _reading())
@@ -174,60 +175,56 @@ class _AddDocumentScreenState extends State<AddDocumentScreen> {
     );
   }
 
-  Widget _choices() => Column(
-    children: [
-      Expanded(
-        child: Center(
-          child: SingleChildScrollView(
-            child: Column(
+  Widget _choices() => StateRefresher(
+    builder: (context, state) {
+      final recent = state.recentItems
+          .where((item) => item.type != ItemType.note)
+          .take(5);
+      return ListView(
+        padding: EdgeInsets.only(bottom: bottomInset(context)),
+        children: [
+          Text(t(context, 'addHint'), style: AppText.body),
+          const SizedBox(height: 18),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 10,
               children: [
-                HeroOrb(
-                  icon: widget.scan
-                      ? Symbols.document_scanner_rounded
-                      : Symbols.upload_file_rounded,
-                  size: 148,
+                Expanded(
+                  child: ActionTile(
+                    icon: Symbols.document_scanner_rounded,
+                    label: t(context, 'scan'),
+                    solid: widget.scan,
+                    onTap: () => _read(_pages),
+                  ),
                 ),
-                const SizedBox(height: 26),
-                Text(
-                  t(context, widget.scan ? 'scanPhotoDoc' : 'importToLibrary'),
-                  style: AppText.pageTitle,
-                  textAlign: TextAlign.center,
+                Expanded(
+                  child: ActionTile(
+                    icon: Symbols.picture_as_pdf_rounded,
+                    label: t(context, 'choosePdf'),
+                    solid: !widget.scan,
+                    onTap: () => _read(_pdf),
+                  ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  t(context, 'addHint'),
-                  textAlign: TextAlign.center,
-                  style: AppText.body,
+                Expanded(
+                  child: ActionTile(
+                    icon: Symbols.photo_library_rounded,
+                    label: t(context, 'chooseFromGallery'),
+                    onTap: () => _read(() => _photo(ImageSource.gallery)),
+                  ),
                 ),
               ],
             ),
           ),
-        ),
-      ),
-      if (widget.scan || widget.target != null) ...[
-        PrimaryButton(
-          label: t(context, 'scanPhotoDoc'),
-          icon: Symbols.document_scanner_rounded,
-          onTap: () => _read(_pages),
-        ),
-        const SizedBox(height: 12),
-      ],
-      if (!widget.scan) ...[
-        PrimaryButton(
-          label: t(context, 'choosePdf'),
-          icon: Symbols.picture_as_pdf_rounded,
-          solid: widget.target == null,
-          onTap: () => _read(_pdf),
-        ),
-        const SizedBox(height: 12),
-      ],
-      PrimaryButton(
-        label: t(context, 'chooseFromGallery'),
-        icon: Symbols.photo_library_rounded,
-        solid: false,
-        onTap: () => _read(() => _photo(ImageSource.gallery)),
-      ),
-    ],
+          if (recent.isNotEmpty) SectionHeader(t(context, 'recentActivity')),
+          for (final item in recent)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: ItemTile(item: item, onTap: () => openItem(context, item)),
+            ),
+        ],
+      );
+    },
   );
 
   Widget _reading() => Column(
@@ -262,6 +259,7 @@ class _AddDocumentScreenState extends State<AddDocumentScreen> {
     final analysis = document.analysis;
     final text = analysis.extractedText;
     return ListView(
+      padding: EdgeInsets.only(bottom: bottomInset(context)),
       children: [
         AppCard(
           child: Column(

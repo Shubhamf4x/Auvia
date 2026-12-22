@@ -82,9 +82,9 @@ void main() {
       ('Dark', 'dark'),
       ('Aurora', 'aurora'),
       ('Midnight', 'midnight'),
-      ('Neon Purple', 'neon'),
+      ('Neon purple', 'neon'),
       ('Emerald', 'emerald'),
-      ('Electric Blue', 'electric'),
+      ('Electric blue', 'electric'),
       ('Light', 'light'),
     ]) {
       await tester.ensureVisible(find.text(name));

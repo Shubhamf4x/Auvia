@@ -87,6 +87,9 @@ class _DetailBodyState extends State<_DetailBody> {
     } on AiException catch (error) {
       if (!mounted) return;
       result = aiErrorText(context, error.reason);
+      if (error.reason == AiFailure.plan) {
+        Navigator.pushNamed(context, '/plans');
+      }
     }
     if (!mounted) return;
     setState(() {

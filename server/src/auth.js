@@ -61,6 +61,10 @@ export async function signedInUser(header, project) {
     new TextEncoder().encode(`${head}.${body}`),
   );
   return valid
-    ? { id: claims.sub, verified: claims.email_verified === true }
+    ? {
+        id: claims.sub,
+        email: String(claims.email),
+        verified: claims.email_verified === true,
+      }
     : null;
 }

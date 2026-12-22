@@ -122,6 +122,7 @@ void main() {
         await reason((_) => http.Response('', 403)),
         AiFailure.unconfirmed,
       );
+      expect(await reason((_) => http.Response('', 402)), AiFailure.plan);
       expect(await reason((_) => http.Response('', 429)), AiFailure.busy);
       expect(await reason((_) => http.Response('', 503)), AiFailure.failed);
       expect(await reason((_) => http.Response('', 200)), AiFailure.failed);

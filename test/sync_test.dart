@@ -33,6 +33,7 @@ class _Server {
   Map<String, dynamic>? key;
   int rev = 0;
   int? refuse;
+  bool readOnly = false;
   int room = 1000;
   final records = <String, (int, String?)>{};
   final files = <String, Uint8List>{};
@@ -42,6 +43,7 @@ class _Server {
 
   Future<http.Response> handle(http.Request request) async {
     if (refuse != null) return _json({}, refuse!);
+    if (readOnly && request.method != 'GET') return _json({}, 402);
     final [_, ...path] = request.url.pathSegments;
     if (path.isEmpty) {
       if (request.method == 'DELETE') {
@@ -142,6 +144,23 @@ void main() {
         amount: 12.5,
         createdAt: DateTime(2026, 12),
       );
+
+  test('a backup can be restored after the plan has ended', () async {
+    final old = await phone('old');
+    final photo = File('${old.folder.path}/photo.jpg');
+    await photo.writeAsBytes([1, 2, 3]);
+    old.state.addItem(item('one', image: photo.path));
+    await old.sync.turnOn('password');
+    expect(old.sync.failure, isNull);
+
+    final fresh = await phone('fresh');
+    fresh.state.addItem(item('two'));
+    server.readOnly = true;
+    await fresh.sync.turnOn('password');
+    expect(fresh.sync.failure, VaultFailure.plan);
+    expect(fresh.state.items.map((item) => item.id), contains('one'));
+    expect(File('${fresh.folder.path}/photo.jpg').existsSync(), isTrue);
+  });
 
   test('locks the key with the password', () async {
     final key = VaultKey.create();

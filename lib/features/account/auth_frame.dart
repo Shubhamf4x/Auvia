@@ -1,65 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/scope.dart';
 import '../../services/auth_service.dart';
+import '../../widgets/brand_star.dart';
 import '../../widgets/common.dart';
-import 'night_sky.dart';
-
-const _sheetShape = BorderRadius.vertical(top: Radius.circular(32));
-
-class AuthSheet extends StatelessWidget {
-  final Widget child;
-  const AuthSheet({super.key, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: _sheetShape,
-      ),
-      child: Align(
-        alignment: Alignment.topCenter,
-        heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: child,
-        ),
-      ),
-    );
-  }
-}
-
-class AuthBackdrop extends StatelessWidget {
-  final Widget child;
-  const AuthBackdrop({super.key, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        systemNavigationBarColor: AppColors.surface,
-        systemNavigationBarIconBrightness: AppColors.isLight
-            ? Brightness.dark
-            : Brightness.light,
-      ),
-      child: Stack(
-        children: [
-          const Positioned.fill(child: NightSky()),
-          Scaffold(backgroundColor: Colors.transparent, body: child),
-        ],
-      ),
-    );
-  }
-}
+import '../../widgets/orb.dart';
 
 class Wordmark extends StatelessWidget {
   final double size;
@@ -70,21 +17,9 @@ class Wordmark extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(
-          Symbols.auto_awesome_rounded,
-          fill: 1,
-          color: Colors.white,
-          size: size,
-        ),
+        BrandStar(size: size),
         SizedBox(width: size * 0.35),
-        Text(
-          'Auvia',
-          style: AppText.pageTitle.copyWith(
-            color: Colors.white,
-            fontSize: size,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+        Text('Auvia', style: AppText.pageTitle.copyWith(fontSize: size)),
       ],
     );
   }
@@ -105,52 +40,45 @@ class AuthPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final height = MediaQuery.sizeOf(context).height;
-
-    return AuthBackdrop(
-      child: SafeArea(
+    return GlowScaffold(
+      placement: GlowPlacement.top,
+      body: SafeArea(
         bottom: false,
-        child: Column(
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOut,
-              height: typing ? 56 : (height * 0.16).clamp(72.0, 150.0),
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              alignment: AlignmentDirectional.centerStart,
-              child: const Wordmark(),
-            ),
-            Expanded(
-              child: AuthSheet(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    20,
-                    14,
-                    20,
-                    bottomInset(context),
-                  ),
-                  child: AutofillGroup(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (Navigator.canPop(context)) TopBar(title: title),
-                        const SizedBox(height: 18),
-                        Text(
-                          heading,
-                          style: AppText.pageTitle.copyWith(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-                        ...children,
-                      ],
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(20, 8, 20, bottomInset(context)),
+              child: AutofillGroup(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (Navigator.canPop(context)) TopBar(title: title),
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOut,
+                      child: typing
+                          ? const SizedBox(height: 14)
+                          : const Padding(
+                              padding: EdgeInsets.only(top: 22, bottom: 14),
+                              child: Center(
+                                child: Orb(size: 96, grounded: true),
+                              ),
+                            ),
                     ),
-                  ),
+                    Text(
+                      heading,
+                      style: AppText.pageTitle,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 22),
+                    ...children,
+                  ],
                 ),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -210,7 +138,6 @@ class AuthField extends StatelessWidget {
                   : TextInputAction.done,
               onSubmitted: onDone == null ? null : (_) => onDone!(),
               decoration: InputDecoration(
-                fillColor: AppColors.surfaceAlt,
                 hintText: hint,
                 helperText: helper,
                 helperStyle: AppText.caption,

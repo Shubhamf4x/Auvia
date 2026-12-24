@@ -117,11 +117,11 @@ class _TasksScreenState extends State<TasksScreen> {
               ],
               if (upcoming.isNotEmpty) ...[
                 SectionHeader(t(context, 'upcoming'), count: upcoming.length),
-                ..._tiles(context, state, upcoming, feature: today.isEmpty),
+                ..._tiles(context, state, upcoming),
               ],
               if (done.isNotEmpty) ...[
                 SectionHeader(t(context, 'completed'), count: done.length),
-                ..._tiles(context, state, done, feature: false),
+                ..._tiles(context, state, done),
               ],
             ],
           ],
@@ -187,7 +187,7 @@ class _TasksScreenState extends State<TasksScreen> {
                   ],
                 ),
                 maxLines: 1,
-                style: AppText.pageTitle.copyWith(fontSize: 25),
+                style: AppText.pageTitle.copyWith(fontSize: 22),
               ),
             ),
           ),
@@ -200,36 +200,29 @@ class _TasksScreenState extends State<TasksScreen> {
     );
   }
 
-  List<Widget> _tiles(
-    BuildContext context,
-    AppState state,
-    List<Task> tasks, {
-    bool feature = true,
-  }) => [
-    for (var i = 0; i < tasks.length; i++)
-      Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: _TaskCard(
-          key: ValueKey(tasks[i].id),
-          task: tasks[i],
-          featured: feature && i == 0,
-          onToggle: () => state.toggleTask(tasks[i]),
-          onDelete: () => state.deleteTask(tasks[i].id),
-        ),
-      ),
-  ];
+  List<Widget> _tiles(BuildContext context, AppState state, List<Task> tasks) =>
+      [
+        for (final task in tasks)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _TaskCard(
+              key: ValueKey(task.id),
+              task: task,
+              onToggle: () => state.toggleTask(task),
+              onDelete: () => state.deleteTask(task.id),
+            ),
+          ),
+      ];
 }
 
 class _TaskCard extends StatelessWidget {
   final Task task;
-  final bool featured;
   final VoidCallback onToggle;
   final VoidCallback onDelete;
 
   const _TaskCard({
     super.key,
     required this.task,
-    required this.featured,
     required this.onToggle,
     required this.onDelete,
   });
@@ -249,11 +242,8 @@ class _TaskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = featured ? Colors.white : AppColors.textPrimary;
-    final muted = featured
-        ? Colors.white.withValues(alpha: 0.82)
-        : AppColors.textSecondary;
-    final high = task.priority == TaskPriority.high;
+    final open = !task.done;
+    final high = open && task.priority == TaskPriority.high;
 
     final check = Semantics(
       container: true,
@@ -274,8 +264,12 @@ class _TaskCard extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: task.done ? AppColors.pill : Colors.transparent,
                 border: Border.all(
-                  color: task.done ? AppColors.pill : muted,
-                  width: 1.5,
+                  color: task.done
+                      ? AppColors.pill
+                      : high
+                      ? AppColors.warning
+                      : AppColors.border,
+                  width: 2,
                 ),
               ),
               child: task.done
@@ -295,102 +289,53 @@ class _TaskCard extends StatelessWidget {
     final delete = IconButton(
       onPressed: onDelete,
       tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
-      icon: Icon(Symbols.close_rounded, size: 20, color: muted),
+      icon: Icon(Symbols.close_rounded, size: 19, color: AppColors.textFaint),
     );
 
-    if (task.done) {
-      return AppCard(
-        padding: const EdgeInsets.fromLTRB(8, 5, 4, 5),
-        child: Row(
-          children: [
-            check,
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                task.title,
-                style: AppText.cardTitle.copyWith(
-                  color: AppColors.textSecondary,
-                  decoration: TextDecoration.lineThrough,
-                  decorationColor: AppColors.textSecondary,
-                ),
-              ),
-            ),
-            delete,
-          ],
-        ),
-      );
-    }
-
     return AppCard(
-      featured: featured,
-      padding: const EdgeInsets.fromLTRB(14, 12, 6, 8),
-      child: Column(
+      padding: const EdgeInsets.fromLTRB(8, 8, 4, 8),
+      child: Row(
         children: [
-          Row(
-            children: [
-              if (featured)
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    high ? Symbols.priority_high_rounded : Symbols.bolt_rounded,
-                    size: 23,
-                    color: const Color(0xFF17141A),
-                  ),
-                )
-              else
-                IconDisc(
-                  icon: high
-                      ? Symbols.priority_high_rounded
-                      : Symbols.task_alt_rounded,
-                  color: high ? AppColors.warning : null,
-                  size: 48,
+          check,
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  task.title,
+                  style: open
+                      ? AppText.cardTitle
+                      : AppText.cardTitle.copyWith(
+                          color: AppColors.textFaint,
+                          decoration: TextDecoration.lineThrough,
+                          decorationColor: AppColors.textFaint,
+                        ),
                 ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      task.title,
-                      style: AppText.cardTitle.copyWith(color: fg),
+                if (open) ...[
+                  const SizedBox(height: 3),
+                  Text.rich(
+                    TextSpan(
+                      text: '${_due(context)} · ',
+                      children: [
+                        TextSpan(
+                          text: _priority(context),
+                          style: high
+                              ? TextStyle(
+                                  color: AppColors.warning,
+                                  fontWeight: FontWeight.w600,
+                                )
+                              : null,
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      _priority(context),
-                      style: AppText.caption.copyWith(color: muted),
-                    ),
-                  ],
-                ),
-              ),
-              check,
-            ],
+                    style: AppText.caption,
+                  ),
+                ],
+              ],
+            ),
           ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 13,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: fg.withValues(alpha: featured ? 0.16 : 0.08),
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Text(
-                  _due(context),
-                  style: AppText.label.copyWith(color: fg),
-                ),
-              ),
-              const Spacer(),
-              delete,
-            ],
-          ),
+          delete,
         ],
       ),
     );
@@ -451,9 +396,9 @@ class _WeekRings extends StatelessWidget {
                   painter: _RingPainter(
                     progress: due.isEmpty ? 0 : done / due.length,
                     track: AppColors.textPrimary.withValues(
-                      alpha: due.isEmpty ? 0.12 : 0.26,
+                      alpha: due.isEmpty ? 0.07 : 0.18,
                     ),
-                    color: AppColors.highlight.withValues(
+                    color: AppColors.accentSoft.withValues(
                       alpha: active ? 1 : 0.6,
                     ),
                     width: active ? 5 : 4,

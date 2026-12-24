@@ -139,7 +139,12 @@ class _NotesScreenState extends State<NotesScreen> {
                                 });
                               }
                             },
-                            color: isSelected ? AppColors.accentDim : null,
+                            color: isSelected
+                                ? Color.alphaBlend(
+                                    AppColors.accentDim,
+                                    AppColors.surface,
+                                  )
+                                : null,
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [

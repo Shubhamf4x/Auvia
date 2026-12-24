@@ -14,7 +14,7 @@ class Trophy extends StatelessWidget {
     return ExcludeSemantics(
       child: CustomPaint(
         size: Size(height * 1.4, height),
-        painter: _TrophyPainter(AppColors.textPrimary),
+        painter: _TrophyPainter(AppColors.accentSoft),
       ),
     );
   }

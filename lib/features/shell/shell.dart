@@ -1,4 +1,4 @@
-import 'dart:ui';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -7,6 +7,7 @@ import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/scope.dart';
 import '../../widgets/common.dart';
+import '../../widgets/orb.dart';
 import '../ai/ai_chat.dart';
 import '../home/home.dart';
 import '../library/library.dart';
@@ -52,9 +53,10 @@ class _MainShellState extends State<MainShell> {
   }
 
   Widget _navBar(BuildContext context) {
-    const fixedWidth = 32 + 10 + 62 + 10 + 10;
+    const fixedWidth = 32 + 10 + 62 + 12;
     final itemWidth = ((MediaQuery.sizeOf(context).width - fixedWidth) / 5)
-        .clamp(36.0, 54.0);
+        .clamp(36.0, 58.0);
+    final bar = AppColors.isLight ? AppColors.surface : AppColors.surfaceAlt;
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.only(bottom: 14),
@@ -63,15 +65,17 @@ class _MainShellState extends State<MainShell> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            _Frosted(
+            SoftSurface(
+              radius: 31,
+              color: bar,
               child: Padding(
-                padding: const EdgeInsets.all(5),
+                padding: const EdgeInsets.symmetric(horizontal: 6),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     _navItem(Symbols.home_rounded, 'home', 0, itemWidth),
                     _navItem(Symbols.folder_rounded, 'library', 1, itemWidth),
-                    _navItem(Symbols.auto_awesome_rounded, 'ai', 2, itemWidth),
+                    _navItem(null, 'ai', 2, itemWidth),
                     _navItem(
                       Symbols.check_circle_rounded,
                       'tasks',
@@ -84,22 +88,12 @@ class _MainShellState extends State<MainShell> {
               ),
             ),
             const SizedBox(width: 10),
-            _Frosted(
-              child: Tooltip(
-                message: t(context, 'scan'),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: () => Navigator.pushNamed(context, '/scan'),
-                  child: SizedBox.square(
-                    dimension: 62,
-                    child: Icon(
-                      Symbols.document_scanner_rounded,
-                      color: AppColors.textPrimary,
-                      size: 25,
-                    ),
-                  ),
-                ),
-              ),
+            CircleButton(
+              icon: Symbols.document_scanner_rounded,
+              size: 62,
+              solid: true,
+              tooltip: t(context, 'scan'),
+              onTap: () => Navigator.pushNamed(context, '/scan'),
             ),
           ],
         ),
@@ -107,57 +101,52 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  Widget _navItem(IconData icon, String key, int i, double width) {
+  Widget _navItem(IconData? icon, String key, int i, double width) {
     final active = _index == i;
     return Semantics(
       button: true,
       selected: active,
       child: Tooltip(
         message: t(context, key),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
+        child: InkResponse(
+          radius: 30,
           onTap: () => setState(() => _index = i),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOut,
-            width: active ? width + 10 : width,
-            height: 52,
-            decoration: BoxDecoration(
-              color: AppColors.textPrimary.withValues(alpha: active ? 0.16 : 0),
-              borderRadius: BorderRadius.circular(26),
-            ),
-            child: Icon(
-              icon,
-              fill: active ? 1 : 0,
-              size: 25,
-              color: active ? AppColors.textPrimary : AppColors.textSecondary,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Frosted extends StatelessWidget {
-  final Widget child;
-  const _Frosted({required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    const radius = 31.0;
-    return CustomPaint(
-      foregroundPainter: GlassBorder(radius: radius, strength: 1.3),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-          child: Material(
-            color: Color.alphaBlend(
-              AppColors.card,
-              AppColors.bg.withValues(alpha: 0.55),
-            ),
-            child: child,
+          child: SizedBox(
+            width: width,
+            height: 62,
+            child: icon == null
+                ? Center(
+                    child: AnimatedScale(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutBack,
+                      scale: active ? 1.12 : 1,
+                      child: Orb(size: math.min(width, 42)),
+                    ),
+                  )
+                : Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        icon,
+                        fill: active ? 1 : 0,
+                        size: 25,
+                        color: active
+                            ? AppColors.accentSoft
+                            : AppColors.textFaint,
+                      ),
+                      const SizedBox(height: 4),
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOut,
+                        width: active ? 14 : 0,
+                        height: 3,
+                        decoration: BoxDecoration(
+                          color: AppColors.accentSoft,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ],
+                  ),
           ),
         ),
       ),

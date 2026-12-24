@@ -50,14 +50,14 @@ class _ConfirmEmailScreenState extends State<ConfirmEmailScreen>
       title: t(context, 'signUpT'),
       heading: t(context, 'checkInbox'),
       children: [
-        Text(t(context, 'openLink'), style: AppText.body),
+        Text(
+          t(context, 'openLink'),
+          style: AppText.body,
+          textAlign: TextAlign.center,
+        ),
         const SizedBox(height: 16),
-        Container(
+        AppCard(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceAlt,
-            borderRadius: BorderRadius.circular(AppRadius.field),
-          ),
           child: Row(
             children: [
               Icon(

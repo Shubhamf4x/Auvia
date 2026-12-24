@@ -21,6 +21,7 @@ class Palette {
   final Color danger;
   final List<Color> aiGrad;
   final List<Color> glow;
+  final List<Color> orb;
 
   const Palette({
     required this.label,
@@ -43,6 +44,7 @@ class Palette {
     required this.danger,
     required this.aiGrad,
     required this.glow,
+    required this.orb,
   });
 }
 
@@ -50,24 +52,30 @@ const Map<String, Palette> palettes = {
   'light': Palette(
     label: 'themeLight',
     isLight: true,
-    bg: Color(0xFFF6F7FB),
+    bg: Color(0xFFF6F6FA),
     surface: Color(0xFFFFFFFF),
-    surfaceAlt: Color(0xFFF1F3FA),
-    surfaceHigh: Color(0xFFE7EAF5),
-    border: Color(0xFFDFE3EF),
-    borderSoft: Color(0xFFE9ECF4),
-    accent: Color(0xFF7C5CFC),
-    accentDeep: Color(0xFF5B34E8),
-    accentSoft: Color(0xFF6D4DF2),
-    accentDim: Color(0x1A7C5CFC),
-    textPrimary: Color(0xFF171B26),
-    textSecondary: Color(0xFF434C5F),
-    textFaint: Color(0xFF596278),
+    surfaceAlt: Color(0xFFF1F1F7),
+    surfaceHigh: Color(0xFFE8E8F1),
+    border: Color(0xFFE2E2EC),
+    borderSoft: Color(0xFFECECF3),
+    accent: Color(0xFF6F63E8),
+    accentDeep: Color(0xFF5D51D6),
+    accentSoft: Color(0xFF5D51D6),
+    accentDim: Color(0x146F63E8),
+    textPrimary: Color(0xFF1E1D28),
+    textSecondary: Color(0xFF5C5B6B),
+    textFaint: Color(0xFF727182),
     success: Color(0xFF16A34A),
     warning: Color(0xFFD97706),
     danger: Color(0xFFDC2626),
-    aiGrad: [Color(0xFF8B5CF6), Color(0xFF6236E8)],
-    glow: [Color(0xFF6D4DF2), Color(0xFF7C5CFC), Color(0xFF5B34E8)],
+    aiGrad: [Color(0xFF8A7BF4), Color(0xFF5D51D6)],
+    glow: [Color(0xFFFFCDB8), Color(0xFFC9C2FF), Color(0xFFDAD6FF)],
+    orb: [
+      Color(0xFFFFB3DC),
+      Color(0xFF9A7BF7),
+      Color(0xFF5560E4),
+      Color(0xFFFFB184),
+    ],
   ),
   'dark': Palette(
     label: 'themeDark',
@@ -90,6 +98,12 @@ const Map<String, Palette> palettes = {
     danger: Color(0xFFF87171),
     aiGrad: [Color(0xFF6D3BF5), Color(0xFF4C2BC4)],
     glow: [Color(0xFF9F7BFF), Color(0xFF7C5CFC), Color(0xFF5B34E8)],
+    orb: [
+      Color(0xFFF7A8D8),
+      Color(0xFF8F6BF2),
+      Color(0xFF4B55DD),
+      Color(0xFFFFB08A),
+    ],
   ),
   'aurora': Palette(
     label: 'themeAurora',
@@ -112,6 +126,12 @@ const Map<String, Palette> palettes = {
     danger: Color(0xFFFF8D8D),
     aiGrad: [Color(0xFF47235A), Color(0xFF84407F), Color(0xFFAA5788)],
     glow: [Color(0xFFDC93B7), Color(0xFF9A4591), Color(0xFFC8753F)],
+    orb: [
+      Color(0xFFF6B7E4),
+      Color(0xFFB659B0),
+      Color(0xFF6B3292),
+      Color(0xFFF0935F),
+    ],
   ),
   'midnight': Palette(
     label: 'themeMidnight',
@@ -134,6 +154,12 @@ const Map<String, Palette> palettes = {
     danger: Color(0xFFF87171),
     aiGrad: [Color(0xFF7C3AED), Color(0xFF4C1D95)],
     glow: [Color(0xFF6D28D9), Color(0xFF4C1D95), Color(0xFF3730A3)],
+    orb: [
+      Color(0xFFB9A4FF),
+      Color(0xFF7A4DF0),
+      Color(0xFF3A2FB0),
+      Color(0xFF5FA8FF),
+    ],
   ),
   'neon': Palette(
     label: 'themeNeon',
@@ -156,6 +182,12 @@ const Map<String, Palette> palettes = {
     danger: Color(0xFFFB7185),
     aiGrad: [Color(0xFFD946EF), Color(0xFF7C3AED)],
     glow: [Color(0xFFE879F9), Color(0xFFA21CAF), Color(0xFF6D28D9)],
+    orb: [
+      Color(0xFFFF9AF5),
+      Color(0xFFD946EF),
+      Color(0xFF6D28D9),
+      Color(0xFFFF6FA5),
+    ],
   ),
   'emerald': Palette(
     label: 'themeEmerald',
@@ -178,6 +210,12 @@ const Map<String, Palette> palettes = {
     danger: Color(0xFFF87171),
     aiGrad: [Color(0xFF10B981), Color(0xFF065F46)],
     glow: [Color(0xFF34D399), Color(0xFF059669), Color(0xFF0F766E)],
+    orb: [
+      Color(0xFFA7F3D0),
+      Color(0xFF10B981),
+      Color(0xFF0B6E62),
+      Color(0xFFD9F27A),
+    ],
   ),
   'electric': Palette(
     label: 'themeElectric',
@@ -200,6 +238,12 @@ const Map<String, Palette> palettes = {
     danger: Color(0xFFF87171),
     aiGrad: [Color(0xFF3B82F6), Color(0xFF1E40AF)],
     glow: [Color(0xFF60A5FA), Color(0xFF2563EB), Color(0xFF0891B2)],
+    orb: [
+      Color(0xFFA5D8FF),
+      Color(0xFF3B82F6),
+      Color(0xFF1D3FC4),
+      Color(0xFF5EEAD4),
+    ],
   ),
 };
 
@@ -233,17 +277,23 @@ class AppColors {
   static Color get warning => _p.warning;
   static Color get danger => _p.danger;
 
-  static Color get card =>
-      isLight ? const Color(0xB3FFFFFF) : const Color(0x12FFFFFF);
+  static Color get card => isLight ? _p.surface : const Color(0x12FFFFFF);
+  static Color get hairline =>
+      isLight ? const Color(0x0A1E1D28) : const Color(0x14FFFFFF);
+  static List<BoxShadow> get shadow => isLight
+      ? const [
+          BoxShadow(
+            color: Color(0x0F3A3570),
+            blurRadius: 20,
+            offset: Offset(0, 6),
+          ),
+        ]
+      : const [];
 
-  static Color get pill => isLight ? _p.textPrimary : Colors.white;
-  static Color get onPill => isLight ? Colors.white : const Color(0xFF17141A);
+  static Color get pill => _p.accentDeep;
+  static Color get onPill => Colors.white;
 
-  static Color get highlight => isLight ? _p.accent : const Color(0xFFEFF274);
-
-  static List<Color> get glow => _p.glow;
-
-  static Color get aiGradStart => _p.aiGrad.first;
+  static List<Color> get orb => _p.orb;
 
   static LinearGradient get aiGradient => LinearGradient(
         begin: Alignment.topLeft,
@@ -253,8 +303,8 @@ class AppColors {
 }
 
 class AppRadius {
-  static const card = 28.0;
-  static const field = 24.0;
+  static const card = 24.0;
+  static const field = 20.0;
   static const button = 28.0;
 }
 
@@ -284,31 +334,31 @@ abstract class AppText {
       );
 
   static TextStyle get display =>
-      _style(32, FontWeight.w500, AppColors.textPrimary, -0.045, 1.12);
+      _style(32, FontWeight.w600, AppColors.textPrimary, -0.03, 1.18);
 
   static TextStyle get pageTitle =>
-      _style(28, FontWeight.w500, AppColors.textPrimary, -0.045, 1.18);
+      _style(26, FontWeight.w600, AppColors.textPrimary, -0.028, 1.22);
 
   static TextStyle get sectionHeading =>
-      _style(18, FontWeight.w500, AppColors.textPrimary, -0.04);
+      _style(17.5, FontWeight.w600, AppColors.textPrimary, -0.022);
 
   static TextStyle get cardTitle =>
-      _style(15.5, FontWeight.w500, AppColors.textPrimary, -0.035);
+      _style(15, FontWeight.w600, AppColors.textPrimary, -0.015);
 
   static TextStyle get body =>
-      _style(14, FontWeight.w400, AppColors.textSecondary, -0.025, 1.45);
+      _style(14, FontWeight.w400, AppColors.textSecondary, -0.008, 1.5);
 
   static TextStyle get bodyStrong =>
-      _style(14.5, FontWeight.w500, AppColors.textPrimary, -0.03, 1.4);
+      _style(14.5, FontWeight.w500, AppColors.textPrimary, -0.01, 1.4);
 
   static TextStyle get caption =>
-      _style(12.5, FontWeight.w400, AppColors.textSecondary, -0.02);
+      _style(12.5, FontWeight.w400, AppColors.textSecondary, -0.005);
 
   static TextStyle get label =>
-      _style(13, FontWeight.w500, AppColors.textSecondary, -0.025);
+      _style(13, FontWeight.w500, AppColors.textSecondary, -0.008);
 
   static TextStyle get button =>
-      _style(15.5, FontWeight.w600, AppColors.onPill, -0.03);
+      _style(15.5, FontWeight.w600, AppColors.onPill, -0.012);
 }
 
 class AppTheme {
@@ -354,7 +404,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.field),
-          borderSide: BorderSide(color: AppColors.textSecondary, width: 1.2),
+          borderSide: BorderSide(color: AppColors.accent, width: 1.4),
         ),
       ),
       dividerTheme: DividerThemeData(
@@ -371,13 +421,13 @@ class AppTheme {
         ),
       ),
       textSelectionTheme: TextSelectionThemeData(
-        cursorColor: AppColors.textPrimary,
+        cursorColor: AppColors.accentSoft,
         selectionColor: AppColors.accentDim,
         selectionHandleColor: AppColors.accent,
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.textPrimary,
+          foregroundColor: AppColors.accentSoft,
           textStyle: AppText.bodyStrong,
           shape: const StadiumBorder(),
         ),
@@ -391,11 +441,12 @@ class AppTheme {
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: AppColors.surface,
-        modalBackgroundColor: AppColors.surface,
+        backgroundColor: AppColors.isLight ? AppColors.bg : AppColors.surface,
+        modalBackgroundColor:
+            AppColors.isLight ? AppColors.bg : AppColors.surface,
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
         ),
       ),
       popupMenuTheme: PopupMenuThemeData(
@@ -422,14 +473,14 @@ class AppTheme {
         trackColor: WidgetStateProperty.resolveWith((s) =>
             s.contains(WidgetState.selected)
                 ? AppColors.pill
-                : AppColors.card),
+                : AppColors.surfaceHigh),
         trackOutlineColor: WidgetStateProperty.resolveWith((s) =>
             s.contains(WidgetState.selected)
                 ? Colors.transparent
                 : AppColors.border),
       ),
       progressIndicatorTheme:
-          ProgressIndicatorThemeData(color: AppColors.textPrimary),
+          ProgressIndicatorThemeData(color: AppColors.accentSoft),
       datePickerTheme: DatePickerThemeData(
         backgroundColor: AppColors.surface,
         headerForegroundColor: AppColors.textPrimary,

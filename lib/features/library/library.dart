@@ -199,7 +199,7 @@ class _Categories extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: 90 + MediaQuery.textScalerOf(context).scale(44),
+    height: 82 + MediaQuery.textScalerOf(context).scale(24),
     child: ListView(
       clipBehavior: Clip.none,
       scrollDirection: Axis.horizontal,
@@ -237,8 +237,8 @@ class _Categories extends StatelessWidget {
               () => state.removeCustomCategory(name),
             ),
           ),
-        SizedBox(
-          width: 128,
+        ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 128),
           child: AppCard(
             padding: const EdgeInsets.all(14),
             onTap: () => _addCategory(context),
@@ -246,13 +246,8 @@ class _Categories extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const IconDisc(icon: Symbols.add_rounded, size: 44),
-                const Spacer(),
-                Text(
-                  t(context, 'newCategory'),
-                  style: AppText.cardTitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                const SizedBox(height: 10),
+                Text(t(context, 'newCategory'), style: AppText.cardTitle),
               ],
             ),
           ),
@@ -381,18 +376,30 @@ class _CategoryCard extends StatelessWidget {
           Row(
             children: [
               LayeredIcon(icon: icon, color: color),
-              const Spacer(),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    '${files.length}',
+                    style: AppText.cardTitle.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
               _Previews(files: files),
             ],
           ),
-          const Spacer(),
+          const SizedBox(height: 10),
           Text(
             label,
             style: AppText.cardTitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          Text('${files.length}', style: AppText.caption),
         ],
       ),
     ),
@@ -406,20 +413,21 @@ class _Previews extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final images = files.map((file) => file.imagePath).nonNulls.take(2).indexed;
+    if (images.isEmpty) return const SizedBox.shrink();
     return SizedBox(
-      width: 46,
-      height: 32,
+      width: 38,
+      height: 28,
       child: Stack(
         children: [
           for (final (index, path) in images.toList().reversed)
             PositionedDirectional(
-              end: index * 14,
+              end: index * 10,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(10),
                 child: Image.file(
                   File(path),
-                  width: 32,
-                  height: 32,
+                  width: 28,
+                  height: 28,
                   cacheWidth: 120,
                   fit: BoxFit.cover,
                   errorBuilder: (_, _, _) => const SizedBox.shrink(),

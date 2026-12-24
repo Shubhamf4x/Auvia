@@ -30,7 +30,7 @@ import 'features/tasks/task_new.dart';
 import 'features/tasks/tasks.dart';
 import 'services/phone_link.dart';
 import 'widgets/common.dart';
-import 'widgets/launch_title.dart';
+import 'widgets/launch_logo.dart';
 
 class AppRoot extends StatefulWidget {
   final AppState state;
@@ -283,7 +283,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
       placement: GlowPlacement.top,
       body: Center(
         child: !openFailed && !unreachable
-            ? LaunchTitle(onDone: _endIntro)
+            ? LaunchLogo(onDone: _endIntro)
             : Builder(
                 builder: (context) => Padding(
                   padding: const EdgeInsets.all(32),

@@ -56,6 +56,11 @@ async function paidPlan(env, user) {
   if (!justEnded && Date.now() - record.checked < HOUR) {
     return isLive(record) ? view(record) : null;
   }
+  const owner = await slot(env, ownerOf(record.token));
+  if (owner !== null && owner !== user.id) {
+    await slot(env, paidBy(user.id), { value: null });
+    return null;
+  }
   let found;
   try {
     found = await findPurchase(env.PLAY_KEY, record.product, record.token);
@@ -130,7 +135,9 @@ export async function claimPurchase(env, user, body) {
 
 export async function forgetPlan(env, user) {
   const record = await slot(env, paidBy(user.id));
-  if (record) await slot(env, ownerOf(record.token), { value: RELEASED });
+  if (record && (await slot(env, ownerOf(record.token))) === user.id) {
+    await slot(env, ownerOf(record.token), { value: RELEASED });
+  }
   await slot(env, paidBy(user.id), { value: null });
   return Response.json({});
 }

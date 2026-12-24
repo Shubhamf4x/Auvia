@@ -29,6 +29,7 @@ object Agenda {
     private const val SLACK = 60_000L
     private const val TASK_STAYS = 60_000L
     private const val NEVER = Long.MAX_VALUE
+    private const val MAX_ALARMS = 200
 
     private const val NAME = "agenda"
 
@@ -148,10 +149,10 @@ object Agenda {
 
     private fun plan(context: Context, agenda: JSONObject, reminders: List<JSONObject>) {
         write(context, agenda.put("reminders", JSONArray(reminders)))
-        for (reminder in reminders) {
+        for ((index, reminder) in reminders.sortedBy { it.getLong("ring") }.withIndex()) {
             val id = reminder.getString("id")
             val ring = reminder.getLong("ring")
-            if (ring == NEVER) alarms(context).cancel(alarm(context, id))
+            if (ring == NEVER || index >= MAX_ALARMS) alarms(context).cancel(alarm(context, id))
             else schedule(context, id, ring)
         }
     }

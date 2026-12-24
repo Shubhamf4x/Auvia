@@ -34,7 +34,7 @@ class FileViewer extends StatelessWidget {
                     )
                   : InteractiveViewer(
                       maxScale: 6,
-                      child: Center(child: Image.file(file)),
+                      child: Center(child: Image.file(file, cacheWidth: 2400)),
                     ),
             ),
           ],

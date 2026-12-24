@@ -19,6 +19,7 @@ class SyncService extends ChangeNotifier {
   static const _partSize = 1000000;
   static const _batchBytes = 700000;
   static const _maxFileBytes = 40000000;
+  static const _eraseAttempts = 3;
 
   final AppState _state;
   final VaultApi _api;
@@ -174,10 +175,13 @@ class SyncService extends ChangeNotifier {
 
   Future<void> eraseWith(String token) async {
     _key = null;
-    try {
-      await _api.erase(token: token);
-    } on VaultException catch (error) {
-      debugPrint('Backup was not deleted: ${error.reason}');
+    for (var attempt = 1; attempt <= _eraseAttempts; attempt++) {
+      try {
+        return await _api.erase(token: token);
+      } on VaultException catch (error) {
+        debugPrint('Backup was not deleted: ${error.reason}');
+        await Future<void>.delayed(Duration(seconds: attempt));
+      }
     }
   }
 
@@ -230,6 +234,10 @@ class SyncService extends ChangeNotifier {
 
   static String _hash(Map<String, dynamic> record) =>
       base64.encode(sha256.convert(utf8.encode(jsonEncode(record))).bytes);
+
+  static Map<String, String> _hashes(
+    Map<String, Map<String, dynamic>> records,
+  ) => records.map((id, record) => MapEntry(id, _hash(record)));
 
   Future<void> _pull(VaultKey key) async {
     final local = _state.exportRecords();
@@ -331,10 +339,10 @@ class SyncService extends ChangeNotifier {
       await _save();
     }
 
+    final current = await _while(key, compute(_hashes, local));
     final changed = {
-      for (final MapEntry(key: id, value: record) in local.entries)
-        if (_hash(record) case final hash when hash != _seen[id])
-          id: (record, hash),
+      for (final MapEntry(key: id, value: hash) in current.entries)
+        if (hash != _seen[id]) id: (local[id]!, hash),
     };
     var batch = <VaultRecord>[];
     var hashes = <String, String>{};

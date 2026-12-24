@@ -20,7 +20,6 @@ void main() {
     Map<String, Object> saved = const {},
   ]) async {
     SharedPreferences.setMockInitialValues({
-      'alu_migrated_v2': true,
       'alu_notif_asked': true,
       'alu_name': 'Sam',
       'alu_items': jsonEncode([

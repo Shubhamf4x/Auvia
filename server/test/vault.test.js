@@ -69,6 +69,15 @@ test('returns only what changed, page by page', async () => {
   assert.deepEqual([rest.records.length, rest.more], [100, false]);
 });
 
+test('removing records that were never stored takes no space', async () => {
+  const send = open();
+  await send('PUT', '/key', KEY);
+  const records = [{ id: 'item:1', data: null }];
+  assert.equal((await send('POST', '/records', { records })).status, 200);
+  const page = await json(await send('GET', '/changes?since=0'));
+  assert.deepEqual([page.records, page.rev], [[], 0]);
+});
+
 test('stores files in parts and counts the space', async () => {
   const send = open(1000);
   await send('PUT', '/key', KEY);

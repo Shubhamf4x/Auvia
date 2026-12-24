@@ -10,16 +10,25 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.text.format.DateFormat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Calendar
+import java.util.Date
 
 object Agenda {
     const val FIRE = "com.auvia.app.REMINDER"
+    const val SNOOZE = "com.auvia.app.SNOOZE"
+    const val DONE = "com.auvia.app.DONE"
     private const val CHANNEL = "reminders"
-    private const val EARLY = 60_000L
+    private const val QUIET_CHANNEL = "reminders_quiet"
+    private const val TASK_CHANNEL = "tasks"
+    private const val EARLY = 5 * 60_000L
+    private const val SLACK = 60_000L
+    private const val TASK_STAYS = 60_000L
+    private const val NEVER = Long.MAX_VALUE
 
     private const val NAME = "agenda"
 
@@ -48,18 +57,29 @@ object Agenda {
 
     @Synchronized
     fun save(context: Context, text: String) {
-        val old = reminders(read(context))
+        val now = System.currentTimeMillis()
+        val old = reminders(read(context)).associateBy { it.getString("id") }
         val agenda = JSONObject(text)
         val fresh = reminders(agenda)
-        val now = System.currentTimeMillis()
-        val kept = fresh.map { it.getString("id") }.toSet()
-        for (reminder in old) {
-            alarms(context).cancel(alarm(context, reminder.getString("id")))
-            if (reminder.getString("id") in kept && reminder.getLong("next") <= now) {
-                notify(context, agenda, reminder)
-            }
+        for (id in old.keys - fresh.map { it.getString("id") }.toSet()) {
+            alarms(context).cancel(alarm(context, id))
+            NotificationManagerCompat.from(context).cancel(id, 0)
         }
-        plan(context, agenda, fresh, now)
+        for (reminder in fresh) {
+            val before = old[reminder.getString("id")]
+            val same = before != null &&
+                before.getLong("at") == reminder.getLong("at") &&
+                before.getString("repeat") == reminder.getString("repeat")
+            if (same) {
+                for (key in listOf("next", "ring", "quiet", "snoozed")) {
+                    if (before!!.has(key)) reminder.put(key, before.get(key))
+                }
+            } else if (before != null) {
+                NotificationManagerCompat.from(context).cancel(reminder.getString("id"), 0)
+            }
+            if (!reminder.has("ring")) aim(reminder, now)
+        }
+        ringDue(context, agenda, fresh, now)
         AuviaWidget.refresh(context)
     }
 
@@ -69,29 +89,71 @@ object Agenda {
         val now = System.currentTimeMillis()
         val reminders = reminders(agenda)
         for (reminder in reminders) {
-            val early = if (reminder.getString("id") == id) EARLY else 0
-            if (reminder.getLong("next") <= now + early) {
-                notify(context, agenda, reminder)
-                reminder.put("next", nextTime(reminder, now + early) ?: Long.MAX_VALUE)
-            }
+            if (!reminder.has("ring")) aim(reminder, now)
         }
-        val left = reminders.filter { it.getLong("next") != Long.MAX_VALUE }
-        plan(context, agenda, left, null)
+        ringDue(context, agenda, reminders, now, id)
     }
 
-    private fun plan(
+    @Synchronized
+    fun snooze(context: Context, id: String) = answer(context, id) { reminder, now ->
+        reminder.put("ring", now + EARLY).put("quiet", true).put("snoozed", true)
+    }
+
+    @Synchronized
+    fun finish(context: Context, id: String) = answer(context, id) { reminder, now ->
+        aim(reminder, maxOf(now, reminder.getLong("next")))
+    }
+
+    private fun answer(context: Context, id: String, change: (JSONObject, Long) -> Unit) {
+        NotificationManagerCompat.from(context).cancel(id, 0)
+        val agenda = read(context)
+        val reminders = reminders(agenda)
+        val reminder = reminders.find { it.getString("id") == id } ?: return
+        change(reminder, System.currentTimeMillis())
+        plan(context, agenda, reminders)
+    }
+
+    private fun aim(reminder: JSONObject, after: Long) {
+        val next = nextTime(reminder, after) ?: NEVER
+        val early = next - EARLY
+        reminder
+            .put("next", next)
+            .put("ring", if (next != NEVER && early > after) early else next)
+            .put("quiet", false)
+            .remove("snoozed")
+    }
+
+    private fun ringDue(
         context: Context,
         agenda: JSONObject,
         reminders: List<JSONObject>,
-        from: Long?,
+        now: Long,
+        id: String? = null,
     ) {
-        val planned = JSONArray()
         for (reminder in reminders) {
-            if (from != null) reminder.put("next", nextTime(reminder, from) ?: continue)
-            planned.put(reminder)
-            schedule(context, reminder.getString("id"), reminder.getLong("next"))
+            val slack = if (reminder.getString("id") == id) SLACK else 0
+            if (reminder.getLong("ring") > now + slack) continue
+            notify(context, agenda, reminder)
+            val next = reminder.getLong("next")
+            if (reminder.optBoolean("task")) {
+                reminder.put("ring", NEVER)
+            } else if (now + slack < next && !reminder.optBoolean("snoozed")) {
+                reminder.put("ring", next).put("quiet", true)
+            } else {
+                aim(reminder, maxOf(now, next))
+            }
         }
-        write(context, agenda.put("reminders", planned))
+        plan(context, agenda, reminders)
+    }
+
+    private fun plan(context: Context, agenda: JSONObject, reminders: List<JSONObject>) {
+        write(context, agenda.put("reminders", JSONArray(reminders)))
+        for (reminder in reminders) {
+            val id = reminder.getString("id")
+            val ring = reminder.getLong("ring")
+            if (ring == NEVER) alarms(context).cancel(alarm(context, id))
+            else schedule(context, id, ring)
+        }
     }
 
     private fun nextTime(reminder: JSONObject, after: Long): Long? {
@@ -121,14 +183,15 @@ object Agenda {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
             alarms(context).canScheduleExactAlarms()
 
-    private fun alarm(context: Context, id: String) = PendingIntent.getBroadcast(
-        context,
-        0,
-        Intent(context, ReminderReceiver::class.java)
-            .setAction(FIRE)
-            .setData(Uri.fromParts("reminder", id, null)),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    )
+    private fun alarm(context: Context, id: String, action: String = FIRE) =
+        PendingIntent.getBroadcast(
+            context,
+            0,
+            Intent(context, ReminderReceiver::class.java)
+                .setAction(action)
+                .setData(Uri.fromParts("reminder", id, null)),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
 
     private fun schedule(context: Context, id: String, time: Long) {
         if (isOnTime(context)) {
@@ -158,25 +221,63 @@ object Agenda {
         ) {
             return
         }
-        val name = agenda.getString("remindersName")
+        val id = reminder.getString("id")
+        val next = reminder.getLong("next")
+        val quiet = reminder.getBoolean("quiet")
+        val task = reminder.optBoolean("task")
+        val left = next + TASK_STAYS - System.currentTimeMillis()
+        if (task && left <= 0) return
+        val channel = when {
+            task -> TASK_CHANNEL
+            quiet -> QUIET_CHANNEL
+            else -> CHANNEL
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            context.getSystemService(NotificationManager::class.java)
-                .createNotificationChannel(
-                    NotificationChannel(CHANNEL, name, NotificationManager.IMPORTANCE_HIGH),
-                )
+            val name = agenda.getString("remindersName")
+            val manager = context.getSystemService(NotificationManager::class.java)
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL, name, NotificationManager.IMPORTANCE_HIGH),
+            )
+            manager.createNotificationChannel(
+                NotificationChannel(
+                    TASK_CHANNEL,
+                    agenda.optString("tasksName", name),
+                    NotificationManager.IMPORTANCE_HIGH,
+                ),
+            )
+            manager.createNotificationChannel(
+                NotificationChannel(
+                    QUIET_CHANNEL,
+                    "$name (${agenda.optString("silent")})",
+                    NotificationManager.IMPORTANCE_HIGH,
+                ).apply {
+                    setSound(null, null)
+                    enableVibration(false)
+                },
+            )
         }
         NotificationManagerCompat.from(context).notify(
-            reminder.getString("id"),
+            id,
             0,
-            NotificationCompat.Builder(context, CHANNEL)
+            NotificationCompat.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_reminder)
                 .setContentTitle(reminder.getString("title"))
-                .setContentText(name)
+                .setContentText(DateFormat.getTimeFormat(context).format(Date(next)))
+                .setWhen(next)
+                .setShowWhen(true)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
-                .setDefaults(NotificationCompat.DEFAULT_ALL)
+                .setDefaults(if (quiet) 0 else NotificationCompat.DEFAULT_ALL)
                 .setAutoCancel(true)
-                .setContentIntent(open(context, "/reminders-page"))
+                .setContentIntent(open(context, if (task) "/tasks-page" else "/reminders-page"))
+                .apply {
+                    if (task) {
+                        setTimeoutAfter(left)
+                    } else {
+                        addAction(0, agenda.optString("snooze"), alarm(context, id, SNOOZE))
+                        addAction(0, agenda.optString("done"), alarm(context, id, DONE))
+                    }
+                }
                 .build(),
         )
     }

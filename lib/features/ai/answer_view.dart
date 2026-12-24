@@ -4,12 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../core/fmt.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/scope.dart';
-import '../../widgets/brand_star.dart';
 import '../../widgets/common.dart';
+import '../../widgets/orb.dart';
 
 List<LifeItem> mentionedItems(String text, List<LifeItem> items) {
   final found = <String, LifeItem>{};
@@ -30,12 +31,14 @@ class AnswerView extends StatelessWidget {
   final String text;
   final ChatAction? action;
   final bool complete;
+  final DateTime? at;
 
   const AnswerView({
     super.key,
     required this.text,
     this.action,
     this.complete = true,
+    this.at,
   });
 
   @override
@@ -48,12 +51,17 @@ class AnswerView extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          complete ? const BrandStar(size: 24) : const PulsingStar(size: 24),
+          Orb(size: 34, thinking: !complete),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text(
+                  ['Auvia', if (at case final at?) Fmt.time12(at)].join(' · '),
+                  style: AppText.caption,
+                ),
+                const SizedBox(height: 5),
                 _AnswerText(text),
                 for (final item in sources)
                   Padding(

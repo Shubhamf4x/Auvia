@@ -125,7 +125,7 @@ class _DetailBodyState extends State<_DetailBody> {
                 CircleButton(
                   icon: Symbols.bookmark_rounded,
                   filledIcon: item.important,
-                  color: item.important ? AppColors.highlight : null,
+                  color: item.important ? AppColors.accentSoft : null,
                   onTap: () => state.toggleImportant(item),
                 ),
                 const SizedBox(width: 8),
@@ -145,14 +145,14 @@ class _DetailBodyState extends State<_DetailBody> {
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [c.withValues(alpha: 0.32), AppColors.card],
+                  colors: [c.withValues(alpha: 0.2), c.withValues(alpha: 0.05)],
                 ),
-                borderRadius: BorderRadius.circular(34),
+                borderRadius: BorderRadius.circular(AppRadius.card),
                 border: Border.all(color: AppColors.borderSoft),
               ),
               child: item.imagePath != null
                   ? ClipRRect(
-                      borderRadius: BorderRadius.circular(33),
+                      borderRadius: BorderRadius.circular(AppRadius.card - 1),
                       child: Image.file(
                         File(item.imagePath!),
                         cacheWidth: 720,

@@ -55,7 +55,7 @@ class _PlansScreenState extends State<PlansScreen> {
   Widget build(BuildContext context) {
     final plans = _plans;
     return Scaffold(
-      backgroundColor: AppColors.isLight ? AppColors.surface : AppColors.bg,
+      backgroundColor: AppColors.bg,
       body: SafeArea(
         child: plans == null
             ? const TopBar()
@@ -155,9 +155,7 @@ class _PlansScreenState extends State<PlansScreen> {
         children: [
           TextSpan(
             text: 'Pro',
-            style: TextStyle(
-              color: AppColors.textPrimary.withValues(alpha: 0.55),
-            ),
+            style: TextStyle(color: AppColors.accentSoft),
           ),
         ],
       ),
@@ -204,7 +202,7 @@ class _PlansScreenState extends State<PlansScreen> {
         padding: const EdgeInsets.only(bottom: 10, left: 4, right: 4),
         child: Row(
           children: [
-            Icon(Symbols.check_rounded, size: 19, color: AppColors.textPrimary),
+            Icon(Symbols.check_rounded, size: 19, color: AppColors.accentSoft),
             const SizedBox(width: 10),
             Expanded(child: Text(t(context, key), style: AppText.body)),
           ],

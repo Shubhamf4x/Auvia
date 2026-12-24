@@ -21,37 +21,6 @@ class BrandStar extends StatelessWidget {
   }
 }
 
-class PulsingStar extends StatefulWidget {
-  final double size;
-  const PulsingStar({super.key, required this.size});
-
-  @override
-  State<PulsingStar> createState() => _PulsingStarState();
-}
-
-class _PulsingStarState extends State<PulsingStar>
-    with SingleTickerProviderStateMixin {
-  late final _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => ScaleTransition(
-    scale: Tween(
-      begin: 0.68,
-      end: 1.0,
-    ).animate(CurvedAnimation(parent: _pulse, curve: Curves.easeInOut)),
-    child: BrandStar(size: widget.size),
-  );
-}
-
 class _StarPainter extends CustomPainter {
   static const _shades = [0.55, 0.72, 1.0, 0.82, 0.74, 0.34, 0.0, 0.18];
 

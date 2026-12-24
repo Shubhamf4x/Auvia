@@ -11,8 +11,8 @@ import '../../data/scope.dart';
 import '../../services/ai/ai_engine.dart';
 import '../../services/ai/assistant.dart';
 import '../../widgets/ai_info.dart';
-import '../../widgets/brand_star.dart';
 import '../../widgets/common.dart';
+import '../../widgets/orb.dart';
 import 'answer_view.dart';
 
 class AiChatScreen extends StatefulWidget {
@@ -168,7 +168,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
           Expanded(
             child: Text(
               t(context, 'aiAssistant'),
-              style: AppText.sectionHeading,
+              style: widget.embedded
+                  ? AppText.pageTitle
+                  : AppText.sectionHeading,
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -203,13 +205,16 @@ class _AiChatScreenState extends State<AiChatScreen> {
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: space.maxHeight),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.end,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const SizedBox(height: 16),
-              const BrandStar(size: 92),
-              const SizedBox(height: 24),
-              Text(t(context, 'askAnything'), style: AppText.display),
+              const Orb(size: 148, grounded: true),
+              const SizedBox(height: 22),
+              Text(
+                t(context, 'askAnything'),
+                style: AppText.pageTitle,
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 26),
               for (final (key, icon) in ideas)
                 Padding(
@@ -239,7 +244,11 @@ class _AiChatScreenState extends State<AiChatScreen> {
       for (final message in state.messages)
         message.fromUser
             ? _question(message.text)
-            : AnswerView(text: message.text, action: message.action),
+            : AnswerView(
+                text: message.text,
+                action: message.action,
+                at: message.at,
+              ),
       if (_partial.isNotEmpty)
         AnswerView(text: _partial, complete: false)
       else if (_busy)
@@ -278,49 +287,45 @@ class _AiChatScreenState extends State<AiChatScreen> {
         16,
         (widget.embedded ? bottom : math.max(bottom, 8)) + 8,
       ),
-      child: CustomPaint(
-        foregroundPainter: GlassBorder(radius: 30, strength: 1.3),
-        child: Material(
-          color: Color.alphaBlend(AppColors.card, AppColors.surfaceAlt),
-          borderRadius: BorderRadius.circular(30),
-          clipBehavior: Clip.antiAlias,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _ctrl,
-                  style: AppText.bodyStrong,
-                  minLines: 1,
-                  maxLines: 5,
-                  keyboardType: TextInputType.text,
-                  textCapitalization: TextCapitalization.sentences,
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: _send,
-                  decoration: InputDecoration(
-                    hintText: t(context, 'askAI'),
-                    filled: false,
-                    border: clear,
-                    enabledBorder: clear,
-                    focusedBorder: clear,
-                    contentPadding: const EdgeInsetsDirectional.fromSTEB(
-                      22,
-                      19,
-                      8,
-                      19,
-                    ),
+      child: SoftSurface(
+        radius: 30,
+        color: AppColors.isLight ? null : AppColors.surfaceAlt,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _ctrl,
+                style: AppText.bodyStrong,
+                minLines: 1,
+                maxLines: 5,
+                keyboardType: TextInputType.text,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.send,
+                onSubmitted: _send,
+                decoration: InputDecoration(
+                  hintText: t(context, 'askAI'),
+                  filled: false,
+                  border: clear,
+                  enabledBorder: clear,
+                  focusedBorder: clear,
+                  contentPadding: const EdgeInsetsDirectional.fromSTEB(
+                    22,
+                    19,
+                    8,
+                    19,
                   ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.all(6),
-                child: ListenableBuilder(
-                  listenable: _ctrl,
-                  builder: (context, _) => _sendButton(context),
-                ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(6),
+              child: ListenableBuilder(
+                listenable: _ctrl,
+                builder: (context, _) => _sendButton(context),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -335,23 +340,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
       child: AnimatedOpacity(
         duration: const Duration(milliseconds: 160),
         opacity: ready ? 1 : 0.45,
-        child: Material(
-          shape: const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: Ink(
-            decoration: BoxDecoration(gradient: AppColors.aiGradient),
-            child: InkWell(
-              onTap: ready ? () => _send(_ctrl.text) : null,
-              child: const SizedBox.square(
-                dimension: 48,
-                child: Icon(
-                  Symbols.arrow_upward_rounded,
-                  size: 23,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ),
+        child: CircleButton(
+          icon: Symbols.arrow_upward_rounded,
+          solid: true,
+          onTap: ready ? () => _send(_ctrl.text) : null,
         ),
       ),
     );
@@ -430,7 +422,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       padding: const EdgeInsets.only(top: 22),
       child: Row(
         children: [
-          const PulsingStar(size: 24),
+          const Orb(size: 34, thinking: true),
           const SizedBox(width: 12),
           Expanded(child: Text(t(context, 'thinking'), style: AppText.body)),
         ],
@@ -441,14 +433,16 @@ class _AiChatScreenState extends State<AiChatScreen> {
   Widget _question(String text) {
     return Align(
       alignment: AlignmentDirectional.centerEnd,
-      child: Container(
-        margin: const EdgeInsetsDirectional.only(top: 22, start: 52),
-        padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 12),
-        decoration: BoxDecoration(
-          color: AppColors.accentDim,
-          borderRadius: BorderRadius.circular(22),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(top: 22, start: 52),
+        child: SoftSurface(
+          radius: 20,
+          color: AppColors.isLight ? null : AppColors.surfaceHigh,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 13),
+            child: Text(text, style: AppText.bodyStrong),
+          ),
         ),
-        child: Text(text, style: AppText.bodyStrong.copyWith(fontSize: 15)),
       ),
     );
   }

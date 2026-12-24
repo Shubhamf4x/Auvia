@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/orb.dart';
 import 'auth_frame.dart';
 
 class WelcomeScreen extends StatelessWidget {
@@ -17,89 +18,66 @@ class WelcomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final canPop = Navigator.canPop(context);
 
-    return AuthBackdrop(
-      child: LayoutBuilder(
+    return GlowScaffold(
+      placement: GlowPlacement.top,
+      body: LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
             child: IntrinsicHeight(
-              child: Column(
-                children: [
-                  Expanded(
-                    child: SafeArea(
-                      bottom: false,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(28, 14, 28, 36),
-                        child: Column(
-                          children: [
-                            if (canPop) const TopBar(),
-                            const Spacer(),
-                            const SizedBox(height: 40),
-                            const Wordmark(size: 26),
-                            const SizedBox(height: 18),
-                            Text(
-                              t(context, 'welcomeTitle'),
-                              textAlign: TextAlign.center,
-                              style: AppText.display.copyWith(
-                                color: Colors.white,
-                                fontSize: 36,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              t(context, 'signInMsg'),
-                              textAlign: TextAlign.center,
-                              style: AppText.body.copyWith(
-                                color: Colors.white.withValues(alpha: 0.85),
-                              ),
-                            ),
-                          ],
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 14, 24, 10),
+                  child: Column(
+                    children: [
+                      if (canPop)
+                        const TopBar()
+                      else
+                        const SizedBox(height: 20),
+                      const Wordmark(),
+                      const SizedBox(height: 26),
+                      Text(
+                        t(context, 'welcomeTitle'),
+                        textAlign: TextAlign.center,
+                        style: AppText.display.copyWith(fontSize: 34),
+                      ),
+                      const SizedBox(height: 28),
+                      const Spacer(),
+                      const Orb(size: 204, grounded: true),
+                      const Spacer(),
+                      const SizedBox(height: 20),
+                      Text(
+                        t(context, 'signInMsg'),
+                        textAlign: TextAlign.center,
+                        style: AppText.body.copyWith(fontSize: 15),
+                      ),
+                      const SizedBox(height: 26),
+                      PrimaryButton(
+                        label: t(context, 'signIn'),
+                        onTap: () => Navigator.pushNamed(context, '/log-in'),
+                      ),
+                      const SizedBox(height: 10),
+                      PrimaryButton(
+                        label: t(context, 'createAccount'),
+                        solid: false,
+                        onTap: () => Navigator.pushNamed(context, '/sign-up'),
+                      ),
+                      const SizedBox(height: 14),
+                      TextButton(
+                        onPressed: () => launchUrl(
+                          _privacyPolicy,
+                          mode: LaunchMode.externalApplication,
+                        ),
+                        child: Text(
+                          t(context, 'privacyPolicy'),
+                          style: AppText.caption.copyWith(
+                            decoration: TextDecoration.underline,
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
-                  AuthSheet(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        24,
-                        26,
-                        24,
-                        MediaQuery.paddingOf(context).bottom + 14,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          PrimaryButton(
-                            label: t(context, 'signIn'),
-                            onTap: () =>
-                                Navigator.pushNamed(context, '/log-in'),
-                          ),
-                          const SizedBox(height: 10),
-                          PrimaryButton(
-                            label: t(context, 'createAccount'),
-                            solid: false,
-                            onTap: () =>
-                                Navigator.pushNamed(context, '/sign-up'),
-                          ),
-                          const SizedBox(height: 14),
-                          TextButton(
-                            onPressed: () => launchUrl(
-                              _privacyPolicy,
-                              mode: LaunchMode.externalApplication,
-                            ),
-                            child: Text(
-                              t(context, 'privacyPolicy'),
-                              style: AppText.caption.copyWith(
-                                decoration: TextDecoration.underline,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),

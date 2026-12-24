@@ -380,7 +380,7 @@ class _ConvertScreenState extends State<ConvertScreen> {
             child: LinearProgressIndicator(
               value: _progress > 0 && _progress < 1 ? _progress : null,
               minHeight: 8,
-              color: AppColors.highlight,
+              color: AppColors.accentSoft,
               backgroundColor: AppColors.textPrimary.withValues(alpha: 0.12),
             ),
           ),

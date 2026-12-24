@@ -199,7 +199,7 @@ class _AddDocumentScreenState extends State<AddDocumentScreen> {
                   child: ActionTile(
                     icon: Symbols.document_scanner_rounded,
                     label: t(context, 'scan'),
-                    solid: widget.scan,
+                    color: ItemTypeBadge.vivid(ItemType.screenshot),
                     onTap: () => _read(_pages),
                   ),
                 ),
@@ -207,7 +207,7 @@ class _AddDocumentScreenState extends State<AddDocumentScreen> {
                   child: ActionTile(
                     icon: Symbols.picture_as_pdf_rounded,
                     label: t(context, 'choosePdf'),
-                    solid: !widget.scan,
+                    color: ItemTypeBadge.vivid(ItemType.document),
                     onTap: () => _read(_pdf),
                   ),
                 ),
@@ -215,6 +215,7 @@ class _AddDocumentScreenState extends State<AddDocumentScreen> {
                   child: ActionTile(
                     icon: Symbols.photo_library_rounded,
                     label: t(context, 'chooseFromGallery'),
+                    color: ItemTypeBadge.vivid(ItemType.ticket),
                     onTap: () => _read(() => _photo(ImageSource.gallery)),
                   ),
                 ),

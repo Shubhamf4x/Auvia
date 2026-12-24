@@ -44,22 +44,17 @@ Future<void> main() async {
   }
   await state.loadTheme();
   runApp(AppRoot(state: state));
-  await _removeOldModel();
   await _removeCopies();
 }
 
 Future<void> _removeCopies() async {
-  const folders = {'scan', 'file_picker'};
+  final copies = RegExp(
+    r'^(scan|file_picker|share_plus|auvia_pdf.*|image_picker.*|scaled_.*|[0-9a-f-]{36})$',
+  );
   await for (final entry in (await getTemporaryDirectory()).list()) {
     final name = entry.uri.pathSegments.lastWhere((part) => part.isNotEmpty);
-    if (folders.contains(name)) {
+    if (copies.hasMatch(name)) {
       await entry.delete(recursive: true);
     }
   }
-}
-
-Future<void> _removeOldModel() async {
-  final files = await getApplicationSupportDirectory();
-  final model = Directory('${files.parent.path}/no_backup/fea');
-  if (model.existsSync()) await model.delete(recursive: true);
 }

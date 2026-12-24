@@ -16,7 +16,6 @@ void main() {
     Size size = const Size(400, 1000),
   }) async {
     SharedPreferences.setMockInitialValues({
-      'alu_migrated_v2': true,
       'alu_notif_asked': true,
       'alu_name': 'Sam',
       'alu_items': jsonEncode([

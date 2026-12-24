@@ -570,6 +570,21 @@ test('a deleted account releases its purchase', async () => {
   assert.equal((await plan({ sub: 'lee', email: 'lee@mail.com' }, 'POST', monthly)).status, 409);
 });
 
+test('a released purchase claimed twice at once stays with one account', async (t) => {
+  env.PLANS = 'on';
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  play = () => Response.json(lifetime());
+  const body = { product: 'auvia_lifetime', token: 'e'.repeat(40) };
+  await plan({}, 'POST', body);
+  await plan({}, 'DELETE');
+  const users = ['ann', 'bob', 'cat'].map((sub) => ({ sub }));
+  await Promise.all(users.map((user) => plan(user, 'POST', body)));
+  t.mock.timers.tick(DAY);
+  const plans = [];
+  for (const user of users) plans.push((await plan(user)).plan);
+  assert.equal(plans.filter((name) => name === 'lifetime').length, 1);
+});
+
 test('limits purchase checks and waits for Google Play to confirm', async () => {
   env.PLANS = 'on';
   busy = 'claim';

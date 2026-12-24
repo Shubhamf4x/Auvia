@@ -80,11 +80,7 @@ void main() {
     addTearDown(tester.view.reset);
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    SharedPreferences.setMockInitialValues({
-      'alu_migrated_v2': true,
-      'alu_notif_asked': true,
-      ...saved,
-    });
+    SharedPreferences.setMockInitialValues({'alu_notif_asked': true, ...saved});
     final state = AppState(auth: auth);
     await tester.pumpWidget(AppRoot(state: state));
     await tester.pumpAndSettle();

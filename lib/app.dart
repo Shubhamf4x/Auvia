@@ -29,8 +29,8 @@ import 'features/spending/spending.dart';
 import 'features/tasks/task_new.dart';
 import 'features/tasks/tasks.dart';
 import 'services/phone_link.dart';
-import 'widgets/brand_star.dart';
 import 'widgets/common.dart';
+import 'widgets/launch_title.dart';
 
 class AppRoot extends StatefulWidget {
   final AppState state;
@@ -51,6 +51,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
 
   final _navigator = GlobalKey<NavigatorState>();
   late final _changes = Listenable.merge([widget.state, widget.state.plans]);
+  final _intro = Completer<void>();
   bool _ready = false;
   bool _wasInside = false;
   String? _theme;
@@ -96,13 +97,20 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final route = await PhoneLink.firstRoute(_open);
       if (route != null) _open(route);
+      await _intro.future;
       await _requestNotificationPermissionOnce();
     });
   }
 
   void _open(String route) {
     if (!_isInside || !_openable.contains(route)) return;
+    _endIntro();
     _navigator.currentState?.pushNamed(route);
+  }
+
+  void _endIntro() {
+    if (_intro.isCompleted) return;
+    setState(_intro.complete);
   }
 
   void _onChange() {
@@ -126,8 +134,9 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
 
   Widget get _home {
     final AppState(:isOpen, :needsSignIn, :account, :plans) = widget.state;
-    if (_ready && needsSignIn) return const WelcomeScreen();
-    if (!_ready || !isOpen) return _splash();
+    if (!_ready || !_intro.isCompleted) return _splash();
+    if (needsSignIn) return const WelcomeScreen();
+    if (!isOpen) return _splash();
     if (!(account?.verified ?? true)) return const ConfirmEmailScreen();
     if (_isInside) return const MainShell();
     return plans!.status == null ? _splash() : const PlansScreen(isGate: true);
@@ -207,7 +216,12 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            home: _home,
+            home: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 350),
+              switchInCurve: Curves.easeOut,
+              switchOutCurve: const Interval(0, 0.01),
+              child: _home,
+            ),
             routes: {
               '/sign-in': (_) => const WelcomeScreen(),
               '/log-in': (_) => const LogInScreen(),
@@ -269,7 +283,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
       placement: GlowPlacement.top,
       body: Center(
         child: !openFailed && !unreachable
-            ? const BrandStar(size: 112)
+            ? LaunchTitle(onDone: _endIntro)
             : Builder(
                 builder: (context) => Padding(
                   padding: const EdgeInsets.all(32),

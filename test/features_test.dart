@@ -122,6 +122,41 @@ void main() {
     expect(jsonDecode(PhoneLink.agenda(app))['widget']['title'], 'Hoy');
   });
 
+  test('only open tasks with a time ahead alert the phone', () async {
+    final app = await state();
+    await app.load();
+    final due = DateTime.now().add(const Duration(hours: 1));
+    app
+      ..addTask('No date')
+      ..addTask('Over', due: due.subtract(const Duration(days: 1)))
+      ..addTask('Call Sam', due: due);
+    List<dynamic> alerts() =>
+        jsonDecode(PhoneLink.agenda(app))['reminders'] as List;
+    final task = app.tasks.firstWhere((task) => task.title == 'Call Sam');
+    expect(alerts(), [
+      {
+        'id': 'task:${task.id}',
+        'title': 'Call Sam',
+        'at': due.millisecondsSinceEpoch,
+        'repeat': 'never',
+        'task': true,
+      },
+    ]);
+    app.toggleTask(task);
+    expect(alerts(), isEmpty);
+  });
+
+  testWidgets('a reminder in the past is not saved', (tester) async {
+    final app = await state();
+    await open(tester, app, '/reminder-new');
+    expect(find.text('Weekly'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'Pay rent');
+    await tester.tap(find.text('Today'));
+    await tester.tap(find.text('Save reminder'));
+    await tester.pumpAndSettle();
+    expect(app.reminders.single.when.isAfter(DateTime.now()), isTrue);
+  });
+
   test('reminds the day before, or as soon as it still can', () {
     final due = DateTime(2027, 1, 10);
     DateTime at(DateTime now) => DocumentFactsCard.reminderTime(due, now);

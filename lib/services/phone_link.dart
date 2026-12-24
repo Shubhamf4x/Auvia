@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../data/app_state.dart';
+import '../data/models.dart';
 
 typedef Alerts = ({bool allowed, bool onTime});
 typedef ScannedPages = ({List<String> pages, String? pdf});
@@ -31,8 +32,13 @@ class PhoneLink {
 
   static String agenda(AppState state) {
     String text(String key) => translate(state.langCode, key);
+    final ended = DateTime.now().subtract(const Duration(minutes: 1));
     return jsonEncode({
       'remindersName': text('remindersT'),
+      'tasksName': text('tasks'),
+      'silent': text('silentL'),
+      'snooze': text('snooze5'),
+      'done': text('doneA'),
       'reminders': [
         for (final reminder in state.reminders)
           {
@@ -40,6 +46,17 @@ class PhoneLink {
             'title': reminder.title,
             'at': reminder.when.millisecondsSinceEpoch,
             'repeat': reminder.repeat.name,
+          },
+        for (final task
+            in state.openTasks
+                .where((task) => task.dueTime?.isAfter(ended) ?? false)
+                .take(100))
+          {
+            'id': 'task:${task.id}',
+            'title': task.title,
+            'at': task.dueTime!.millisecondsSinceEpoch,
+            'repeat': RepeatMode.never.name,
+            'task': true,
           },
       ],
       'tasks': [

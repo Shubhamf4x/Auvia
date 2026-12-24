@@ -89,9 +89,9 @@ class HomeScreen extends StatelessWidget {
               [
                 (Symbols.edit_note_rounded, 'note', '/note-new', ItemType.note),
                 (
-                  Symbols.upload_file_rounded,
-                  'upload',
-                  '/upload',
+                  Symbols.payments_rounded,
+                  'spendingT',
+                  '/spending',
                   ItemType.screenshot,
                 ),
               ],

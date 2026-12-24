@@ -22,7 +22,6 @@ class AppState extends ChangeNotifier {
   static const _kTasks = 'alu_tasks';
   static const _kReminders = 'alu_reminders';
   static const _kMessages = 'alu_messages';
-  static const _kMigrated = 'alu_migrated_v2';
   static const _kName = 'alu_name';
   static const _kAvatar = 'alu_avatar';
   static const _kAccountPhoto = 'alu_account_photo';
@@ -34,7 +33,6 @@ class AppState extends ChangeNotifier {
   static const _kHiddenCats = 'alu_hidden_cats';
   static const _kLibraryGrid = 'alu_library_grid';
   static const _kRemoved = 'alu_removed';
-  static const _kFactsRead = 'alu_facts_read';
   static const syncSettings = 'alu_sync';
   static const categoriesRecord = 'meta:categories';
   static const _personal = [
@@ -149,7 +147,6 @@ class AppState extends ChangeNotifier {
     if (opening != _openings) return;
     _fill(saved);
     _space = space;
-    await _upgrade();
     await _keepAvatar();
     _takeAccountName();
     unawaited(_takeAccountPhoto());
@@ -201,26 +198,6 @@ class AppState extends ChangeNotifier {
     await writePersonal(_kAvatar, avatarPath);
   }
 
-  Future<void> _upgrade() async {
-    if (!(_prefs.getBool(_kMigrated) ?? false)) {
-      const sampleItems = {'s1', 's2', 'd1', 'r1', 't1', 'n1', 'n2'};
-      const sampleTasks = {'tk1', 'tk2', 'tk3', 'tk4'};
-      items.removeWhere((i) => sampleItems.contains(i.id));
-      tasks.removeWhere((t) => sampleTasks.contains(t.id));
-      reminders.removeWhere((r) => r.id == 'rm1');
-      messages.clear();
-      await _saveAll();
-      await _prefs.setBool(_kMigrated, true);
-    }
-    if (!(_prefs.getBool(_kFactsRead) ?? false)) {
-      for (final item in items) {
-        if (item.type != ItemType.note) readFacts(item);
-      }
-      await _saveAll();
-      await _prefs.setBool(_kFactsRead, true);
-    }
-  }
-
   static List<dynamic> _list(String? raw) {
     try {
       return raw == null ? [] : jsonDecode(raw) as List;
@@ -249,16 +226,15 @@ class AppState extends ChangeNotifier {
     if (_space case final space?) await _store.write('$key$space', value);
   }
 
-  Future<void> _saveAll() async {
-    String text(List<dynamic> list) =>
-        jsonEncode([for (final entry in list) entry.toJson()]);
-    await Future.wait([
-      writePersonal(_kItems, text(items)),
-      writePersonal(_kTasks, text(tasks)),
-      writePersonal(_kReminders, text(reminders)),
-      writePersonal(_kMessages, text(messages)),
-    ]);
-  }
+  Future<void> _saveList(String key, List<dynamic> list) => writePersonal(
+    key,
+    jsonEncode([for (final entry in list) entry.toJson()]),
+  );
+
+  Future<void> _saveItems() => _saveList(_kItems, items);
+  Future<void> _saveTasks() => _saveList(_kTasks, tasks);
+  Future<void> _saveReminders() => _saveList(_kReminders, reminders);
+  Future<void> _saveMessages() => _saveList(_kMessages, messages);
 
   Future<void> _saveCategories() => Future.wait([
     writePersonal(_kCustomCats, customCategories.join('|')),
@@ -381,8 +357,11 @@ class AppState extends ChangeNotifier {
         debugPrint('A damaged record was skipped: ${error.runtimeType}');
       }
     }
-    _saveCategories();
-    _saveAll();
+    bool has(String kind) => records.keys.any((key) => key.startsWith(kind));
+    if (has(categoriesRecord)) _saveCategories();
+    if (has('item:')) _saveItems();
+    if (has('task:')) _saveTasks();
+    if (has('reminder:')) _saveReminders();
     notifyListeners();
   }
 
@@ -407,12 +386,12 @@ class AppState extends ChangeNotifier {
 
   void addItem(LifeItem item) {
     items.add(item);
-    _saveAll();
+    _saveItems();
     notifyListeners();
   }
 
   void updateItem(LifeItem item) {
-    _saveAll();
+    _saveItems();
     notifyListeners();
   }
 
@@ -428,7 +407,7 @@ class AppState extends ChangeNotifier {
 
   void toggleImportant(LifeItem item) {
     item.important = !item.important;
-    _saveAll();
+    _saveItems();
     notifyListeners();
   }
 
@@ -448,7 +427,8 @@ class AppState extends ChangeNotifier {
       return true;
     });
     _forget('item:$id');
-    _saveAll();
+    _saveItems();
+    _saveReminders();
     notifyListeners();
   }
 
@@ -532,20 +512,20 @@ class AppState extends ChangeNotifier {
         createdAt: DateTime.now(),
       ),
     );
-    _saveAll();
+    _saveTasks();
     notifyListeners();
   }
 
   void toggleTask(Task t) {
     t.done = !t.done;
-    _saveAll();
+    _saveTasks();
     notifyListeners();
   }
 
   void deleteTask(String id) {
     tasks.removeWhere((t) => t.id == id);
     _forget('task:$id');
-    _saveAll();
+    _saveTasks();
     notifyListeners();
   }
 
@@ -579,26 +559,26 @@ class AppState extends ChangeNotifier {
         createdAt: DateTime.now(),
       ),
     );
-    _saveAll();
+    _saveReminders();
     notifyListeners();
   }
 
   void deleteReminder(String id) {
     reminders.removeWhere((r) => r.id == id);
     _forget('reminder:$id');
-    _saveAll();
+    _saveReminders();
     notifyListeners();
   }
 
   void addMessage(ChatMessage m) {
     messages.add(m);
-    _saveAll();
+    _saveMessages();
     notifyListeners();
   }
 
   void clearChat() {
     messages.clear();
-    _saveAll();
+    _saveMessages();
     notifyListeners();
   }
 
@@ -679,12 +659,11 @@ class AppState extends ChangeNotifier {
   Future<void> deleteAccount() async {
     final space = _space;
     final owner = _ownerMark(account?.email);
-    final token = await auth!.idToken();
+    final token = await auth!.idToken(fresh: true);
+    if (token == null) throw const AuthException(AuthFailure.network);
     await auth!.deleteAccount();
-    if (token != null) {
-      await sync?.eraseWith(token);
-      await plans?.forget(token);
-    }
+    await sync?.eraseWith(token);
+    await plans?.forget(token);
     if (space == null) return;
     await _store.write('$syncSettings$space', null);
     if (await _store.read(_kItems) != null) return;

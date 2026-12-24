@@ -28,7 +28,6 @@ void main() {
   }) async {
     final now = DateTime.now();
     SharedPreferences.setMockInitialValues({
-      'alu_migrated_v2': true,
       'alu_notif_asked': true,
       'alu_theme': theme,
       'alu_name': 'A fairly long profile name',

@@ -213,18 +213,20 @@ class _LogoPainter extends CustomPainter {
   }) {
     final facing = _facing(pose, box.center);
     final light = 0.62 + 0.38 * facing.abs().clamp(0.0, 1.0);
-    _on(canvas, pose, () {
-      canvas.drawPath(
-        path.shift(Offset(0, 16 + 50 * (1 - landed))),
-        Paint()
-          ..color = (isLight ? const Color(0xFF1B1638) : Colors.black)
-              .withValues(alpha: 0.32 * landed)
-          ..maskFilter = MaskFilter.blur(
-            BlurStyle.normal,
-            22 + 40 * (1 - landed),
-          ),
-      );
-    });
+    if (landed > 0) {
+      _on(canvas, pose, () {
+        canvas.drawPath(
+          path.shift(Offset(0, 16 + 50 * (1 - landed))),
+          Paint()
+            ..color = (isLight ? const Color(0xFF1B1638) : Colors.black)
+                .withValues(alpha: 0.32 * landed)
+            ..maskFilter = MaskFilter.blur(
+              BlurStyle.normal,
+              22 + 40 * (1 - landed),
+            ),
+        );
+      });
+    }
     void layer(double depth, Paint paint) => _on(
       canvas,
       pose.clone()..translateByDouble(0, 0, depth, 1),

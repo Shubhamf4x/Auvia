@@ -54,9 +54,15 @@ class PlanService extends ChangeNotifier {
     final account = _account;
     final saved = (await SharedPreferences.getInstance()).getString(_saved);
     if (saved == null || account != _account || status != null) return;
-    final json = jsonDecode(saved) as Map<String, dynamic>;
-    if (json['account'] != account) return;
-    final last = _read(json);
+    final PlanStatus last;
+    try {
+      final json = jsonDecode(saved) as Map<String, dynamic>;
+      if (json['account'] != account) return;
+      last = _read(json);
+    } catch (error) {
+      debugPrint('The saved plan was skipped: ${error.runtimeType}');
+      return;
+    }
     final until = last.until;
     if (until != null && DateTime.now().isAfter(until.add(_offline))) return;
     status = last;

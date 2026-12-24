@@ -74,8 +74,6 @@ void main() {
 
   void remember(Map<String, Object> values) =>
       SharedPreferences.setMockInitialValues({
-        'alu_migrated_v2': true,
-        'alu_facts_read': true,
         'alu_notif_asked': true,
         ...values,
       });

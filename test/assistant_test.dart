@@ -145,7 +145,7 @@ void main() {
     late AppState state;
 
     setUp(() async {
-      SharedPreferences.setMockInitialValues({'alu_migrated_v2': true});
+      SharedPreferences.setMockInitialValues({});
       engine = _FakeEngine();
       state = AppState(ai: engine);
       await state.load();
@@ -214,8 +214,7 @@ void main() {
       expect(when('call'), DateTime(2026, 12, 22, 9));
     });
 
-    Future<ScanAnalysis> scan(String text) =>
-        Assistant(state).analyze(text);
+    Future<ScanAnalysis> scan(String text) => Assistant(state).analyze(text);
 
     test('a scan keeps the real text and uses the AI title', () async {
       engine.reply =
@@ -271,7 +270,6 @@ void main() {
       List<LifeItem> items = const [],
     }) async {
       SharedPreferences.setMockInitialValues({
-        'alu_migrated_v2': true,
         'alu_notif_asked': true,
         'alu_lang': language,
         'alu_items': jsonEncode([for (final item in items) item.toJson()]),

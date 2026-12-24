@@ -303,10 +303,7 @@ void main() {
     final trial = find.text('Start free trial');
 
     Future<AppState> start(WidgetTester tester) async {
-      SharedPreferences.setMockInitialValues({
-        'alu_migrated_v2': true,
-        'alu_notif_asked': true,
-      });
+      SharedPreferences.setMockInitialValues({'alu_notif_asked': true});
       final state = AppState(auth: auth)..plans = service(owned: true);
       await tester.pumpWidget(AppRoot(state: state));
       await tester.pumpAndSettle();

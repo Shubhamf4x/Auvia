@@ -33,6 +33,7 @@ class _Server {
   Map<String, dynamic>? key;
   int rev = 0;
   int? refuse;
+  int failures = 0;
   bool readOnly = false;
   int room = 1000;
   final records = <String, (int, String?)>{};
@@ -43,6 +44,10 @@ class _Server {
 
   Future<http.Response> handle(http.Request request) async {
     if (refuse != null) return _json({}, refuse!);
+    if (failures > 0) {
+      failures--;
+      return _json({}, 500);
+    }
     if (readOnly && request.method != 'GET') return _json({}, 402);
     final [_, ...path] = request.url.pathSegments;
     if (path.isEmpty) {
@@ -114,7 +119,7 @@ void main() {
   tearDown(() => temp.delete(recursive: true));
 
   Future<_Phone> phone(String name) async {
-    SharedPreferences.setMockInitialValues({'alu_migrated_v2': true});
+    SharedPreferences.setMockInitialValues({});
     final folder = Directory('${temp.path}/$name');
     await folder.create();
     final state = AppState(auth: _Auth(), mediaFolder: folder);
@@ -288,10 +293,7 @@ void main() {
   });
 
   testWidgets('the backup page turns backup on and off', (tester) async {
-    SharedPreferences.setMockInitialValues({
-      'alu_migrated_v2': true,
-      'alu_notif_asked': true,
-    });
+    SharedPreferences.setMockInitialValues({'alu_notif_asked': true});
     final state = AppState(auth: _Auth());
     state.sync = SyncService(
       state,
@@ -361,6 +363,17 @@ void main() {
     expect(a.sync.failure, VaultFailure.replaced);
     expect(a.sync.isOn, isFalse);
     expect(a.state.items, hasLength(1));
+  });
+
+  test('a backup is deleted with the account even when a try fails', () async {
+    final a = await phone('a');
+    a.state
+      ..sync = a.sync
+      ..addItem(item('1'));
+    await a.sync.turnOn('password one');
+    server.failures = 1;
+    await a.state.deleteAccount();
+    expect(server.key, isNull);
   });
 
   test('deleting the account deletes the backup', () async {

@@ -63,7 +63,6 @@ void main() {
     List<Reminder> reminders = const [],
   }) async {
     SharedPreferences.setMockInitialValues({
-      'alu_migrated_v2': true,
       'alu_notif_asked': true,
       'alu_items': jsonEncode([for (final item in items) item.toJson()]),
       'alu_reminders': jsonEncode([
@@ -88,21 +87,6 @@ void main() {
     expect(Fmt.money(999, '₹'), '₹999');
     expect(Fmt.money(45000, 'Rp'), 'Rp 45,000');
     expect(Fmt.money(12, null), '12');
-  });
-
-  test('older documents get their amounts and due dates once', () async {
-    final app = await state(
-      items: [bill('1', null, content: 'Total ₹250.00\nDue 14 June 2099')],
-    );
-    await app.load();
-    expect(app.items.single.amount, 250);
-    expect(app.items.single.currency, '₹');
-    expect(app.items.single.due, DateTime(2099, 6, 14));
-    app.items.single.amount = null;
-    app.updateItem(app.items.single);
-    final again = AppState();
-    await again.load();
-    expect(again.items.single.amount, isNull);
   });
 
   test('the phone gets reminders, tasks and widget colours', () async {
@@ -297,7 +281,7 @@ void main() {
   });
 
   test('a PDF is read, photographed pages included', () async {
-    SharedPreferences.setMockInitialValues({'alu_migrated_v2': true});
+    SharedPreferences.setMockInitialValues({});
     final app = AppState(mediaFolder: Directory('${root.path}/media'));
     await app.load();
     final text = File('${root.path}/letter.txt')

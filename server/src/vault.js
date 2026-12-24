@@ -122,13 +122,16 @@ export class Vault {
     return done();
   }
 
-  hasRoom(growth) {
-    if (growth <= 0) return true;
+  hasRoom(growth, rows) {
+    if (growth <= 0 && !rows) return true;
     const { count } = this.rows(
       `SELECT (SELECT COUNT(*) FROM records) +
               (SELECT COUNT(*) FROM files) AS count`,
     )[0];
-    return count < MAX_ROWS && this.used + growth <= this.limit;
+    return (
+      count + rows <= MAX_ROWS &&
+      (growth <= 0 || this.used + growth <= this.limit)
+    );
   }
 
   changes(since) {
@@ -174,17 +177,22 @@ export class Vault {
     ) {
       return failure(400, 'request');
     }
-    const size = (id) =>
-      this.rows('SELECT LENGTH(data) AS size FROM records WHERE id = ?', id)[0]
-        ?.size ?? 0;
-    const growth = records.reduce(
-      (sum, { id, data }) => sum + (data?.length ?? 0) - size(id),
-      0,
-    );
-    if (!this.hasRoom(growth)) return failure(413, 'full');
+    let growth = 0;
+    let added = 0;
+    const changes = records.filter(({ id, data }) => {
+      const [old] = this.rows(
+        'SELECT LENGTH(data) AS size FROM records WHERE id = ?',
+        id,
+      );
+      if (!old && data === null) return false;
+      if (!old) added += 1;
+      growth += (data?.length ?? 0) - (old?.size ?? 0);
+      return true;
+    });
+    if (!this.hasRoom(growth, added)) return failure(413, 'full');
     this.atomic(() => {
       let rev = Number(this.meta('rev') ?? 0);
-      for (const { id, data } of records) {
+      for (const { id, data } of changes) {
         this.sql.exec(
           'INSERT OR REPLACE INTO records VALUES (?, ?, ?)',
           id,
@@ -217,14 +225,13 @@ export class Vault {
     ) {
       return failure(400, 'request');
     }
-    const old =
-      this.rows(
-        'SELECT LENGTH(data) AS size FROM files WHERE name = ? AND part = ?',
-        name,
-        part,
-      )[0]?.size ?? 0;
-    const growth = data.length - old;
-    if (!this.hasRoom(growth)) return failure(413, 'full');
+    const [old] = this.rows(
+      'SELECT LENGTH(data) AS size FROM files WHERE name = ? AND part = ?',
+      name,
+      part,
+    );
+    const growth = data.length - (old?.size ?? 0);
+    if (!this.hasRoom(growth, old ? 0 : 1)) return failure(413, 'full');
     this.sql.exec(
       'INSERT OR REPLACE INTO files VALUES (?, ?, ?)',
       name,

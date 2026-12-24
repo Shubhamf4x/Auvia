@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -30,7 +29,7 @@ class GlowBackground extends StatelessWidget {
           bg: shown.bg,
           colors: shown.glow,
           placement: placement,
-          strength: shown.isLight ? 0.45 : 1,
+          strength: shown.isLight ? 1 : 0.5,
         ),
       ),
     );
@@ -81,14 +80,11 @@ class _GlowPainter extends CustomPainter {
 
     switch (placement) {
       case GlowPlacement.top:
-        glow(0.15, 0.06, 1.0, 0.42, colors[0], 0.72);
-        glow(0.95, 0.20, 0.85, 0.40, colors[1], 0.75);
-        glow(0.50, 0.02, 0.32, 0.26, bg, 0.55);
+        glow(0.02, 0.10, 0.80, 0.34, colors[0], 0.42);
+        glow(0.98, 0.04, 0.95, 0.38, colors[1], 0.60);
       case GlowPlacement.side:
-        glow(1.05, 0.12, 0.62, 0.22, colors[2], 0.55);
-        glow(1.10, 0.42, 0.95, 0.34, colors[1], 0.72);
-        glow(1.12, 0.36, 0.55, 0.20, colors[0], 0.45);
-        glow(1.08, 0.80, 0.55, 0.26, colors[2], 0.32);
+        glow(1.05, 0.02, 0.90, 0.30, colors[1], 0.45);
+        glow(-0.05, 0.98, 0.70, 0.26, colors[2], 0.35);
     }
   }
 
@@ -131,39 +127,40 @@ class GlowScaffold extends StatelessWidget {
 double bottomInset(BuildContext context) =>
     MediaQuery.paddingOf(context).bottom + 24;
 
-class GlassBorder extends CustomPainter {
+class SoftSurface extends StatelessWidget {
+  final Widget child;
   final double radius;
-  final double strength;
-  final Color color;
+  final Color? color;
+  final Color? edge;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
 
-  GlassBorder({required this.radius, this.strength = 1, Color? color})
-    : color = color ?? (AppColors.isLight ? AppColors.textFaint : Colors.white);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = (Offset.zero & size).deflate(0.5);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, Radius.circular(radius)),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            color.withValues(alpha: 0.12 * strength),
-            color.withValues(alpha: 0.30 * strength),
-            color.withValues(alpha: 0.08 * strength),
-            color.withValues(alpha: 0.34 * strength),
-          ],
-          stops: const [0, 0.3, 0.65, 1],
-        ).createShader(rect),
-    );
-  }
+  const SoftSurface({
+    super.key,
+    required this.child,
+    this.radius = AppRadius.card,
+    this.color,
+    this.edge,
+    this.onTap,
+    this.onLongPress,
+  });
 
   @override
-  bool shouldRepaint(GlassBorder old) =>
-      old.radius != radius || old.strength != strength || old.color != color;
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(radius),
+      boxShadow: AppColors.shadow,
+    ),
+    child: Material(
+      color: color ?? AppColors.card,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radius),
+        side: BorderSide(color: edge ?? AppColors.hairline),
+      ),
+      child: InkWell(onTap: onTap, onLongPress: onLongPress, child: child),
+    ),
+  );
 }
 
 class TopBar extends StatelessWidget implements PreferredSizeWidget {
@@ -228,24 +225,17 @@ class CircleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final button = Material(
-      color: solid ? AppColors.pill : AppColors.card,
-      shape: const CircleBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: CustomPaint(
-          foregroundPainter: solid ? null : GlassBorder(radius: size / 2),
-          child: SizedBox.square(
-            dimension: size,
-            child: Icon(
-              icon,
-              size: size * 0.46,
-              fill: filledIcon ? 1 : 0,
-              color:
-                  color ?? (solid ? AppColors.onPill : AppColors.textPrimary),
-            ),
-          ),
+    final button = SoftSurface(
+      radius: size / 2,
+      color: solid ? AppColors.pill : null,
+      onTap: onTap,
+      child: SizedBox.square(
+        dimension: size,
+        child: Icon(
+          icon,
+          size: size * 0.46,
+          fill: filledIcon ? 1 : 0,
+          color: color ?? (solid ? AppColors.onPill : AppColors.textPrimary),
         ),
       ),
     );
@@ -255,7 +245,6 @@ class CircleButton extends StatelessWidget {
 
 class IconDisc extends StatelessWidget {
   final IconData icon;
-  final bool solid;
   final Color? color;
   final double size;
   final String? imagePath;
@@ -263,7 +252,6 @@ class IconDisc extends StatelessWidget {
   const IconDisc({
     super.key,
     required this.icon,
-    this.solid = false,
     this.color,
     this.size = 46,
     this.imagePath,
@@ -271,20 +259,15 @@ class IconDisc extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final glyph = Icon(
-      icon,
-      size: size * 0.46,
-      color: solid ? AppColors.onPill : color ?? AppColors.textPrimary,
-    );
+    final tint = color ?? AppColors.accentSoft;
+    final glyph = Icon(icon, size: size * 0.48, color: tint);
     return Container(
       width: size,
       height: size,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: solid
-            ? AppColors.pill
-            : AppColors.textPrimary.withValues(alpha: 0.09),
+        borderRadius: BorderRadius.circular(size * 0.34),
+        color: tint.withValues(alpha: AppColors.isLight ? 0.1 : 0.16),
       ),
       child: imagePath == null
           ? glyph
@@ -294,6 +277,63 @@ class IconDisc extends StatelessWidget {
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => glyph,
             ),
+    );
+  }
+}
+
+class LayeredIcon extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final double size;
+  const LayeredIcon({
+    super.key,
+    required this.icon,
+    required this.color,
+    this.size = 44,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final plate = size * 0.8;
+    final corners = BorderRadius.circular(size * 0.25);
+    return SizedBox.square(
+      dimension: size,
+      child: Stack(
+        children: [
+          PositionedDirectional(
+            top: 0,
+            end: 0,
+            child: Transform.rotate(
+              angle: 0.2,
+              child: Container(
+                width: plate,
+                height: plate,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.24),
+                  borderRadius: corners,
+                ),
+              ),
+            ),
+          ),
+          PositionedDirectional(
+            bottom: 0,
+            start: 0,
+            child: Container(
+              width: plate,
+              height: plate,
+              decoration: BoxDecoration(
+                borderRadius: corners,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color.lerp(color, Colors.white, 0.34)!, color],
+                ),
+              ),
+              child: Icon(icon, size: size * 0.46, color: Colors.white),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -374,7 +414,6 @@ class AppCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final Color? color;
-  final bool featured;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
@@ -383,65 +422,47 @@ class AppCard extends StatelessWidget {
     required this.child,
     this.padding = AppPadding.card,
     this.color,
-    this.featured = false,
     this.onTap,
     this.onLongPress,
   });
 
   @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(AppRadius.card),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        onLongPress: onLongPress,
-        child: Ink(
-          decoration: BoxDecoration(
-            color: featured ? null : color ?? AppColors.card,
-            gradient: featured ? AppColors.aiGradient : null,
-            borderRadius: BorderRadius.circular(AppRadius.card),
-          ),
-          child: CustomPaint(
-            foregroundPainter: GlassBorder(
-              radius: AppRadius.card,
-              strength: featured ? 1.4 : 1,
-              color: featured ? Colors.white : null,
-            ),
-            child: Padding(padding: padding, child: child),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SoftSurface(
+    color: color,
+    onTap: onTap,
+    onLongPress: onLongPress,
+    child: Padding(padding: padding, child: child),
+  );
 }
 
 class ActionTile extends StatelessWidget {
   final IconData icon;
   final String label;
-  final bool solid;
+  final Color color;
   final VoidCallback onTap;
   const ActionTile({
     super.key,
     required this.icon,
     required this.label,
+    required this.color,
     required this.onTap,
-    this.solid = false,
   });
 
   @override
   Widget build(BuildContext context) => AppCard(
     onTap: onTap,
-    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+    padding: const EdgeInsets.all(14),
     child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        IconDisc(icon: icon, solid: solid, size: 48),
-        const SizedBox(height: 11),
+        LayeredIcon(icon: icon, color: color),
+        const SizedBox(height: 14),
         Text(
           label,
-          style: AppText.label.copyWith(color: AppColors.textPrimary),
-          textAlign: TextAlign.center,
+          style: AppText.label.copyWith(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.w600,
+          ),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
@@ -503,33 +524,27 @@ class PillChip extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      child: Material(
-        color: selected ? AppColors.pill : AppColors.card,
-        borderRadius: BorderRadius.circular(22),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: CustomPaint(
-            foregroundPainter: selected ? null : GlassBorder(radius: 22),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 12),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (icon != null) ...[
-                    Icon(icon, size: 17, color: fg),
-                    const SizedBox(width: 7),
-                  ],
-                  Flexible(
-                    child: Text(
-                      label,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.label.copyWith(color: fg),
-                    ),
-                  ),
-                ],
+      child: SoftSurface(
+        radius: 22,
+        color: selected ? AppColors.pill : null,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 12),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 17, color: fg),
+                const SizedBox(width: 7),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.label.copyWith(color: fg),
+                ),
               ),
-            ),
+            ],
           ),
         ),
       ),
@@ -606,126 +621,35 @@ class PrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = solid ? AppColors.onPill : AppColors.textPrimary;
-    return Material(
-      color: solid ? AppColors.pill : AppColors.card,
-      borderRadius: BorderRadius.circular(AppRadius.button),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: CustomPaint(
-          foregroundPainter: solid
-              ? null
-              : GlassBorder(radius: AppRadius.button),
-          child: Container(
-            height: 56,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            alignment: Alignment.center,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (leading != null) ...[leading!, const SizedBox(width: 10)],
-                if (icon != null) ...[
-                  Icon(icon, size: 20, color: fg),
-                  const SizedBox(width: 8),
-                ],
-                Flexible(
-                  child: Text(
-                    label,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.button.copyWith(color: fg),
-                  ),
-                ),
-              ],
+    return SoftSurface(
+      radius: AppRadius.button,
+      color: solid ? AppColors.pill : null,
+      edge: solid ? null : AppColors.border,
+      onTap: onTap,
+      child: Container(
+        height: 56,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        alignment: Alignment.center,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (leading != null) ...[leading!, const SizedBox(width: 10)],
+            if (icon != null) ...[
+              Icon(icon, size: 20, color: fg),
+              const SizedBox(width: 8),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.button.copyWith(color: fg),
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
-}
-
-class AuroraArt extends StatelessWidget {
-  const AuroraArt({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    Theme.of(context);
-    return RepaintBoundary(
-      child: CustomPaint(
-        size: Size.infinite,
-        painter: _ArtPainter(AppColors.glow, AppColors.aiGradStart),
-      ),
-    );
-  }
-}
-
-class _ArtPainter extends CustomPainter {
-  final List<Color> glow;
-  final Color deep;
-  const _ArtPainter(this.glow, this.deep);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final w = size.width, h = size.height;
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color.lerp(glow[0], deep, 0.12)!,
-            glow[1],
-            Color.lerp(deep, Colors.black, 0.12)!,
-          ],
-          stops: const [0, 0.5, 1],
-        ).createShader(rect),
-    );
-
-    canvas.save();
-    canvas.clipRect(rect);
-    for (var i = 0; i < 7; i++) {
-      final angle = -math.pi * (0.08 + i * 0.14);
-      final len = h * (0.62 - (i - 3).abs() * 0.05);
-      final petal = Rect.fromLTWH(-len * 0.17, -len, len * 0.34, len);
-      canvas.save();
-      canvas.translate(w * 0.68, h * 0.62);
-      canvas.rotate(angle + math.pi / 2);
-      canvas.drawOval(
-        petal,
-        Paint()
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 3.0 + i % 3 * 2)
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              (i.isEven ? glow[0] : glow[2]).withValues(alpha: 0.62),
-              deep.withValues(alpha: 0.75),
-            ],
-          ).createShader(petal),
-      );
-      canvas.restore();
-    }
-    canvas.restore();
-
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            deep.withValues(alpha: 0),
-            Color.lerp(deep, Colors.black, 0.25)!.withValues(alpha: 0.78),
-          ],
-          stops: const [0.3, 0.72],
-        ).createShader(rect),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_ArtPainter old) => old.glow != glow || old.deep != deep;
 }
 
 class ItemTypeBadge {
@@ -744,21 +668,23 @@ class ItemTypeBadge {
     }
   }
 
-  static Color color(ItemType t) {
-    final light = AppColors.isLight;
-    return switch (t) {
-      ItemType.screenshot =>
-        light ? const Color(0xFF6D3BF5) : const Color(0xFFC9A7FF),
-      ItemType.document =>
-        light ? const Color(0xFFB4238F) : const Color(0xFFF5A8D6),
-      ItemType.note =>
-        light ? const Color(0xFF0F766E) : const Color(0xFFEFF274),
-      ItemType.receipt =>
-        light ? const Color(0xFFB45309) : const Color(0xFFF6B27A),
-      ItemType.ticket =>
-        light ? const Color(0xFF2563EB) : const Color(0xFFFF9D96),
-    };
-  }
+  static Color color(ItemType t) => AppColors.isLight
+      ? vivid(t)
+      : switch (t) {
+          ItemType.screenshot => const Color(0xFFC9A7FF),
+          ItemType.document => const Color(0xFFF5A8D6),
+          ItemType.note => const Color(0xFF7FE0C8),
+          ItemType.receipt => const Color(0xFFF6B27A),
+          ItemType.ticket => const Color(0xFF9CC2FF),
+        };
+
+  static Color vivid(ItemType t) => switch (t) {
+    ItemType.screenshot => const Color(0xFF6D3BF5),
+    ItemType.document => const Color(0xFFB4238F),
+    ItemType.note => const Color(0xFF0F766E),
+    ItemType.receipt => const Color(0xFFB45309),
+    ItemType.ticket => const Color(0xFF2563EB),
+  };
 }
 
 class ItemTile extends StatelessWidget {
@@ -805,7 +731,7 @@ class ItemTile extends StatelessWidget {
                 Symbols.bookmark_rounded,
                 fill: 1,
                 size: 18,
-                color: AppColors.highlight,
+                color: AppColors.accentSoft,
               ),
             ),
           const SizedBox(width: 6),

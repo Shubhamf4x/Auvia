@@ -7,7 +7,7 @@ import '../../services/plans/play_shop.dart';
 import 'plan_tile.dart';
 
 class PlanCard extends StatelessWidget {
-  static const _radius = 18.0;
+  static const _radius = 22.0;
 
   final Offer offer;
   final Offer? monthly;
@@ -74,13 +74,13 @@ class PlanCard extends StatelessWidget {
   Widget _card(BuildContext context, int saving) => Material(
     color: AppColors.surface,
     elevation: AppColors.isLight ? 3 : 0,
-    shadowColor: Colors.black26,
+    shadowColor: const Color(0x333A3570),
     surfaceTintColor: Colors.transparent,
     clipBehavior: Clip.antiAlias,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(_radius),
       side: BorderSide(
-        color: chosen ? AppColors.textPrimary : AppColors.borderSoft,
+        color: chosen ? AppColors.accent : AppColors.borderSoft,
         width: chosen ? 1.6 : 1,
       ),
     ),

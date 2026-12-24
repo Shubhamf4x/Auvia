@@ -136,6 +136,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     children: [
       Expanded(
         child: SingleChildScrollView(
+          clipBehavior: Clip.none,
           scrollDirection: Axis.horizontal,
           child: Row(
             spacing: 8,
@@ -200,6 +201,7 @@ class _Categories extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     height: 90 + MediaQuery.textScalerOf(context).scale(44),
     child: ListView(
+      clipBehavior: Clip.none,
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 20),
       children: [
@@ -207,7 +209,7 @@ class _Categories extends StatelessWidget {
           if (!state.isCategoryHidden(type.name))
             _CategoryCard(
               icon: ItemTypeBadge.icon(type),
-              color: ItemTypeBadge.color(type),
+              color: ItemTypeBadge.vivid(type),
               label: itemTypePlural(context, type),
               files: state.itemsOfType(type),
               onTap: () =>
@@ -221,7 +223,7 @@ class _Categories extends StatelessWidget {
         for (final name in state.customCategories)
           _CategoryCard(
             icon: Symbols.folder_special_rounded,
-            color: AppColors.accentSoft,
+            color: AppColors.pill,
             label: name,
             files: state.itemsInCategory(name),
             onTap: () => Navigator.pushNamed(
@@ -371,7 +373,6 @@ class _CategoryCard extends StatelessWidget {
     margin: const EdgeInsetsDirectional.only(end: 12),
     child: AppCard(
       padding: const EdgeInsets.all(14),
-      color: Color.alphaBlend(color.withValues(alpha: 0.13), AppColors.card),
       onTap: onTap,
       onLongPress: onLongPress,
       child: Column(
@@ -379,15 +380,7 @@ class _CategoryCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(icon, size: 22, color: color),
-              ),
+              LayeredIcon(icon: icon, color: color),
               const Spacer(),
               _Previews(files: files),
             ],
@@ -399,10 +392,7 @@ class _CategoryCard extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          Text(
-            '${files.length}',
-            style: AppText.caption.copyWith(color: AppColors.textPrimary),
-          ),
+          Text('${files.length}', style: AppText.caption),
         ],
       ),
     ),
@@ -455,7 +445,7 @@ class _FileCard extends StatelessWidget {
       children: [
         Expanded(
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(21),
+            borderRadius: BorderRadius.circular(17),
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -479,7 +469,7 @@ class _FileCard extends StatelessWidget {
                         Symbols.bookmark_rounded,
                         fill: 1,
                         size: 16,
-                        color: AppColors.highlight,
+                        color: AppColors.accentSoft,
                       ),
                     ),
                   ),

@@ -69,6 +69,11 @@ String itemTypePlural(BuildContext context, dynamic type) {
 }
 
 const Map<String, String> _en = {
+  'snooze5': 'Snooze 5 min',
+  'doneA': 'Done',
+  'silentL': 'Silent',
+  'futureTime': 'Choose a time in the future.',
+  'alertEarly': 'You get an alert 5 minutes before.',
   'addHint': 'Add photos, scanned pages or a PDF. Auvia reads them and files them for you.',
   'choosePdf': 'Choose a PDF',
   'openPdf': 'Open PDF',
@@ -334,6 +339,11 @@ const Map<String, String> _en = {
 };
 
 const Map<String, String> _es = {
+  'snooze5': 'Posponer 5 min',
+  'doneA': 'Hecho',
+  'silentL': 'Silencioso',
+  'futureTime': 'Elige una hora futura.',
+  'alertEarly': 'Recibirás un aviso 5 minutos antes.',
   'save': 'Guardar',
   'addHint': 'Añade fotos, páginas escaneadas o un PDF. Auvia los lee y los ordena por ti.',
   'choosePdf': 'Elegir un PDF',
@@ -536,6 +546,11 @@ const Map<String, String> _es = {
 };
 
 const Map<String, String> _fr = {
+  'snooze5': 'Rappeler dans 5 min',
+  'doneA': 'Terminé',
+  'silentL': 'Silencieux',
+  'futureTime': 'Choisissez une heure à venir.',
+  'alertEarly': 'Vous êtes averti 5 minutes avant.',
   'save': 'Enregistrer',
   'addHint': 'Ajoutez des photos, des pages scannées ou un PDF. Auvia les lit et les classe pour vous.',
   'choosePdf': 'Choisir un PDF',
@@ -740,6 +755,11 @@ const Map<String, String> _fr = {
 };
 
 const Map<String, String> _de = {
+  'snooze5': '5 Min. später',
+  'doneA': 'Fertig',
+  'silentL': 'Lautlos',
+  'futureTime': 'Wähle einen Zeitpunkt in der Zukunft.',
+  'alertEarly': 'Du wirst 5 Minuten vorher benachrichtigt.',
   'save': 'Speichern',
   'addHint': 'Füge Fotos, gescannte Seiten oder ein PDF hinzu. Auvia liest und ordnet sie für dich.',
   'choosePdf': 'PDF auswählen',
@@ -945,6 +965,11 @@ const Map<String, String> _de = {
 };
 
 const Map<String, String> _pt = {
+  'snooze5': 'Adiar 5 min',
+  'doneA': 'Concluído',
+  'silentL': 'Silencioso',
+  'futureTime': 'Escolha um horário futuro.',
+  'alertEarly': 'Você recebe um aviso 5 minutos antes.',
   'save': 'Salvar',
   'addHint': 'Adicione fotos, páginas digitalizadas ou um PDF. O Auvia lê e organiza tudo para você.',
   'choosePdf': 'Escolher um PDF',
@@ -1148,6 +1173,11 @@ const Map<String, String> _pt = {
 };
 
 const Map<String, String> _it = {
+  'snooze5': 'Posticipa 5 min',
+  'doneA': 'Fatto',
+  'silentL': 'Silenzioso',
+  'futureTime': 'Scegli un orario futuro.',
+  'alertEarly': 'Ricevi un avviso 5 minuti prima.',
   'save': 'Salva',
   'addHint': 'Aggiungi foto, pagine scansionate o un PDF. Auvia li legge e li ordina per te.',
   'choosePdf': 'Scegli un PDF',
@@ -1353,6 +1383,11 @@ const Map<String, String> _it = {
 };
 
 const Map<String, String> _nl = {
+  'snooze5': '5 min uitstellen',
+  'doneA': 'Klaar',
+  'silentL': 'Stil',
+  'futureTime': 'Kies een tijdstip in de toekomst.',
+  'alertEarly': 'Je krijgt 5 minuten van tevoren een melding.',
   'save': 'Opslaan',
   'addHint': 'Voeg foto\'s, gescande pagina\'s of een pdf toe. Auvia leest en ordent ze voor je.',
   'choosePdf': 'Kies een pdf',
@@ -1557,6 +1592,11 @@ const Map<String, String> _nl = {
 };
 
 const Map<String, String> _ru = {
+  'snooze5': 'Отложить на 5 мин',
+  'doneA': 'Готово',
+  'silentL': 'Без звука',
+  'futureTime': 'Выберите время в будущем.',
+  'alertEarly': 'Уведомление придёт за 5 минут.',
   'save': 'Сохранить',
   'addHint': 'Добавьте фото, отсканированные страницы или PDF. Auvia прочитает и разложит их за вас.',
   'choosePdf': 'Выбрать PDF',
@@ -1760,6 +1800,11 @@ const Map<String, String> _ru = {
 };
 
 const Map<String, String> _tr = {
+  'snooze5': '5 dk ertele',
+  'doneA': 'Tamam',
+  'silentL': 'Sessiz',
+  'futureTime': 'Gelecekte bir zaman seç.',
+  'alertEarly': '5 dakika önce bildirim alırsın.',
   'save': 'Kaydet',
   'addHint': 'Fotoğraf, taranmış sayfa veya PDF ekle. Auvia okur ve senin için düzenler.',
   'choosePdf': 'PDF seç',
@@ -1962,6 +2007,11 @@ const Map<String, String> _tr = {
 };
 
 const Map<String, String> _ar = {
+  'snooze5': 'تأجيل 5 دقائق',
+  'doneA': 'تم',
+  'silentL': 'صامت',
+  'futureTime': 'اختر وقتًا في المستقبل.',
+  'alertEarly': 'يصلك تنبيه قبل الموعد بـ 5 دقائق.',
   'save': 'حفظ',
   'addHint': 'أضف صورًا أو صفحات ممسوحة أو ملف PDF. يقرؤها Auvia ويرتبها لك.',
   'choosePdf': 'اختر ملف PDF',
@@ -2164,6 +2214,11 @@ const Map<String, String> _ar = {
 };
 
 const Map<String, String> _ur = {
+  'snooze5': '5 منٹ بعد',
+  'doneA': 'ہو گیا',
+  'silentL': 'خاموش',
+  'futureTime': 'آنے والا وقت منتخب کریں۔',
+  'alertEarly': 'آپ کو 5 منٹ پہلے اطلاع ملے گی۔',
   'save': 'محفوظ کریں',
   'addHint': 'تصاویر، اسکین شدہ صفحات یا PDF شامل کریں۔ Auvia انہیں پڑھ کر ترتیب دے گا۔',
   'choosePdf': 'PDF منتخب کریں',
@@ -2365,6 +2420,11 @@ const Map<String, String> _ur = {
 };
 
 const Map<String, String> _hi = {
+  'snooze5': '5 मिनट बाद',
+  'doneA': 'हो गया',
+  'silentL': 'साइलेंट',
+  'futureTime': 'आगे का कोई समय चुनें।',
+  'alertEarly': 'आपको 5 मिनट पहले सूचना मिलेगी।',
   'save': 'सहेजें',
   'addHint': 'फ़ोटो, स्कैन किए पन्ने या PDF जोड़ें। Auvia उन्हें पढ़कर आपके लिए सहेजेगा।',
   'choosePdf': 'PDF चुनें',
@@ -2565,6 +2625,11 @@ const Map<String, String> _hi = {
 };
 
 const Map<String, String> _bn = {
+  'snooze5': '৫ মিনিট পরে',
+  'doneA': 'সম্পন্ন',
+  'silentL': 'নীরব',
+  'futureTime': 'ভবিষ্যতের কোনো সময় বেছে নিন।',
+  'alertEarly': '৫ মিনিট আগে আপনি বিজ্ঞপ্তি পাবেন।',
   'save': 'সংরক্ষণ করুন',
   'addHint': 'ছবি, স্ক্যান করা পৃষ্ঠা বা PDF যোগ করুন। Auvia পড়ে আপনার জন্য গুছিয়ে রাখবে।',
   'choosePdf': 'PDF বেছে নিন',
@@ -2764,6 +2829,11 @@ const Map<String, String> _bn = {
 };
 
 const Map<String, String> _ta = {
+  'snooze5': '5 நிமிடம் கழித்து',
+  'doneA': 'முடிந்தது',
+  'silentL': 'அமைதி',
+  'futureTime': 'எதிர்கால நேரத்தைத் தேர்ந்தெடுக்கவும்.',
+  'alertEarly': '5 நிமிடங்களுக்கு முன் அறிவிப்பு வரும்.',
   'save': 'சேமி',
   'addHint': 'படங்கள், ஸ்கேன் செய்த பக்கங்கள் அல்லது PDF சேர்க்கவும். Auvia படித்து ஒழுங்குபடுத்தும்.',
   'choosePdf': 'PDF தேர்வு செய்க',
@@ -2967,6 +3037,11 @@ const Map<String, String> _ta = {
 };
 
 const Map<String, String> _zh = {
+  'snooze5': '5 分钟后提醒',
+  'doneA': '完成',
+  'silentL': '静音',
+  'futureTime': '请选择将来的时间。',
+  'alertEarly': '会提前 5 分钟提醒你。',
   'save': '保存',
   'addHint': '添加照片、扫描页面或 PDF，Auvia 会读取并为你整理。',
   'choosePdf': '选择 PDF',
@@ -3164,6 +3239,11 @@ const Map<String, String> _zh = {
 };
 
 const Map<String, String> _ja = {
+  'snooze5': '5分後に通知',
+  'doneA': '完了',
+  'silentL': 'サイレント',
+  'futureTime': '未来の時刻を選んでください。',
+  'alertEarly': '5分前に通知します。',
   'save': '保存',
   'addHint': '写真、スキャンしたページ、PDF を追加すると、Auvia が読み取って整理します。',
   'choosePdf': 'PDF を選ぶ',
@@ -3364,6 +3444,11 @@ const Map<String, String> _ja = {
 };
 
 const Map<String, String> _ko = {
+  'snooze5': '5분 후 다시 알림',
+  'doneA': '완료',
+  'silentL': '무음',
+  'futureTime': '미래 시간을 선택하세요.',
+  'alertEarly': '5분 전에 알려 드립니다.',
   'save': '저장',
   'addHint': '사진, 스캔한 페이지 또는 PDF를 추가하면 Auvia가 읽고 정리해 드립니다.',
   'choosePdf': 'PDF 선택',
@@ -3561,6 +3646,11 @@ const Map<String, String> _ko = {
 };
 
 const Map<String, String> _vi = {
+  'snooze5': 'Báo lại sau 5 phút',
+  'doneA': 'Xong',
+  'silentL': 'Im lặng',
+  'futureTime': 'Hãy chọn thời gian trong tương lai.',
+  'alertEarly': 'Bạn sẽ được báo trước 5 phút.',
   'save': 'Lưu',
   'addHint': 'Thêm ảnh, trang đã quét hoặc PDF. Auvia đọc và sắp xếp giúp bạn.',
   'choosePdf': 'Chọn PDF',
@@ -3764,6 +3854,11 @@ const Map<String, String> _vi = {
 };
 
 const Map<String, String> _th = {
+  'snooze5': 'เลื่อน 5 นาที',
+  'doneA': 'เสร็จแล้ว',
+  'silentL': 'เงียบ',
+  'futureTime': 'เลือกเวลาในอนาคต',
+  'alertEarly': 'คุณจะได้รับการแจ้งเตือนล่วงหน้า 5 นาที',
   'save': 'บันทึก',
   'addHint': 'เพิ่มรูป หน้าที่สแกน หรือ PDF แล้ว Auvia จะอ่านและจัดเก็บให้คุณ',
   'choosePdf': 'เลือก PDF',
@@ -3966,6 +4061,11 @@ const Map<String, String> _th = {
 };
 
 const Map<String, String> _id = {
+  'snooze5': 'Tunda 5 menit',
+  'doneA': 'Selesai',
+  'silentL': 'Senyap',
+  'futureTime': 'Pilih waktu yang akan datang.',
+  'alertEarly': 'Kamu diberi tahu 5 menit sebelumnya.',
   'save': 'Simpan',
   'addHint': 'Tambahkan foto, halaman hasil pindai, atau PDF. Auvia membaca dan merapikannya untuk Anda.',
   'choosePdf': 'Pilih PDF',

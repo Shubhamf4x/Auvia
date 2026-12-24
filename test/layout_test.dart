@@ -86,7 +86,7 @@ void main() {
       }
       await tester.tap(find.byTooltip('Show menu'));
       await tester.pumpAndSettle();
-      expect(find.text('Spending'), findsOneWidget);
+      expect(find.text('Reminders'), findsOneWidget);
     });
   }
 

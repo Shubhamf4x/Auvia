@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/scope.dart';
 import '../../widgets/common.dart';
+import 'alerts_card.dart';
 
 String _repeatLabel(BuildContext context, RepeatMode m) {
   switch (m) {
@@ -31,9 +32,7 @@ class ReminderNewScreen extends StatefulWidget {
 
 class _ReminderNewScreenState extends State<ReminderNewScreen> {
   late final TextEditingController _title;
-  DateTime _when = DateTime.now()
-      .add(const Duration(days: 1))
-      .copyWith(hour: 10, minute: 0);
+  late DateTime _when = _at(1, 10, 0);
   RepeatMode _repeat = RepeatMode.never;
   bool _saving = false;
 
@@ -53,7 +52,7 @@ class _ReminderNewScreenState extends State<ReminderNewScreen> {
     final d = await showDatePicker(
       context: context,
       initialDate: _when,
-      firstDate: DateTime.now().subtract(const Duration(days: 1)),
+      firstDate: DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 365 * 2)),
     );
     if (d == null) return;
@@ -76,6 +75,11 @@ class _ReminderNewScreenState extends State<ReminderNewScreen> {
           .showSnackBar(SnackBar(content: Text(t(context, 'reminderTitle'))));
       return;
     }
+    if (_repeat == RepeatMode.never && !_when.isAfter(DateTime.now())) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(t(context, 'futureTime'))));
+      return;
+    }
     setState(() => _saving = true);
     state.addReminder(_title.text.trim(), _when, repeat: _repeat);
     Navigator.pop(context);
@@ -93,7 +97,7 @@ class _ReminderNewScreenState extends State<ReminderNewScreen> {
           children: [
             TopBar(title: t(context, 'remindersT')),
             const SizedBox(height: 16),
-
+            const AlertsCard(),
             Text(t(context, 'reminderTitle'), style: AppText.label),
             const SizedBox(height: 8),
             TextField(
@@ -114,7 +118,6 @@ class _ReminderNewScreenState extends State<ReminderNewScreen> {
               children: [
                 _dateChip(t(context, 'today'), 0),
                 _dateChip(t(context, 'tomorrow'), 1),
-                _dateChip(t(context, 'weekly'), _daysUntil(5)),
               ],
             ),
             const SizedBox(height: 10),
@@ -123,6 +126,8 @@ class _ReminderNewScreenState extends State<ReminderNewScreen> {
               label: '${Fmt.weekdayName(_when)} · ${Fmt.dateWithTime(_when)}',
               onTap: _pickDate,
             ),
+            const SizedBox(height: 8),
+            Text(t(context, 'alertEarly'), style: AppText.caption),
 
             const SizedBox(height: 20),
             Text(t(context, 'repeat'), style: AppText.label),
@@ -149,9 +154,11 @@ class _ReminderNewScreenState extends State<ReminderNewScreen> {
     );
   }
 
-  int _daysUntil(int weekday) {
-    final now = DateTime.now().weekday;
-    return (weekday - now) % 7 == 0 ? 7 : (weekday - now) % 7;
+  DateTime _at(int days, int hour, int minute) {
+    final now = DateTime.now();
+    final time = DateTime(now.year, now.month, now.day + days, hour, minute);
+    if (time.isAfter(now)) return time;
+    return DateTime(now.year, now.month, now.day, now.hour + 1);
   }
 
   Widget _dateChip(String label, int offsetDays) {
@@ -163,15 +170,8 @@ class _ReminderNewScreenState extends State<ReminderNewScreen> {
           _when.year == day.year &&
           _when.month == day.month &&
           _when.day == day.day,
-      onTap: () => setState(
-        () => _when = DateTime(
-          day.year,
-          day.month,
-          day.day,
-          _when.hour,
-          _when.minute,
-        ),
-      ),
+      onTap: () =>
+          setState(() => _when = _at(offsetDays, _when.hour, _when.minute)),
     );
   }
 

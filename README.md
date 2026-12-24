@@ -76,7 +76,9 @@ are simplified, and older `.doc`, `.xls` and `.ppt` files are not supported.
 ### Tasks & Reminders
 - Today / Upcoming / Completed sections with priorities and due times
 - Mini week calendar with task indicators and per-day filtering
-- Reminders with date, time and repeat options, and a notification when they are due
+- Reminders with date, time and repeat options: an alert 5 minutes before, a silent one at
+  the time, and *Snooze 5 min* and *Done* right on the notification
+- Tasks with a time alert 5 minutes before and clear themselves a minute after
 - Home screen widget with today's tasks and buttons to scan or add a task
 
 ### Backup & Sync
